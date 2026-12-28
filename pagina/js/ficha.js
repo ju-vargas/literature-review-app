@@ -11,6 +11,7 @@ function mostraFicha() {
 
 function mostraIndice(ficha) {
   ficha.append(html("h2", `${nos.length} artigos`), html("p", "Clique em um artigo para abrir a ficha.", "s"));
+  if (estado.cores === "temas") ficha.append(html("p", "Temas criados por IA a partir dos títulos e resumos. Suas pastas não entram na divisão.", "s"));
   if (estado.cores === "linhas") ficha.append(html("p", "Cada linha de pesquisa reúne artigos que citam as mesmas fontes. "
     + "Ela mostra quem segue quem, não o assunto, e a divisão é aproximada.", "s"));
   GRUPOS[estado.cores].forEach(g => {
@@ -31,7 +32,7 @@ function mostraArtigo(ficha, n) {
   voltar.onclick = () => seleciona(n.id);
   ficha.append(voltar, html("p"), html("h2", n.titulo), html("p", n.autores.join(", ")),
     html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano}`, "s"),
-    html("p", `Tema: ${nomeTema(n.tema)}. Citado ${n.citado} vezes no total.`, "s"),
+    html("p", `Tema: ${grupoDe(n, "temas").nome}. Citado ${n.citado} vezes no total.`, "s"),
     html("p", `Linha de pesquisa: ${grupoDe(n, "linhas").nome}.`, "s"), links(n),
     html("h3", "Resumo"), html("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
   mostraPerguntas(ficha, classificacao(n));

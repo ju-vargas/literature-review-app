@@ -3,7 +3,7 @@ from json import dumps
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import classificacao, config, fontes as bases, grafo
+from mapa import classificacao, config, fontes as bases, grafo, temas
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
 from mapa.caminho import monta_evolucao
@@ -24,7 +24,7 @@ def obra(sobrenome, ano, *refs):
 
 
 def artigo(doi, titulo):
-    return dict(doi=doi, titulo=titulo, tema="t", pdf="/x/" + doi + ".pdf")
+    return dict(doi=doi, titulo=titulo, pdf="/x/" + doi + ".pdf")
 
 
 class Textos(unittest.TestCase):
@@ -196,6 +196,33 @@ class Classificacao(unittest.TestCase):
 
     def test_artigos_sem_doi_nao_dividem_a_mesma_chave(self):
         self.assertNotEqual(chave_artigo(dict(doi=None, titulo="A")), chave_artigo(dict(doi=None, titulo="B")))
+
+
+class Temas(unittest.TestCase):
+    A, B = (dict(doi=d, titulo=d.upper(), resumo="", pdf="/pasta-antiga/x.pdf") for d in "ab")
+    LISTA = [dict(nome="T1", descricao=""), dict(nome="T2", descricao="")]
+
+    def agrupa(self, nos, divisao, *escolhas, **resto):
+        resposta = dict(artigos=[dict(numero=n, tema=t) for n, t in escolhas], **resto)
+        with patch.object(temas, "chama_skill", return_value=dict(structured_output=resposta)) as self.skill:
+            return temas.agrupa(nos, divisao)
+
+    def test_cria_a_divisao_sem_enviar_a_pasta(self):
+        d = self.agrupa([self.A, self.B], dict(temas=[], artigos={}), (2, "T1"), (1, "T2"), temas=self.LISTA)
+        self.assertEqual(d, dict(temas=self.LISTA, artigos={"a": 1, "b": 0}))
+        self.assertNotIn("pasta-antiga", self.skill.call_args.args[1])
+
+    def test_so_o_artigo_novo_e_enviado_e_os_antigos_nao_mudam(self):
+        antiga = dict(temas=self.LISTA, artigos={"a": 1})
+        self.assertEqual(self.agrupa([self.A, self.B], antiga, (1, "nenhum"))["artigos"], {"a": 1, "b": None})
+        self.assertNotIn("] A", self.skill.call_args.args[1])
+        self.agrupa([self.A], antiga)
+        self.skill.assert_not_called()
+
+    def test_recusa_resposta_incompleta_ou_com_tema_inventado(self):
+        for escolhas in ([(1, "T1")], [(1, "T1"), (1, "T2")], [(1, "T1"), (2, "T9")]):
+            with self.assertRaises(RuntimeError):
+                self.agrupa([self.A, self.B], dict(temas=self.LISTA, artigos={}), *escolhas)
 
 
 class Perguntas(unittest.TestCase):

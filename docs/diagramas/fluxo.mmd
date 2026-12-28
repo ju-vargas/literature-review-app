@@ -13,3 +13,8 @@ flowchart LR
   classificar --> matrizjs["pagina/matriz.js"]
   dadosjs --> pagina["pagina/index.html"]
   matrizjs --> pagina
+  classificar --> agrupar(["agrupar em temas<br/>temas.py"])
+  agrupar <--> claude2{{"Claude Code<br/>skill /agrupar-artigos"}}
+  agrupar <--> temas[("dados/temas.json")]
+  agrupar --> temasjs["pagina/temas.js"]
+  temasjs --> pagina

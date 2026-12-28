@@ -10,7 +10,7 @@ from mapa.linhas import monta_linhas
 from mapa.saida import grava_js, para_json
 from mapa.textos import MESMA_REFERENCIA, limpa_doi, norm, parecido
 
-CAMPOS_NO = ("titulo", "curto", "autores", "ano", "veiculo", "tema", "doi", "resumo", "citado", "pdf", "contagem")
+CAMPOS_NO = ("titulo", "curto", "autores", "ano", "veiculo", "doi", "resumo", "citado", "pdf", "contagem")
 TITULO_CURTO_DEMAIS = 20
 
 

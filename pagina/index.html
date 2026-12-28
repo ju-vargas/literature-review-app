@@ -50,12 +50,12 @@ blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--linha)}
 <span><button id="mc" aria-pressed="true">Citações</button> <button id="mr" aria-pressed="false">Referências em comum</button> <button id="me" aria-pressed="false">Linha do tempo</button> <button id="mv" aria-pressed="false">Vizinhanças</button> <button id="mt" aria-pressed="false">Matriz</button></span>
 <label id="lm" hidden>Mínimo em comum: <input id="min" type="range" min="1" max="20" value="6" style="vertical-align:middle"> <b id="vm">6</b></label>
 <input id="q" type="search" placeholder="Buscar título, autor ou resumo" size="32">
-<label>Cores: <select id="cores"><option value="pastas">Minhas pastas</option><option value="linhas">Linhas de pesquisa</option></select></label>
+<label>Cores: <select id="cores"><option value="temas">Temas</option><option value="linhas">Linhas de pesquisa</option></select></label>
 <div id="temas"></div></header>
 <main><div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
 <div id="dica"></div><p id="nota"></p><div id="egos" hidden></div><div id="matriz" hidden></div></main>
 <aside id="ficha"></aside>
-<script src="dados.js"></script><script src="matriz.js"></script>
+<script src="dados.js"></script><script src="matriz.js"></script><script src="temas.js"></script>
 <script src="js/estado.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/grafo.js"></script>

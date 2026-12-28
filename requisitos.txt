@@ -1,2 +1,7 @@
  - clusterização do grafo por assunto
  - escrever uma pergunta, e o programa chama a minha skill, e responde a pergunta com artigos
+
+
+ exemplos de interface/UI/UX:
+
+ https://www.behance.net/gallery/247174839/Clarimol-AI-Driven-Drug-Discovery-Platform?tracking_source=search_projects|data+platform&l=2

@@ -1,16 +1,7 @@
 const { nos, citacoes, comuns } = DADOS;
-const TEMAS = [...new Set(nos.map(n => n.tema))].sort();
-const NOMES_TEMAS = {
-  "Cholesky": "Cholesky",
-  "decentralized architecture": "Arquitetura descentralizada",
-  "hardware implementation": "Hardware",
-  "inversion avoidance": "Sem inversão explícita",
-  "matrix equalization": "Equalização",
-  "noise covariance estimation": "Covariância do ruído",
-};
 const NOMES_RESPOSTAS = { sim: "sim", nao: "não", nao_informado: "?" };
 
-const estado = { modo: "cit", selecionado: null, cores: "pastas", gruposOcultos: new Set(), filtros: {} };
+const estado = { modo: "cit", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {} };
 
 const $ = seletor => document.querySelector(seletor);
 
@@ -28,7 +19,6 @@ function html(tag, texto, classe) {
   return e;
 }
 
-const nomeTema = tema => NOMES_TEMAS[tema] || tema;
 const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const classificacao = n => MATRIZ[chave(n)];
 const resposta = (n, pergunta) => classificacao(n)?.respostas[pergunta].resposta || "nao_informado";

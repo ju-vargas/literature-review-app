@@ -57,9 +57,15 @@ classDiagram
     +classificar(chave, tipo, texto, modelo, refazer)
     +classifica_varios(pedidos, em_paralelo)
     +classifica_texto_completo(doi, texto, modelo)
-    +chama_skill(tipo, texto, modelo)
+    +chama_skill(skill, entrada, modelo, esquema, espera)
     +problemas(respostas, texto, tipo)
     +chave_artigo(no)
+  }
+  class temas {
+    <<módulo>>
+    +gera_temas(refazer)
+    +agrupa(nos, divisao)
+    +confere(resposta, temas, quantos)
   }
   class avaliacao {
     <<módulo>>
@@ -75,6 +81,7 @@ classDiagram
   cli ..> acervo : identificar
   cli ..> grafo : coletar
   cli ..> matriz : classificar
+  cli ..> temas : classificar
   cli ..> classificacao : classificar-texto
   cli ..> avaliacao : avaliar
   cli ..> copia : copiar
@@ -84,4 +91,5 @@ classDiagram
   grafo ..> linhas
   grafo *-- Uniao : contém
   matriz ..> classificacao
+  temas ..> classificacao
   avaliacao ..> classificacao

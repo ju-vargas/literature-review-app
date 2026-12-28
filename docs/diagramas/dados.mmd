@@ -3,7 +3,6 @@ classDiagram
   class Artigo {
     <<artigos.json>>
     +str pdf
-    +str tema
     +str titulo
     +str doi
     +str origem
@@ -23,7 +22,6 @@ classDiagram
     +str[] autores
     +int ano
     +str veiculo
-    +str tema
     +str doi
     +str resumo
     +int citado
@@ -86,7 +84,18 @@ classDiagram
     +str nome
     +str tcc
   }
+  class Divisao {
+    <<temas.json>>
+    +Tema[] temas
+    +dict artigos
+  }
+  class Tema {
+    +str nome
+    +str descricao
+  }
   Artigo "1" --> "1" No : vira
+  Divisao "1" *-- "*" Tema
+  Divisao "1" --> "*" No : chave = DOI
   Grafo "1" *-- "*" No
   Grafo "1" *-- "*" Citacao
   Grafo "1" *-- "*" ReferenciaComum

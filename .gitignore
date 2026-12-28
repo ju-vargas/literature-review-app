@@ -2,5 +2,8 @@
 /dados/
 /pagina/dados.js
 /pagina/matriz.js
+/pagina/temas.js
 __pycache__/
 *.swp
+# referencias visuais de terceiros
+/inspiracoes-ui/

@@ -1,4 +1,4 @@
-"""Classifica um artigo com a skill /classificar-artigo, usando o login local do Claude Code."""
+"""Chama as skills do projeto e classifica um artigo com a /classificar-artigo, usando o login local do Claude Code."""
 import hashlib, json, os, re, subprocess, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from mapa.config import CLASSIFICACOES, GRAFO, IDS_PERGUNTAS, RAIZ, SKILL
@@ -48,13 +48,13 @@ def problemas(respostas, texto, tipo):
     return erros
 
 
-def chama_skill(tipo, texto, modelo):
+def chama_skill(skill, entrada, modelo, esquema=ESQUEMA, espera=ESPERA):
     # sem chave de API: usa somente o plano da conta logada
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not k.startswith("CLAUDECODE")}
-    comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(ESQUEMA), "--tools=",
+    comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(esquema), "--tools=",
                "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--permission-prompts", "none"]
-    r = subprocess.run(comando, input=f"/classificar-artigo tipo: {tipo}\n<artigo>\n{texto}\n</artigo>",
-                       capture_output=True, text=True, cwd=RAIZ, env=env, timeout=ESPERA)
+    r = subprocess.run(comando, input=f"/{skill} {entrada}",
+                       capture_output=True, text=True, cwd=RAIZ, env=env, timeout=espera)
     try:
         resposta = json.loads(r.stdout)
     except json.JSONDecodeError:
@@ -71,7 +71,7 @@ def classificar(chave, tipo, texto, modelo, refazer=False):
         salvo = json.loads(saida.read_text())
         if not refazer or salvo["skill"] == versao_skill():
             return salvo
-    r = chama_skill(tipo, texto, modelo)
+    r = chama_skill("classificar-artigo", f"tipo: {tipo}\n<artigo>\n{texto}\n</artigo>", modelo)
     res = dict(chave=chave, skill=versao_skill(), tipo=tipo, modelo=modelo, respostas=r["structured_output"], uso=r.get("usage"), ms=r.get("duration_ms"))
     res["problemas"] = problemas(res["respostas"], texto, tipo)
     CLASSIFICACOES.mkdir(parents=True, exist_ok=True)

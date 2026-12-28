@@ -18,8 +18,15 @@ const CORES = 6;
 const aparencia = i => ({ forma: FORMAS[i % FORMAS.length], cor: `var(--c${(i + Math.floor(i / FORMAS.length)) % CORES})` });
 
 const { linhas: linhasDePesquisa } = DADOS;
+// temas.js so existe depois de rodar classificar
+const { temas, artigos: temaDoArtigo } = typeof DIVISAO === "undefined" ? { temas: [], artigos: {} } : DIVISAO;
+const artigosDoTema = i => new Set(nos.filter(n => (temaDoArtigo[chave(n)] ?? null) === i).map(n => n.id));
 const GRUPOS = {
-  pastas: TEMAS.map((t, i) => ({ nome: nomeTema(t), artigos: new Set(nos.filter(n => n.tema === t).map(n => n.id)), ...aparencia(i) })),
+  temas: [
+    ...temas.map((t, i) => ({ nome: t.nome, explica: t.descricao, artigos: artigosDoTema(i), ...aparencia(i) })),
+    { nome: "Ainda sem tema", artigos: artigosDoTema(null), forma: FORMAS[5], cor: "var(--neutra2)",
+      explica: "São novos ou não cabem nos temas atuais." },
+  ].filter(g => g.artigos.size),
   linhas: [
     ...linhasDePesquisa.grupos.map((g, i) => ({ ...g, artigos: new Set(g.artigos), ...aparencia(i) })),
     { nome: "Na fronteira", artigos: new Set(linhasDePesquisa.fronteira), forma: FORMAS[4], cor: "var(--neutra1)",

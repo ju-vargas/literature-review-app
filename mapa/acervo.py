@@ -1,6 +1,6 @@
 """Acha o DOI de cada PDF do acervo e confere o titulo na Crossref."""
 import re
-from mapa.config import ACERVO, ARTIGOS, BIB_DO_TCC, TEMAS, TITULOS
+from mapa.config import ACERVO, ARTIGOS, BIB_DO_TCC, TITULOS
 from mapa.fontes import consulta_crossref
 from mapa.saida import para_json
 from mapa.textos import MESMO_TITULO, norm, parecido
@@ -45,14 +45,12 @@ def identifica_acervo():
         bibs |= dois_do_bib(arq.read_text(errors="ignore"))
     print("titulos com DOI nos .bib:", len(bibs))
     for pdf in sorted(ACERVO.rglob("*.pdf")):
-        pasta = pdf.relative_to(ACERVO).parts[0]
-        if pasta == "_duplicatas":
+        if pdf.relative_to(ACERVO).parts[0] == "_duplicatas":
             continue
         titulo = TITULOS.get(pdf.name, pdf.stem.replace("_", " "))
         nota, doi, achado, origem = identifica(titulo, bibs.get(norm(titulo)))
         ok = nota >= MESMO_TITULO
-        artigos.append(dict(pdf=str(pdf), tema=TEMAS.get(pdf.name, pasta), titulo=achado if ok else titulo,
-                            doi=doi if ok else None, origem=origem))
+        artigos.append(dict(pdf=str(pdf), titulo=achado if ok else titulo, doi=doi if ok else None, origem=origem))
         print("ok " if ok else "FALHA", f"{nota:.2f}", origem, doi, "|", titulo[:70], "" if nota > .99 else "=> " + achado)
     ARTIGOS.write_text(para_json(artigos))
     print(len(artigos), "artigos,", sum(bool(a["doi"]) for a in artigos), "com DOI")
