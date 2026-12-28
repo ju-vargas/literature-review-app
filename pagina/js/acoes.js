@@ -96,7 +96,7 @@ function campoDeEntrada(acao) {
   const campo = html("label", acao === "texto" ? "Arquivo .txt com o texto do artigo " : "Sua pergunta");
   const controle = html(acao === "texto" ? "input" : "textarea");
   if (acao === "texto") { controle.type = "file"; controle.accept = ".txt,text/plain"; }
-  else { controle.rows = 4; controle.maxLength = 2000; }
+  else { controle.rows = 4; controle.maxLength = situacao.limites.pergunta; }
   campo.append(controle);
   return { campo, vazio: acao === "texto" ? "Escolha um arquivo que tenha texto." : "Escreva a pergunta.",
     le: async () => acao === "texto" ? await controle.files[0]?.text() ?? "" : controle.value };

@@ -55,9 +55,9 @@ classDiagram
   }
   class classificacao {
     <<módulo>>
-    +classificar(chave, tipo, texto, modelo, refazer, perguntas)
+    +classificar(leitura, refazer, perguntas)
     +perguntas_que_faltam(salvo, perguntas, refazer)
-    +classifica_varios(pedidos, em_paralelo)
+    +classifica_varios(leituras, em_paralelo)
     +classifica_texto_completo(doi, texto, modelo)
     +chama_skill(skill, entrada, modelo, esquema, espera)
     +problemas(respostas, texto, tipo)

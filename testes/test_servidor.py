@@ -125,6 +125,7 @@ class ServePagina(ComPasta):
         with patch.object(classificacao, "CLASSIFICACOES", self.pasta):
             estado = json.loads(self.pede("/api/estado")[1])
         self.assertEqual(estado["tarefa"]["mensagens"], ["feito"])
+        self.assertEqual(estado["limites"], servidor.LIMITES)
         self.assertEqual({a: p["artigos"] for a, p in estado["previas"].items() if a in ("classificar", "agrupar")}, dict(classificar=1, agrupar=2))
 
     def test_inclui_so_o_que_veio_da_busca(self):

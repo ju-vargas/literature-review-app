@@ -17,8 +17,7 @@ from mapa.temas import le_divisao
 
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 MAIOR_PEDIDO = 5_000_000
-MAIOR_PERGUNTA = 2000
-MAIOR_NOME, MAIOR_PERGUNTA_DA_COLUNA = 40, 500
+LIMITES = dict(pergunta=2000, nome_da_coluna=40, pergunta_da_coluna=500)  # em caracteres; a pagina recebe em /api/estado
 
 
 def falta(chave, tipo, modelo, perguntas, refazer=False):
@@ -148,7 +147,7 @@ class Pedido(BaseHTTPRequestHandler):
         tarefas, nos = self.server.tarefas, self.nos()
         no_mapa = {n["doi"] for n in nos}
         incluidos = [i | dict(no_mapa=i["doi"] in no_mapa) for i in busca.le_incluidos()]
-        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos)
+        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, limites=LIMITES)
 
     def roda(self):
         pedido = self.corpo()
@@ -159,7 +158,7 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, "Artigo fora da pesquisa. Nada foi enviado ao Claude.")
         if acao in ("texto", "perguntar") and not entrada.strip():
             raise Erro(400, "O texto está vazio. Nada foi enviado ao Claude.")
-        if acao == "perguntar" and len(entrada) > MAIOR_PERGUNTA:
+        if acao == "perguntar" and len(entrada) > LIMITES["pergunta"]:
             raise Erro(400, "A pergunta é longa demais. Nada foi enviado ao Claude.")
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
@@ -199,7 +198,7 @@ class Pedido(BaseHTTPRequestHandler):
         """Muda a matriz com as respostas que ja existem; preencher o que falta e outra acao, com confirmacao."""
         pedido = self.corpo()
         id, nome, texto = (pedido.get(c, "") for c in ("id", "nome", "texto"))
-        if len(nome) > MAIOR_NOME or len(texto) > MAIOR_PERGUNTA_DA_COLUNA:
+        if len(nome) > LIMITES["nome_da_coluna"] or len(texto) > LIMITES["pergunta_da_coluna"]:
             raise Erro(400, "O nome ou a pergunta é longa demais.")
         with self.server.tarefas.trava:
             if self.server.tarefas.rodando():

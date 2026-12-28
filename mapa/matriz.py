@@ -1,6 +1,6 @@
 """Responde as perguntas que faltam e gera pagina/matriz.js. O que ja foi respondido nao gasta de novo."""
 from collections import Counter
-from mapa.classificacao import chave_artigo, classifica_varios, le_nos, le_salvo, texto_do_resumo, tokens, versao
+from mapa.classificacao import Leitura, chave_artigo, classifica_varios, le_nos, le_salvo, texto_do_resumo, tokens, versao
 from mapa.colunas import ativas, le_colunas
 from mapa.config import MODELO, PAGINA
 from mapa.saida import grava_js
@@ -10,9 +10,9 @@ def classifica_resumos(nos, refazer):
     """Devolve quantos artigos falharam."""
     com_resumo = [n for n in nos if n["resumo"]]
     print("sem resumo:", [n["curto"] for n in nos if not n["resumo"]])
-    pedidos = [(chave_artigo(n), "resumo", texto_do_resumo(n), MODELO) for n in com_resumo]
+    leituras = [Leitura(chave_artigo(n), "resumo", texto_do_resumo(n), MODELO) for n in com_resumo]
     falhas = total = 0
-    for n, r in zip(com_resumo, classifica_varios(pedidos, em_paralelo=2, refazer=refazer)):
+    for n, r in zip(com_resumo, classifica_varios(leituras, em_paralelo=2, refazer=refazer)):
         if isinstance(r, Exception):
             print("ERRO", n["curto"], r)
             falhas += 1

@@ -1,5 +1,6 @@
 """Chama as skills do projeto e classifica um artigo com a /classificar-artigo, usando o login local do Claude Code."""
 import hashlib, json, os, re, subprocess, unicodedata
+from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from mapa.colunas import INICIAIS, ativas
 from mapa.config import CLASSIFICACOES, GRAFO, RAIZ, SKILL
@@ -11,6 +12,7 @@ ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta"
 # as duas versoes da skill fazem as mesmas perguntas com as mesmas regras: resposta de uma vale para a outra
 SKILL_COM_PERGUNTAS, SKILL_EQUIVALENTE = "a55c21874abd", "392604df6b9d"
 ESPERA = 150
+Leitura = namedtuple("Leitura", "chave tipo texto modelo")  # um artigo a ler; tipo: resumo ou completo
 SEM_CLAUDE = "MAPA_SEM_CLAUDE"  # o servidor liga nas acoes que nao podem gastar o plano
 
 
@@ -101,8 +103,9 @@ def pedido(perguntas, tipo, texto):
     return f"tipo: {tipo}\n<perguntas>\n{lista}\n</perguntas>\n<artigo>\n{texto}\n</artigo>"
 
 
-def classificar(chave, tipo, texto, modelo, refazer=False, perguntas=None):
+def classificar(leitura, refazer=False, perguntas=None):
     """Pergunta so o que ainda nao foi respondido para este artigo; sem perguntas, usa as colunas da matriz."""
+    chave, tipo, texto, modelo = leitura
     salvo = le_salvo(chave, tipo, modelo)
     faltam = perguntas_que_faltam(salvo, ativas() if perguntas is None else perguntas, refazer)
     if not faltam:
@@ -122,19 +125,19 @@ def classifica_texto_completo(doi, texto, modelo):
     chave = limpa_doi(doi)
     if chave not in {chave_artigo(n) for n in le_nos()}:
         raise SystemExit(f"DOI fora da pesquisa: {chave}. Nada foi enviado ao Claude.")
-    return classificar(chave, "completo", texto, modelo)
+    return classificar(Leitura(chave, "completo", texto, modelo))
 
 
-def classifica_varios(pedidos, em_paralelo, **opcoes):
-    """Recebe tuplas (chave, tipo, texto, modelo). Um erro vira resultado, para nao perder os outros artigos."""
-    def tenta(pedido):
+def classifica_varios(leituras, em_paralelo, **opcoes):
+    """Um erro vira resultado, para nao perder os outros artigos."""
+    def tenta(leitura):
         try:
-            return classificar(*pedido, **opcoes)
+            return classificar(leitura, **opcoes)
         except Exception as e:
             return e
 
     with ThreadPoolExecutor(em_paralelo) as ex:
-        return list(ex.map(tenta, pedidos))
+        return list(ex.map(tenta, leituras))
 
 
 def tokens(resultado):

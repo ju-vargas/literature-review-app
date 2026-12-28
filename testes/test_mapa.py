@@ -7,13 +7,14 @@ from mapa import classificacao, config, fontes as bases, grafo, temas
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
 from mapa.caminho import monta_evolucao
-from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
+from mapa.classificacao import Leitura, arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
 from mapa.colunas import INICIAIS
 from mapa.copia import confere, copia_dados
 from mapa.linhas import autores_frequentes, da_nomes, divide
 from mapa.textos import limpa_doi, norm, parecido
 
 IDS = [p["id"] for p in INICIAIS]
+LEITURA = Leitura("10.1/a", "resumo", "texto", "haiku")
 RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in IDS}, "usage": {}, "duration_ms": 1}
 
 
@@ -170,25 +171,25 @@ class Classificacao(unittest.TestCase):
 
     def test_reaproveita_o_que_ja_foi_classificado(self):
         for _ in range(2):
-            classificar("10.1/a", "resumo", "texto", "haiku")
+            classificar(LEITURA)
         self.assertEqual(self.skill.call_count, 1)
 
     def test_refazer_repete_so_o_que_veio_de_outra_skill(self):
-        classificar("10.1/a", "resumo", "texto", "haiku")
-        classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+        classificar(LEITURA)
+        classificar(LEITURA, refazer=True)
         self.assertEqual(self.skill.call_count, 1)
         with patch.object(classificacao, "versao", return_value="outra"):
-            classificar("10.1/a", "resumo", "texto", "haiku")
+            classificar(LEITURA)
             self.assertEqual(self.skill.call_count, 1)
-            classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+            classificar(LEITURA, refazer=True)
         self.assertEqual(self.skill.call_count, 2)
 
     def test_coluna_nova_pergunta_so_o_que_falta_e_guarda_o_resto(self):
-        classificar("10.1/a", "resumo", "texto", "haiku")
+        classificar(LEITURA)
         nova = dict(id="codigo", nome="Código", texto="ha codigo aberto?")
         item = dict(resposta="sim", trecho="ausente", justificativa="x")
         self.skill.return_value = dict(structured_output=dict(codigo=item), usage={}, duration_ms=1)
-        r = classificar("10.1/a", "resumo", "texto", "haiku", perguntas=[*INICIAIS, nova])
+        r = classificar(LEITURA, perguntas=[*INICIAIS, nova])
         self.assertEqual(list(r["respostas"]), [*IDS, "codigo"])
         self.assertEqual(r["problemas"], ["codigo: trecho nao existe no texto"])
         self.assertIn("ha codigo aberto?", self.skill.call_args.args[1])
