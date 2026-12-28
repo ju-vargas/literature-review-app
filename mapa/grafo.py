@@ -3,10 +3,12 @@ import json
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
+from mapa.acervo import textos_dos_bibs
 from mapa.busca import le_incluidos
 from mapa.caminho import monta_evolucao
 from mapa.config import ARTIGOS, GRAFO, NOMES_LINHAS, PAGINA
 from mapa.fontes import busca_openalex, coleta_fontes, resumo_openalex
+from mapa.latex import chaves_dos_bibs, poe_latex
 from mapa.linhas import monta_linhas
 from mapa.saida import grava, grava_js, para_json
 from mapa.textos import MESMA_REFERENCIA, limpa_doi, norm, parecido
@@ -154,7 +156,9 @@ def coleta():
     artigos = json.loads(ARTIGOS.read_text())
     completa_sem_doi(artigos)
     artigos = junta_incluidos(artigos, le_incluidos())
-    grafo = monta_grafo(artigos, coleta_fontes([a["doi"] for a in artigos if a["doi"]]))
+    fontes = coleta_fontes([a["doi"] for a in artigos if a["doi"]])
+    grafo = monta_grafo(artigos, fontes)
+    poe_latex(grafo["nos"], fontes["crossref"], chaves_dos_bibs(textos_dos_bibs()))
     grava(GRAFO, para_json(grafo))
     grava_js(PAGINA / "dados.js", DADOS=grafo)
     mostra_resumo(grafo)

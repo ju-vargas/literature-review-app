@@ -52,6 +52,7 @@ function atualizaVizinhancas() {
   let visiveis = 0;
   document.querySelectorAll(".ego").forEach(b => {
     b.hidden = estaOculto(b.artigo) || !casaComBusca(b.artigo, busca);
+    b.classList.toggle("fora", foraDeUso(b.artigo));
     b.classList.toggle("sel", b.artigo.id === estado.selecionado);
     visiveis += !b.hidden;
   });

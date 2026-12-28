@@ -7,6 +7,7 @@ import json
 from collections import Counter
 from mapa.classificacao import chama_skill, chave_artigo, le_nos, texto_do_resumo
 from mapa.config import MODELO_TEMAS, PAGINA, TEMAS
+from mapa.marcas import em_uso
 from mapa.saida import grava, grava_js, para_json
 
 NENHUM = "nenhum"
@@ -72,6 +73,9 @@ def grava_temas(nos, divisao):
 
 def gera_temas(refazer=False):
     nos = le_nos()
-    divisao = agrupa(nos, dict(temas=[], artigos={}) if refazer else le_divisao())
+    usados = em_uso(nos)
+    if not usados:
+        raise SystemExit("Nenhum artigo em uso. Nada foi enviado ao Claude.")
+    divisao = agrupa(usados, dict(temas=[], artigos={}) if refazer else le_divisao())
     grava(TEMAS, para_json(divisao))
     grava_temas(nos, divisao)

@@ -9,3 +9,5 @@ __pycache__/
 /inspiracoes-ui/
 /pagina/respostas.js
 *.tmp
+/pagina/marcas.js
+/pagina/pesquisas.js

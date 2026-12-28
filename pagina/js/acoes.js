@@ -1,7 +1,9 @@
 const RESUMOS = "o título e o resumo de cada um";
 /** Tudo o que os botoes fazem. Com "envia", a acao usa o Claude e sempre pede confirmacao. */
 const ACOES = {
-  perguntar: { nome: "Perguntar aos artigos", envia: `a sua pergunta e, dos artigos, ${RESUMOS}` },
+  perguntar: { nome: "Perguntar aos meus artigos", envia: `a sua dúvida e, dos artigos em uso, ${RESUMOS}` },
+  pesquisar: { nome: "Procurar artigos novos", envia: "a sua dúvida, os títulos dos artigos em uso e os termos já pesquisados",
+    explica: "O Claude cria de 3 a 5 termos de pesquisa. Em seguida, o programa envia esses termos à OpenAlex, à Crossref e ao arXiv." },
   classificar: { nome: "Preencher a matriz", conta: true, envia: `as perguntas sem resposta e, dos artigos, ${RESUMOS}`, nada: "A matriz está completa." },
   agrupar: { nome: "Separar artigos novos por assunto", conta: true, envia: RESUMOS, nada: "Todos os artigos já foram separados por assunto." },
   reclassificar: { nome: "Refazer respostas antigas", conta: true, envia: `as perguntas das colunas e, dos artigos, ${RESUMOS}`, nada: "Todas as respostas são da versão atual da skill.",
@@ -12,11 +14,12 @@ const ACOES = {
   texto: { nome: "Classificar o texto completo", envia: "as perguntas das colunas e o arquivo de texto que você escolher" },
   atualizar: { nome: "Atualizar artigos", explica: "Identifica os PDFs e baixa resumos e referências." },
   coletar: { nome: "Pôr no mapa" },
+  novidades: { nome: "Buscar novidades", explica: "Repete todos os termos entre os artigos dos últimos 12 meses. Não usa o Claude." },
   copiar: { nome: "Fazer cópia dos dados", explica: "Guarda uma cópia de dados/ fora do projeto." },
 };
 const INTERVALO = 1000;
 const FINAIS = { pronta: "terminou", erro: "terminou com erro", cancelada: "foi cancelada" };
-let situacao = { tarefa: null, previas: null, incluidos: [] }, semResposta = "", espera, desenhado = "";
+let situacao = { tarefa: null, previas: null, incluidos: [], buscas: { dia: "", hoje: false, termos: [], novos: [] } }, semResposta = "", espera, desenhado = "";
 
 const rodando = () => situacao.tarefa?.estado === "rodando";
 const podeAgir = () => !!situacao.previas && !semResposta;
@@ -24,17 +27,14 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Acoes de cada vista. As de "novas" so aparecem quando ha algo a fazer; as de "mais" ficam no menu. */
 const DA_DIVISAO = { novas: ["agrupar"], mais: ["reagrupar"] };
-const ACOES_DA_VISTA = { per: { sempre: ["perguntar"] }, mat: { novas: ["classificar"], mais: ["reclassificar", "avaliar"] } };
+const ACOES_DA_VISTA = { ini: {}, art: DA_DIVISAO, mat: { novas: ["classificar"], mais: ["reclassificar", "avaliar"] } };
 const pendentes = acao => situacao.previas?.[acao]?.chamadas || 0;
 
 function mostraAcoes() {
-  const buscar = botao("Buscar artigos novos", "sem-claude", abreBusca);
-  buscar.disabled = !podeAgir();
-  $("#acoes-acervo").replaceChildren(buscar, botaoDaAcao("atualizar"), menu("Mais", ["copiar"]));
-  const { sempre = [], novas = [], mais = [] } = ACOES_DA_VISTA[estado.modo] || (estado.cores === "temas" ? DA_DIVISAO : {});
+  const { novas = [], mais = [] } = ACOES_DA_VISTA[estado.modo] || (estado.cores === "temas" ? DA_DIVISAO : {});
   const editar = botao("Editar colunas", "sem-claude", abreColunas);
   editar.disabled = !podeAgir();
-  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : []), ...[...sempre, ...novas.filter(pendentes)].map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais)] : []));
+  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais)] : []));
   $("#mt").replaceChildren("Matriz", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} a preencher`, "selo")] : []));
   $("#desligado").textContent = !temServidor ? "Botões desligados: a página foi aberta direto do disco. Para usá-los, rode python3 -m mapa abrir."
     : semResposta || (rodando() ? "Os botões voltam quando a tarefa atual terminar." : "");
@@ -70,15 +70,15 @@ function botaoDaAcao(acao) {
 }
 
 /** Nada vai ao Claude sem passar por aqui. O texto e a pergunta ou o arquivo, quando a acao precisa de um. */
-function confirma(acao, { doi, curto } = {}) {
+function confirma(acao, { doi, curto, texto: duvida } = {}) {
   const { nome, envia, explica } = ACOES[acao], { modelo, artigos, chamadas } = situacao.previas[acao];
-  const lista = html("dl"), erro = html("p", "", "erro"), entrada = campoDeEntrada(acao);
-  const linhas = [["Modelo", modelo], ["Artigos", acao === "texto" ? curto : artigos], ["Chamadas ao Claude", chamadas], ["O que será enviado", envia + "."]];
+  const lista = html("dl"), erro = html("p", "", "erro"), entrada = acao === "texto" ? campoDeArquivo() : null;
+  const linhas = [...(duvida ? [["Dúvida", duvida]] : []), ["Modelo", modelo], ["Artigos", acao === "texto" ? curto : artigos], ["Chamadas ao Claude", chamadas], ["O que será enviado", envia + "."]];
   linhas.forEach(([t, d]) => lista.append(html("dt", t), html("dd", d)));
   const enviar = botao("Usar o Claude", "usa-claude", async () => {
     enviar.disabled = true;
     try {
-      const texto = entrada ? await entrada.le() : "";
+      const texto = entrada ? await entrada.le() : duvida || "";
       if (entrada && !texto.trim()) throw new Error(entrada.vazio);
       await roda(acao, { texto, ...(doi && { doi }) });
     } catch (e) {
@@ -88,18 +88,15 @@ function confirma(acao, { doi, curto } = {}) {
   });
   abreDialogo(nome, [...(explica ? [html("p", explica)] : []), ...(entrada ? [entrada.campo] : []), lista,
     html("p", "Gasta o plano da sua conta do Claude Code.", "s"), erro], [enviar], { fechar: "Cancelar" });
-  entrada?.campo.querySelector("textarea,input").focus();
+  entrada?.campo.querySelector("input").focus();
 }
 
-function campoDeEntrada(acao) {
-  if (acao !== "perguntar" && acao !== "texto") return null;
-  const campo = html("label", acao === "texto" ? "Arquivo .txt com o texto do artigo " : "Sua pergunta");
-  const controle = html(acao === "texto" ? "input" : "textarea");
-  if (acao === "texto") { controle.type = "file"; controle.accept = ".txt,text/plain"; }
-  else { controle.rows = 4; controle.maxLength = situacao.limites.pergunta; }
+function campoDeArquivo() {
+  const campo = html("label", "Arquivo .txt com o texto do artigo "), controle = html("input");
+  controle.type = "file";
+  controle.accept = ".txt,text/plain";
   campo.append(controle);
-  return { campo, vazio: acao === "texto" ? "Escolha um arquivo que tenha texto." : "Escreva a pergunta.",
-    le: async () => acao === "texto" ? await controle.files[0]?.text() ?? "" : controle.value };
+  return { campo, vazio: "Escolha um arquivo que tenha texto.", le: async () => await controle.files[0]?.text() ?? "" };
 }
 
 async function roda(acao, corpo = {}) {
@@ -137,7 +134,13 @@ async function consulta() {
 
 /** Recarrega para ler os dados novos, mas espera se houver uma janela aberta. */
 function terminou({ acao, estado: fim }) {
-  if (acao === "perguntar" && fim === "pronta") estado.modo = "per";
+  const onde = { perguntar: "respostas", pesquisar: "resultados", novidades: "artigos-novos" }[acao];
+  if (onde && fim !== "cancelada") {
+    estado.modo = "ini";
+    sessionStorage.setItem("rolarPara", onde);
+  }
+  if (acao === "pesquisar") estado.mostrando = "ultima";
+  if (acao === "novidades") estado.mostrando = "novos";
   mostraSituacao();
   const recarrega = () => { guardaEstado(); location.reload(); };
   if ($("#dialogo").open) $("#dialogo").addEventListener("close", recarrega, { once: true });
@@ -155,6 +158,7 @@ function mostraSituacao() {
   mostraAcoes();
   mostraAviso();
   ajustaAltura();
+  if (estado.modo === "ini") atualizaCapa();
   if (estado.selecionado != null) mostraFicha();
 }
 

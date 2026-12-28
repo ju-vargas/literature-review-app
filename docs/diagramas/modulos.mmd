@@ -102,10 +102,31 @@ classDiagram
   }
   class busca {
     <<módulo>>
-    +busca_artigos(termo)
+    +registra(termo, achados, origem)
+    +busca_novidades()
     +inclui(artigo)
     +retira(doi)
     +le_incluidos()
+  }
+  class bases {
+    <<módulo>>
+    +busca_artigos(termo, desde)
+    +junta(por_base)
+  }
+  class pesquisa {
+    <<módulo>>
+    +pesquisa(duvida)
+    +busca_termos(termos)
+  }
+  class marcas {
+    <<módulo>>
+    +marca(chave, qual, ligada)
+    +em_uso(nos)
+  }
+  class latex {
+    <<módulo>>
+    +chaves_dos_bibs(textos)
+    +poe_latex(nos, crossref, chaves)
   }
   class colunas {
     <<módulo>>
@@ -124,13 +145,26 @@ classDiagram
   Servidor *-- Tarefas
   servidor ..> busca
   servidor ..> colunas
+  servidor ..> marcas
+  matriz ..> marcas
+  temas ..> marcas
+  pergunta ..> marcas
+  grafo ..> latex
   servidor ..> matriz
   classificacao ..> colunas
   matriz ..> colunas
   Tarefas ..> cli : roda como processo
   cli ..> pergunta : perguntar
   pergunta ..> classificacao
-  busca ..> fontes
+  busca ..> bases
+  bases ..> fontes
+  servidor ..> bases
+  cli ..> pesquisa : pesquisar
+  cli ..> busca : novidades
+  pesquisa ..> bases
+  pesquisa ..> busca
+  pesquisa ..> classificacao
+  pesquisa ..> marcas
   grafo ..> busca
   cli ..> acervo : identificar
   cli ..> grafo : coletar

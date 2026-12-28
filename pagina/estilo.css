@@ -29,7 +29,6 @@ nav{display:grid;gap:2px;padding:12px 0 16px}
 nav button{text-align:left;border-color:transparent;background:none}nav button:hover{background:var(--painel)}
 nav button[aria-pressed=true]{border-color:var(--t1);background:var(--papel)}
 #desligado{margin:auto 8px 0;font-size:12px}#desligado:empty{display:none}
-.topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#acoes-vista:empty{display:none}
 .menu{position:relative}.menu summary{cursor:pointer;border:1px solid var(--linha);border-radius:999px;padding:5px 14px;background:var(--papel);list-style:none}
 .menu summary::after{content:" ▾"}.menu[open] summary{border-color:var(--t1)}
@@ -92,12 +91,29 @@ background:color-mix(in srgb,var(--cor) 24%,var(--papel));border:1px solid color
 .ego svg{width:100%;display:block}.ego line{stroke:var(--aresta);stroke-width:1.4}.ego .entre{stroke:var(--linha);stroke-width:1}
 .ego .fora{fill:var(--linha)}.ego path{stroke:var(--papel);stroke-width:1}.ego .centro path{stroke:var(--t1);stroke-width:2}
 
-#matriz table{border-collapse:separate;border-spacing:0;width:100%}
-#matriz th{position:sticky;top:0;background:var(--fundo);text-align:left;vertical-align:bottom;padding:10px 6px;border-bottom:1px solid var(--t1);font-size:13px;z-index:1}
-#matriz th select{display:block;margin-top:6px;padding:2px 6px;font-weight:400;width:100%}
-#matriz td{padding:5px 6px;border-bottom:1px solid var(--linha)}
-#matriz tbody tr{cursor:pointer}#matriz tbody tr:hover,#matriz tr.sel{background:var(--painel)}
-#matriz td button{border:0;background:none;padding:0;text-align:left}
+#capa section{max-width:860px;padding:18px 0;border-bottom:2px dotted var(--linha)}#capa section:last-child,.resposta:last-child{border:0}
+#capa h3{font:400 25px/1.2 var(--serifa);margin:0 0 12px}#capa h4{font-size:14px;margin:20px 0 8px}#capa p{margin:6px 0}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.numeros button{display:grid;text-align:left;border-radius:14px;padding:12px 16px}.numeros button:hover{border-color:var(--t1)}.numeros b{font:400 34px/1.1 var(--serifa)}
+.manutencao{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.termos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.termo{display:inline-flex;align-items:center;border:1px solid var(--linha);border-radius:999px;padding:1px 4px;background:var(--papel)}
+.termo button{border:0;background:none;padding:1px 8px}.termo button:first-child:hover{text-decoration:underline}.termo .selo{color:var(--t2)}
+.fontes-resultado{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.fontes-resultado button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 12px;font-size:13px}
+.fontes-resultado button[aria-pressed=true]{border-color:var(--t1);background:var(--t1);color:#fff}
+.pesquisa{padding:12px 16px;background:var(--papel);border:1px solid var(--linha);border-radius:14px}.pesquisa li{margin:6px 0}
+.leituras{padding-left:22px;list-style:decimal}.leituras li{margin:10px 0}.leituras button{border-left:6px solid var(--cor);padding:1px 10px;font-size:13px;margin-right:12px}
+
+.fora{opacity:.4}tr.fora{opacity:1}tr.fora td:not(:has(input)){opacity:.4}
+.marca{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.marca input{width:16px;height:16px;margin:0;padding:0;accent-color:var(--t1)}
+.marcadores{display:flex;gap:18px}
+#lista td{vertical-align:top}#lista th select{min-width:104px}
+
+:is(#matriz,#lista) table{border-collapse:separate;border-spacing:0;width:100%}
+:is(#matriz,#lista) th{position:sticky;top:0;background:var(--fundo);text-align:left;vertical-align:bottom;padding:10px 6px;border-bottom:1px solid var(--t1);font-size:13px;z-index:1}
+:is(#matriz,#lista) th select{display:block;margin-top:6px;padding:2px 6px;font-weight:400;width:100%}
+:is(#matriz,#lista) td{padding:5px 6px;border-bottom:1px solid var(--linha)}
+:is(#matriz,#lista) tbody tr{cursor:pointer}:is(#matriz,#lista) tbody tr:hover,:is(#matriz,#lista) tr.sel{background:var(--painel)}
+:is(#matriz,#lista) td button{border:0;background:none;padding:0;text-align:left}
 .r{display:inline-block;min-width:44px;text-align:center;border-radius:999px;padding:1px 8px;border:1px solid transparent}
 .r.sim{background:#1f5fae;color:#fff}.r.nao{border-color:#767676}.r:is(.nao_informado,.falta){color:var(--t2)}
 

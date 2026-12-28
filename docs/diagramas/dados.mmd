@@ -13,6 +13,27 @@ classDiagram
     +str titulo
     +int ano
   }
+  class Buscas {
+    <<buscas.json>>
+    +str dia
+    +dict[] termos
+    +str[] vistos
+    +dict[] novos
+  }
+  class Pesquisa {
+    <<pesquisas.json>>
+    +str duvida
+    +str quando
+    +str modelo
+    +dict[] termos
+    +dict[] artigos
+    +str[] avisos
+  }
+  class Marcas {
+    <<marcas.json>>
+    +str[] fora
+    +str[] lido
+  }
   class RespostaDoAcervo {
     <<respostas.json>>
     +str pergunta
@@ -20,6 +41,7 @@ classDiagram
     +str modelo
     +int lidos
     +dict[] partes
+    +dict[] leituras
     +str limites
   }
   class Grafo {
@@ -43,6 +65,7 @@ classDiagram
     +str pdf
     +dict contagem
     +int nrefs
+    +dict latex
   }
   class Citacao {
     +int de
@@ -111,6 +134,9 @@ classDiagram
   }
   Artigo "1" --> "1" No : vira
   Incluido "1" --> "0..1" No : vira, sem PDF
+  Buscas "1" ..> "*" Incluido : novos podem virar
+  Pesquisa "*" ..> "*" Incluido : artigos podem virar
+  Marcas "1" --> "*" No : chave = DOI
   RespostaDoAcervo "*" --> "*" No : chave = DOI
   Divisao "1" *-- "*" Tema
   Divisao "1" --> "*" No : chave = DOI

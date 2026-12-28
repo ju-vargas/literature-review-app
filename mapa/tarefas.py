@@ -12,10 +12,12 @@ COM_CLAUDE = {
     "avaliar": [["avaliar"]],
     "texto": [["classificar-texto", "--", None, "-"]],  # None: o DOI, ja conferido
     "perguntar": [["perguntar", "-"]],
+    "pesquisar": [["pesquisar", "-"]],
 }
 SEM_USAR_CLAUDE = {
     "atualizar": [["identificar"], ["coletar"]],
     "coletar": [["coletar"]],
+    "novidades": [["novidades"]],
     "copiar": [["copiar"]],
 }
 LINHAS_GUARDADAS = 400

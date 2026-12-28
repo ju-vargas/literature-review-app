@@ -1,7 +1,7 @@
 const { nos, citacoes, comuns } = DADOS;
 const NOMES_RESPOSTAS = { sim: "sim", nao: "não", nao_informado: "?", falta: "–" };
 
-const estado = { modo: "cit", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {} };
+const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {}, filtroUso: "", filtroLeitura: "", paraBaixar: new Set(), duvida: "", mostrando: "novos" };
 
 const $ = seletor => document.querySelector(seletor);
 

@@ -3,21 +3,24 @@
 Outro site aberto no navegador nao pode agir aqui: cada acao exige a chave da sessao, que so a propria pagina recebe.
 """
 import json, mimetypes, secrets, shutil, signal, sys, webbrowser
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import url2pathname
-from mapa import busca, colunas
+from mapa import busca, colunas, marcas
 from mapa.avaliacao import GABARITO
+from mapa.bases import busca_artigos
 from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
 from mapa.config import GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA
 from mapa.matriz import publica_matriz
+from mapa.pesquisa import MAIOR_TERMO, le_pesquisas
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 from mapa.temas import le_divisao
 
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 MAIOR_PEDIDO = 5_000_000
-LIMITES = dict(pergunta=2000, nome_da_coluna=40, pergunta_da_coluna=500)  # em caracteres; a pagina recebe em /api/estado
+LIMITES = dict(pergunta=2000, busca=MAIOR_TERMO, nome_da_coluna=40, pergunta_da_coluna=500)  # em caracteres; a pagina recebe em /api/estado
 
 
 def falta(chave, tipo, modelo, perguntas, refazer=False):
@@ -26,6 +29,7 @@ def falta(chave, tipo, modelo, perguntas, refazer=False):
 
 def previas(nos):
     """O que cada botao do Claude vai gastar: modelo e quantidade de artigos e de chamadas."""
+    nos = marcas.em_uso(nos)
     perguntas = colunas.ativas()
     com_resumo = [chave_artigo(n) for n in nos if n["resumo"]]
     agrupados = le_divisao()["artigos"]
@@ -36,7 +40,7 @@ def previas(nos):
     uma = lambda modelo, artigos: dict(modelo=modelo, artigos=artigos, chamadas=min(artigos, 1))
     return dict(classificar=dict(modelo=MODELO, artigos=novos, chamadas=novos), reclassificar=dict(modelo=MODELO, artigos=antigos, chamadas=antigos),
                 agrupar=uma(MODELO_TEMAS, sem_tema), reagrupar=uma(MODELO_TEMAS, len(nos)), texto=uma(MODELO, 1),
-                perguntar=uma(MODELO_PERGUNTAR, len(nos)),
+                perguntar=uma(MODELO_PERGUNTAR, len(nos)), pesquisar=dict(modelo=MODELO_PERGUNTAR, artigos=len(nos), chamadas=1),
                 avaliar=dict(modelo=" e ".join(MODELOS_AVALIADOS), artigos=len({c for c, _ in GABARITO}), chamadas=avaliar))
 
 
@@ -64,7 +68,7 @@ class Pedido(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/incluir": self.inclui, "/api/retirar": self.retira,
-                     "/api/coluna": self.muda_colunas})
+                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/esquecer": self.esquece})
 
     def atende(self, rotas):
         try:
@@ -147,7 +151,7 @@ class Pedido(BaseHTTPRequestHandler):
         tarefas, nos = self.server.tarefas, self.nos()
         no_mapa = {n["doi"] for n in nos}
         incluidos = [i | dict(no_mapa=i["doi"] in no_mapa) for i in busca.le_incluidos()]
-        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, limites=LIMITES)
+        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, buscas=busca.le_buscas(), marcas=marcas.le_marcas(), limites=LIMITES)
 
     def roda(self):
         pedido = self.corpo()
@@ -156,9 +160,9 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, "Ação desconhecida.")
         if acao == "texto" and doi not in {n["doi"] for n in self.nos() if n["doi"]}:
             raise Erro(400, "Artigo fora da pesquisa. Nada foi enviado ao Claude.")
-        if acao in ("texto", "perguntar") and not entrada.strip():
+        if acao in ("texto", "perguntar", "pesquisar") and not entrada.strip():
             raise Erro(400, "O texto está vazio. Nada foi enviado ao Claude.")
-        if acao == "perguntar" and len(entrada) > LIMITES["pergunta"]:
+        if acao in ("perguntar", "pesquisar") and len(entrada) > LIMITES["pergunta"]:
             raise Erro(400, "A pergunta é longa demais. Nada foi enviado ao Claude.")
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
@@ -173,17 +177,35 @@ class Pedido(BaseHTTPRequestHandler):
         termo = self.consulta.get("termo", "").strip()
         if not termo:
             raise Erro(400, "Escreva o que buscar.")
+        if len(termo) > LIMITES["busca"]:
+            raise Erro(400, "O texto da busca é longo demais.")
         try:
-            achados = busca.busca_artigos(termo)
+            artigos, avisos = busca_artigos(termo)
         except RuntimeError as e:
             raise Erro(502, str(e))
-        except busca.requests.RequestException:
-            raise Erro(502, "Não consegui falar com a OpenAlex. Confira a internet.")
-        self.server.achados |= {a["doi"]: a for a in achados if a["doi"]}
-        return achados
+        self.server.achados |= {a["doi"]: a for a in artigos if a["doi"]}
+        with self.sem_tarefa():
+            busca.registra(termo, artigos)
+        return dict(artigos=artigos, avisos=avisos)
+
+    @contextmanager
+    def sem_tarefa(self):
+        """As tarefas gravam os mesmos arquivos em outro processo."""
+        with self.server.tarefas.trava:
+            if self.server.tarefas.rodando():
+                raise Erro(409, "Espere a tarefa em andamento terminar.")
+            yield
+
+    def esquece(self):
+        termo = self.corpo().get("termo")
+        with self.sem_tarefa():
+            busca.esquece(termo)
+        return self.estado()
 
     def inclui(self):
-        artigo = self.server.achados.get(self.corpo().get("doi"))
+        doi = self.corpo().get("doi")
+        guardados = [*busca.le_buscas()["novos"], *(a for p in le_pesquisas() for a in p["artigos"])]
+        artigo = self.server.achados.get(doi) or next((a for a in guardados if a["doi"] == doi), None)
         if not artigo:
             raise Erro(400, "Busque o artigo de novo antes de incluir.")
         self.muda_incluidos(lambda: busca.inclui(artigo))
@@ -194,15 +216,22 @@ class Pedido(BaseHTTPRequestHandler):
         self.muda_incluidos(lambda: busca.retira(doi))
         return self.estado()
 
+    def marca(self):
+        pedido = self.corpo()
+        chave, qual = pedido.get("chave"), pedido.get("marca")
+        if qual not in (marcas.FORA, marcas.LIDO) or chave not in {chave_artigo(n) for n in self.nos()}:
+            raise Erro(400, "Artigo ou marca desconhecida. Recarregue a página.")
+        with self.server.tarefas.trava:
+            marcas.marca(chave, qual, pedido.get("ligada") == "sim")
+        return self.estado()
+
     def muda_colunas(self):
         """Muda a matriz com as respostas que ja existem; preencher o que falta e outra acao, com confirmacao."""
         pedido = self.corpo()
         id, nome, texto = (pedido.get(c, "") for c in ("id", "nome", "texto"))
         if len(nome) > LIMITES["nome_da_coluna"] or len(texto) > LIMITES["pergunta_da_coluna"]:
             raise Erro(400, "O nome ou a pergunta é longa demais.")
-        with self.server.tarefas.trava:
-            if self.server.tarefas.rodando():
-                raise Erro(409, "Espere a tarefa em andamento terminar para mudar as colunas.")
+        with self.sem_tarefa():
             try:
                 if pedido.get("acao") == "adicionar":
                     colunas.adiciona(nome, texto)

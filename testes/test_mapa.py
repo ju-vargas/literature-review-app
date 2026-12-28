@@ -10,6 +10,7 @@ from mapa.caminho import monta_evolucao
 from mapa.classificacao import Leitura, arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
 from mapa.colunas import INICIAIS
 from mapa.copia import confere, copia_dados
+from mapa.latex import chaves_dos_bibs, poe_latex
 from mapa.linhas import autores_frequentes, da_nomes, divide
 from mapa.textos import limpa_doi, norm, parecido
 
@@ -155,6 +156,18 @@ class Copia(unittest.TestCase):
             (origem / "a.json").write_text("2")
             with self.assertRaises(RuntimeError):
                 confere(destino, origem)
+
+
+class Latex(unittest.TestCase):
+    def test_usa_a_chave_do_bib_e_cria_uma_unica_para_os_outros(self):
+        chaves = chaves_dos_bibs(["@article{meu-li,\n title={A},\n doi = {10.1/A}\n}", "@ARTICLE{999,\n doi={10.1/a}}\n@misc{b,\n title={Sem DOI}\n}"])
+        self.assertEqual(chaves, {"10.1/a": "meu-li"})
+        nos = [dict(doi=d, titulo="On R&amp;D <i>costs</i> 50%", autores=["Ana Müller"], ano=2020, veiculo="Rev") for d in ("10.1/a", "10.1/b", "10.1/c")]
+        obra = {"type": "journal-article", "author": [{"family": "Müller", "given": "Ana"}], "volume": "3", "page": "1-9"}
+        poe_latex(nos, {"10.1/b": obra}, chaves)
+        self.assertEqual([n["latex"]["chave"] for n in nos], ["meu-li", "muller2020costs", "muller2020costs-2"])
+        self.assertEqual(nos[1]["latex"]["bibtex"], "@article{muller2020costs, author = {Müller, Ana}, title = {{On R\\&D costs 50\\%}}, "
+                         "journal = {Rev}, year = {2020}, volume = {3}, pages = {1--9}, doi = {10.1/b}}")
 
 
 class Classificacao(unittest.TestCase):

@@ -2,9 +2,13 @@
 const respostasSalvas = typeof RESPOSTAS === "undefined" ? [] : RESPOSTAS;
 const artigoDaChave = new Map(nos.map(n => [chave(n), n]));
 
-function montaRespostas() {
-  $("#respostas").replaceChildren(...respostasSalvas.map(blocoResposta));
-  if (!respostasSalvas.length) $("#respostas").append(html("p", "Nenhuma pergunta ainda. Use o botão \"Perguntar aos artigos\", acima.", "s"));
+function respostasNaCapa() {
+  const [ultima, ...antigas] = respostasSalvas.map(blocoResposta);
+  if (!ultima) return [];
+  if (!antigas.length) return [ultima];
+  const caixa = html("details");
+  caixa.append(html("summary", `Perguntas anteriores (${antigas.length})`), ...antigas);
+  return [ultima, caixa];
 }
 
 function blocoResposta(r) {
@@ -16,8 +20,22 @@ function blocoResposta(r) {
     bloco.append(html("p", texto), fontes);
   });
   if (!r.partes.length) bloco.append(html("p", "Nenhum resumo da pesquisa responde a esta pergunta."));
+  if (r.leituras.length) bloco.append(html("h4", "O que ler para responder"), listaDeLeitura(r.leituras));
   if (r.limites) bloco.append(html("p", "Limites: " + r.limites, "s"));
+  const procurar = botaoDaAcao("pesquisar");
+  procurar.onclick = () => confirma("pesquisar", { texto: r.pergunta });
+  bloco.append(procurar);
   return bloco;
+}
+
+function listaDeLeitura(leituras) {
+  const lista = html("ol", null, "leituras");
+  lista.append(...leituras.map(({ artigo, motivo }) => {
+    const item = html("li"), n = artigoDaChave.get(artigo);
+    item.append(botaoDaFonte(artigo), ...(n ? [controleDeMarca(n, "lido"), html("div", n.titulo)] : []), html("div", motivo, "s"));
+    return item;
+  }));
+  return lista;
 }
 
 function botaoDaFonte(chaveDoArtigo) {

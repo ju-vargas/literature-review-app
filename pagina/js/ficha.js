@@ -25,12 +25,13 @@ function descreveGrupo({ artigos, autores = [], referencias = [], explica }) {
 }
 
 function mostraArtigo(ficha, n) {
-  const voltar = html("button", "Voltar");
+  const voltar = html("button", "Voltar"), marcadores = html("p", null, "marcadores");
+  marcadores.append(controleDeMarca(n, "fora"), controleDeMarca(n, "lido"));
   voltar.onclick = () => seleciona(n.id);
   ficha.append(voltar, html("h2", n.titulo), html("p", n.autores.join(", ")),
     html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano ?? "sem ano"}`, "s"),
     html("p", `Assunto: ${grupoDe(n, "temas").nome}. Citado ${plural(n.citado, "vez", "vezes")} no total.`, "s"),
-    html("p", `Grupo por fontes em comum: ${grupoDe(n, "linhas").nome}.`, "s"), links(n),
+    html("p", `Grupo por fontes em comum: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores,
     html("h3", "Resumo"), html("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
   mostraPerguntas(ficha, n);
   listaArtigos(ficha, "Cita, nesta pesquisa", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para })));
@@ -98,7 +99,7 @@ function listaArtigos(ficha, titulo, itens, descricao = []) {
   }
   const ul = html("ul");
   itens.forEach(({ id, extra = "", dica, antes }) => {
-    const li = html("li"), b = html("button", null, "item");
+    const li = html("li"), b = html("button", null, foraDeUso(nos[id]) ? "item fora" : "item");
     b.append(html("b", (antes ? antes + ". " : "") + nos[id].curto + extra), nos[id].titulo);
     b.style.setProperty("--cor", grupoDe(nos[id]).cor);
     if (dica) b.title = dica;

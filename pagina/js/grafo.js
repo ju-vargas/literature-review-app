@@ -213,6 +213,7 @@ function realcaGrafo() {
     const n = g.no;
     g.style.display = estaOculto(n) ? "none" : "";
     g.classList.toggle("sel", n.id === sel);
+    g.classList.toggle("fora", foraDeUso(n));
     g.classList.toggle("apaga", !casaComBusca(n, busca) || (temSelecao && !busca && !vizinhos.has(n.id)));
   });
   document.querySelectorAll(".ar").forEach(linha => {

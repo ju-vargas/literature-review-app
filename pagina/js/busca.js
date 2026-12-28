@@ -1,32 +1,77 @@
-let termoBuscado = "", achados = null;
+// pesquisas.js, ao lado do index, so existe depois da primeira pesquisa a partir de uma duvida
+const pesquisas = typeof PESQUISAS === "undefined" ? [] : PESQUISAS;
+const BASES = "OpenAlex, Crossref e arXiv";
+let digitada = null; // a ultima busca digitada: { termo, artigos, avisos }
 
-function abreBusca() {
-  const campo = html("input"), linha = html("form", null, "linha-busca"), lista = html("div"), aviso = html("p", "", "erro");
+async function buscaTermo(termo) {
+  digitada = { termo, ...await pede("buscar?termo=" + encodeURIComponent(termo)) };
+  situacao = await pede("estado");
+  estado.mostrando = "busca";
+}
+
+function formularioDaBusca(tenta) {
+  const form = html("form", null, "linha-busca"), campo = html("input");
   campo.type = "search";
-  campo.value = termoBuscado;
+  campo.required = true;
   campo.placeholder = "Assunto, título ou autor, de preferência em inglês";
-  campo.setAttribute("aria-label", "O que buscar na OpenAlex");
-  const buscar = html("button", "Buscar", "sem-claude");
-  linha.append(campo, buscar);
-  const mostra = () => lista.replaceChildren(...listaIncluidos(tenta), ...listaAchados(tenta));
-  const tenta = async acao => {
-    aviso.textContent = "";
-    try { await acao(); } catch (e) { aviso.textContent = e.message; }
-    mostra();
-    mostraAcoes();
-  };
-  linha.onsubmit = async ev => {
+  campo.setAttribute("aria-label", "O que buscar nas bases");
+  form.append(campo, html("button", "Buscar nas bases", "sem-claude"));
+  form.onsubmit = ev => {
     ev.preventDefault();
-    termoBuscado = campo.value;
-    buscar.disabled = true;
-    buscar.textContent = "Buscando...";
-    await tenta(async () => { achados = await pede("buscar?termo=" + encodeURIComponent(termoBuscado)); });
-    buscar.disabled = false;
-    buscar.textContent = "Buscar";
+    tenta(() => buscaTermo(campo.value.trim()));
   };
-  mostra();
-  abreDialogo("Buscar artigos novos", [html("p", "A busca envia só o texto digitado à OpenAlex. Não usa o Claude.", "s"), linha, aviso, lista], [], { larga: true });
-  campo.focus();
+  return form;
+}
+
+function termosPesquisados(tenta) {
+  const { termos } = situacao.buscas;
+  if (!termos.length) return [];
+  const lista = html("div", null, "termos");
+  lista.append(...termos.map(({ termo, origem }) => {
+    const item = html("span", null, "termo"), repetir = botao(termo, "", () => tenta(() => buscaTermo(termo)));
+    const tirar = botao("×", "", () => tenta(async () => { situacao = await pede("esquecer", { termo }); }));
+    repetir.title = "Buscar de novo";
+    tirar.setAttribute("aria-label", "Tirar da lista: " + termo);
+    item.append(repetir, ...(origem === "claude" ? [html("span", "sugerido", "selo")] : []), tirar);
+    return item;
+  }));
+  return [html("h4", "Termos pesquisados"), html("p", "Clique em um termo para buscar de novo. \"Sugerido\": criado pelo Claude a partir de uma dúvida.", "s"), lista,
+    botaoDaAcao("novidades"), html("p", ACOES.novidades.explica, "s")];
+}
+
+function fontesDeResultados() {
+  const { novos, hoje } = situacao.buscas;
+  return [
+    ...(novos.length ? [{ id: "novos", nome: `${hoje ? "Novos de hoje" : "Novos da última busca"} (${novos.length})`, artigos: novos }] : []),
+    ...(digitada ? [{ id: "busca", nome: `Busca: ${digitada.termo} (${digitada.artigos.length})`, artigos: digitada.artigos, avisos: digitada.avisos }] : []),
+    ...pesquisas.map(p => ({ id: p.quando, nome: `Dúvida: ${p.duvida}`, artigos: p.artigos, avisos: p.avisos, pesquisa: p })),
+  ];
+}
+
+function resultadosDaBusca(tenta) {
+  const fontes = fontesDeResultados(), atual = fontes.find(f => f.id === estado.mostrando) || fontes[0];
+  if (!atual) return [];
+  const escolha = html("div", null, "fontes-resultado");
+  escolha.append(...fontes.map(f => {
+    const b = botao(f.nome, "", () => { estado.mostrando = f.id; atualizaCapa(); });
+    b.title = f.nome;
+    b.setAttribute("aria-pressed", f === atual);
+    return b;
+  }));
+  return [html("h4", "Artigos encontrados"), escolha, ...(atual.pesquisa ? [resumoDaPesquisa(atual.pesquisa)] : []),
+    ...(atual.avisos?.length ? [html("p", "Buscas incompletas. " + atual.avisos.join("; ") + ".", "erro")] : []), ...listaAchados(atual, tenta)];
+}
+
+function resumoDaPesquisa({ duvida, quando, modelo, termos, artigos }) {
+  const caixa = html("div", null, "pesquisa"), lista = html("ul");
+  lista.append(...termos.map(t => {
+    const item = html("li");
+    item.append(html("b", t.termo), ` ${t.motivo} `, html("span", t.achados == null ? "" : `${plural(t.achados, "achado", "achados")}, ${t.na_pesquisa} já na sua pesquisa.`, "s"));
+    return item;
+  }));
+  caixa.append(html("p", duvida), html("p", `${quando.slice(0, 16)}. Termos criados pelo Claude (${modelo}) e buscados na ${BASES}:`, "s"), lista,
+    html("p", `${plural(artigos.length, "artigo", "artigos")} fora da sua pesquisa. Primeiro, os encontrados por mais termos.`, "s"));
+  return caixa;
 }
 
 const muda = (rota, doi) => async () => { situacao = await pede(rota, { doi }); };
@@ -47,14 +92,17 @@ function listaIncluidos(tenta) {
   return [p, caixa];
 }
 
-function listaAchados(tenta) {
-  if (!achados) return [];
-  if (!achados.length) return [html("p", "Nada encontrado. Tente outras palavras.")];
+function listaAchados({ id, artigos }, tenta) {
+  if (!artigos.length) return [html("p", "Nada encontrado. Tente outras palavras.")];
   const dois = new Set([...nos.map(n => n.doi), ...situacao.incluidos.map(i => i.doi)]);
-  return achados.map(a => {
+  const novos = new Set(situacao.buscas.novos.map(a => a.doi));
+  return artigos.map(a => {
     const linha = html("div", null, "achado"), texto = html("div"), tem = a.doi && dois.has(a.doi);
     const autores = a.autores.slice(0, 3).join(", ") + (a.autores.length > 3 ? " e outros" : "");
-    texto.append(html("b", a.titulo), html("div", [autores, a.veiculo, a.ano, `citado ${plural(a.citado, "vez", "vezes")}`].filter(Boolean).join(". "), "s"));
+    const titulo = html("b", a.titulo);
+    if (id !== "novos" && novos.has(a.doi)) titulo.append(" ", html("span", "novo", "selo"));
+    texto.append(titulo, html("div", [autores, a.veiculo, a.ano, a.citado != null && `citado ${plural(a.citado, "vez", "vezes")}`].filter(Boolean).join(". "), "s"),
+      html("div", `Em: ${a.bases.join(", ")}.` + (a.termos ? ` Termos: ${a.termos.join("; ")}.` : ""), "s"));
     const incluir = botao(tem ? "Já na pesquisa" : a.doi ? "Incluir" : "Sem DOI", "sem-claude", () => tenta(muda("incluir", a.doi)));
     incluir.disabled = tem || !a.doi;
     linha.append(texto, incluir);

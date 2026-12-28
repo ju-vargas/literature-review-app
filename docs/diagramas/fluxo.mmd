@@ -1,9 +1,17 @@
 flowchart LR
   botoes["Botões da página"] --> servidor(["abrir<br/>servidor.py e tarefas.py"])
-  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar
-  servidor <--> buscar(["buscar e incluir<br/>busca.py"])
-  buscar <--> openalex{{"OpenAlex"}}
+  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar & pesquisar
+  servidor <--> buscar(["buscar e incluir<br/>bases.py e busca.py"])
+  buscar <--> abertas{{"OpenAlex, Crossref<br/>e arXiv"}}
+  pesquisar(["pesquisar<br/>pesquisa.py"]) <--> claude4{{"Claude Code<br/>skill /sugerir-termos"}}
+  pesquisar -->|"um termo por vez"| buscar
+  pesquisar <--> pesquisas[("dados/pesquisas.json")]
+  pesquisar --> pesquisasjs["pagina/pesquisas.js"]
+  pesquisasjs --> pagina
   buscar --> incluidos[("dados/incluidos.json")]
+  buscar <--> buscas[("dados/buscas.json")]
+  servidor <--> marcas[("dados/marcas.json")]
+  marcas -->|"só os em uso"| classificar & agrupar & perguntar & pesquisar
   incluidos --> coletar
   pdfs[/"PDFs e .bib do TCC"/] --> identificar(["identificar<br/>acervo.py"])
   identificar <--> crossref{{"Crossref"}}

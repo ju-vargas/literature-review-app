@@ -70,6 +70,7 @@ function atualizaTempo() {
   const sel = estado.selecionado, busca = textoBuscado();
   const citados = new Set(citacoes.filter(e => e.de === sel).map(e => e.para)), citam = new Set(citacoes.filter(e => e.para === sel).map(e => e.de));
   painel.querySelectorAll(".cartao").forEach(b => {
+    b.classList.toggle("fora", foraDeUso(b.artigo));
     const { id } = b.artigo, papel = citados.has(id) ? "citado" : citam.has(id) ? "cita" : "";
     b.classList.toggle("sel", id === sel);
     b.classList.toggle("citado", papel === "citado");

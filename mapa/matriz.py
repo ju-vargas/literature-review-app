@@ -3,6 +3,7 @@ from collections import Counter
 from mapa.classificacao import Leitura, chave_artigo, classifica_varios, le_nos, le_salvo, texto_do_resumo, tokens, versao
 from mapa.colunas import ativas, le_colunas
 from mapa.config import MODELO, PAGINA
+from mapa.marcas import em_uso
 from mapa.saida import grava_js
 
 
@@ -58,7 +59,7 @@ def grava_matriz():
 
 
 def gera_matriz(refazer=False):
-    falhas = classifica_resumos(le_nos(), refazer)
+    falhas = classifica_resumos(em_uso(le_nos()), refazer)
     grava_matriz()
     if falhas:
         raise SystemExit(f"{falhas} artigos falharam; os outros foram salvos. Rode de novo para completar.")

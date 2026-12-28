@@ -1,10 +1,11 @@
 const VISTAS = {
+  ini: { botao: "#mi", painel: "#capa", abre: montaCapa, atualiza: atualizaCapa },
+  art: { botao: "#ma", painel: "#lista", abre: montaLista, atualiza: atualizaLista },
   cit: { botao: "#mc", abre: desenhaGrafo, atualiza: realcaGrafo },
   ref: { botao: "#mr", abre: desenhaGrafo, atualiza: realcaGrafo },
   tem: { botao: "#me", painel: "#tempo", abre: montaTempo, atualiza: atualizaTempo },
   ego: { botao: "#mv", painel: "#egos", abre: montaVizinhancas, atualiza: atualizaVizinhancas },
   mat: { botao: "#mt", painel: "#matriz", abre: montaTabela, atualiza: atualizaTabela },
-  per: { botao: "#mp", painel: "#respostas", abre: montaRespostas, atualiza: () => {} },
 };
 const atualizaVista = () => VISTAS[estado.modo].atualiza();
 
@@ -21,11 +22,11 @@ function trocaModo(modo) {
     if (vista.painel) $(vista.painel).hidden = m !== modo;
   }
   $("#titulo").textContent = $(VISTAS[modo].botao).textContent;
-  $("#q").hidden = $("#la").hidden = $("#temas").hidden = modo === "per"; // filtros e cores nao mudam as respostas
+  const semFiltros = modo === "ini";
+  $("#q").hidden = $("#la").hidden = $("#temas").hidden = $("#explica").hidden = semFiltros;
   $("#lm").hidden = modo !== "ref";
   $("#lt").hidden = modo !== "tem";
   $("#lg").hidden = !!VISTAS[modo].painel;
-  $("#explica").hidden = modo === "per";
   $("#nota").textContent = "";
   escondeDica();
   mostraAcoes(); // antes de abrir: os botoes mudam a altura que sobra para o desenho
@@ -69,16 +70,27 @@ function trocaCores(criterio) {
 
 /** A pagina recarrega quando uma tarefa termina; vista, cores e artigo escolhido voltam como estavam. */
 function guardaEstado() {
-  const { modo, cores, selecionado } = estado, separar = $("#separar").checked;
-  sessionStorage.setItem("estado", JSON.stringify({ modo, cores, separar, artigo: selecionado == null ? null : chave(nos[selecionado]) }));
+  const { modo, cores, selecionado, duvida, mostrando } = estado, separar = $("#separar").checked;
+  sessionStorage.setItem("estado", JSON.stringify({ modo, cores, separar, duvida, mostrando, artigo: selecionado == null ? null : chave(nos[selecionado]),
+    paraBaixar: [...estado.paraBaixar].map(id => chave(nos[id])) }));
 }
 
 function retomaEstado() {
-  const { modo, cores, artigo, separar = true } = JSON.parse(sessionStorage.getItem("estado") || "{}");
+  const { modo, cores, artigo, separar = true, paraBaixar = [], duvida = "", mostrando = "novos" } = JSON.parse(sessionStorage.getItem("estado") || "{}");
   $("#separar").checked = separar;
   if (modo in VISTAS) estado.modo = modo;
   if (cores in GRUPOS) estado.cores = cores;
+  estado.duvida = duvida;
+  estado.mostrando = mostrando === "ultima" ? pesquisas[0]?.quando : mostrando;
   estado.selecionado = artigoDaChave.get(artigo)?.id ?? null;
+  estado.paraBaixar = new Set(paraBaixar.filter(c => artigoDaChave.has(c)).map(c => artigoDaChave.get(c).id));
+}
+
+/** Depois de uma pergunta ou pesquisa, a pagina recarregada para no resultado. */
+function rolaAteOResultado() {
+  const onde = sessionStorage.getItem("rolarPara");
+  sessionStorage.removeItem("rolarPara");
+  if (onde) $("#" + onde).scrollIntoView();
 }
 
 retomaEstado();
@@ -99,7 +111,7 @@ addEventListener("resize", () => {
 });
 trocaModo(estado.modo);
 if (temServidor) {
-  consulta();
+  consulta().then(rolaAteOResultado);
   addEventListener("focus", () => { if (!rodando() && !$("#dialogo").open) consulta(); });
 }
 document.fonts.ready.then(() => { if (estado.modo === "tem") atualizaTempo(); });

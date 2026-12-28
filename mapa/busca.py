@@ -1,33 +1,71 @@
-"""Busca artigos novos na OpenAlex e guarda os que a pessoa incluir, mesmo sem PDF. Nao usa o Claude."""
-import json, re
-import requests
-from mapa.config import INCLUIDOS
-from mapa.fontes import CAMPOS_OA, ESPERA, OPENALEX, resumo_openalex
+"""Guarda os termos pesquisados, os artigos novos de cada dia e os que a pessoa incluir, mesmo sem PDF."""
+import json
+from datetime import date, timedelta
+from mapa.bases import busca_artigos
+from mapa.classificacao import le_nos
+from mapa.config import BUSCAS, GRAFO, INCLUIDOS
 from mapa.saida import grava, para_json
-from mapa.textos import limpa_doi
 
-RESULTADOS = 20
+JANELA_DAS_NOVIDADES = timedelta(days=365)
+DIGITADO, SUGERIDO = "digitado", "claude"
 
 
 def le_incluidos():
     return json.loads(INCLUIDOS.read_text()) if INCLUIDOS.exists() else []
 
 
-def resultado(obra):
-    fonte = (obra.get("primary_location") or {}).get("source") or {}
-    return dict(doi=limpa_doi(obra.get("doi")), titulo=re.sub(r"<[^>]+>", "", obra.get("title") or "Sem título"), ano=obra.get("publication_year"),
-                autores=[a["author"]["display_name"] for a in obra.get("authorships", [])], veiculo=fonte.get("display_name") or "",
-                citado=obra.get("cited_by_count") or 0,
-                resumo=resumo_openalex(obra.get("abstract_inverted_index")))
+def na_pesquisa():
+    nos = le_nos() if GRAFO.exists() else []
+    return {n["doi"] for n in nos} | {i["doi"] for i in le_incluidos()}
 
 
-def busca_artigos(termo):
-    r = requests.get(OPENALEX, params={"search": termo, "per-page": RESULTADOS, "select": CAMPOS_OA}, timeout=ESPERA)
-    if r.status_code == 429:
-        raise RuntimeError("A OpenAlex atingiu o limite gratuito de buscas. Tente mais tarde.")
-    if not r.ok:
-        raise RuntimeError(f"A OpenAlex respondeu com erro (HTTP {r.status_code}). Tente mais tarde.")
-    return [resultado(o) for o in r.json()["results"]]
+def le_buscas():
+    """Termos pesquisados, DOIs que ja apareceram e os que apareceram pela primeira vez no ultimo dia de busca."""
+    buscas = json.loads(BUSCAS.read_text()) if BUSCAS.exists() else dict(dia="", termos=[], vistos=[], novos=[])
+    return buscas | dict(hoje=buscas["dia"] == str(date.today()))
+
+
+def grava_buscas(buscas):
+    grava(BUSCAS, para_json({k: v for k, v in buscas.items() if k != "hoje"}))
+
+
+def registra(termo, achados, origem=DIGITADO):
+    buscas, tem = le_buscas(), na_pesquisa()
+    novos = {a["doi"]: a for a in buscas["novos"]} if buscas["hoje"] else {}
+    vistos = dict.fromkeys(buscas["vistos"])
+    for a in achados:
+        doi = a["doi"]
+        if doi in novos:
+            novos[doi]["termos"] = list(dict.fromkeys([*novos[doi]["termos"], termo]))
+        elif doi and doi not in tem and doi not in vistos:
+            novos[doi] = a | dict(termos=[termo])
+            vistos[doi] = None
+    termos = buscas["termos"]
+    if achados and termo.lower() not in {t["termo"].lower() for t in termos}:
+        termos = [*termos, dict(termo=termo, origem=origem)]
+    grava_buscas(dict(dia=str(date.today()), termos=termos, vistos=list(vistos), novos=list(novos.values())))
+
+
+def esquece(termo):
+    buscas = le_buscas()
+    grava_buscas(buscas | dict(termos=[t for t in buscas["termos"] if t["termo"] != termo]))
+
+
+def busca_novidades():
+    termos, desde, falhas = le_buscas()["termos"], date.today() - JANELA_DAS_NOVIDADES, 0
+    for i, t in enumerate(termos, 1):
+        print(f"{i} de {len(termos)}: {t['termo']}")
+        try:
+            achados, avisos = busca_artigos(t["termo"], desde)
+        except RuntimeError as e:
+            print("ERRO", e)
+            falhas += 1
+            continue
+        registra(t["termo"], achados)
+        if avisos:
+            print("AVISO:", "; ".join(avisos))
+    if falhas:
+        raise SystemExit(f"{falhas} de {len(termos)} buscas falharam; o resto foi salvo.")
 
 
 def inclui(artigo):

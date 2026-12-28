@@ -3,17 +3,21 @@ import re
 from mapa.config import ACERVO, ARTIGOS, BIB_DO_TCC, TITULOS
 from mapa.fontes import consulta_crossref
 from mapa.saida import grava, para_json
-from mapa.textos import MESMO_TITULO, norm, parecido
+from mapa.textos import MESMO_TITULO, entradas_do_bib, norm, parecido
 
 
 def dois_do_bib(texto):
     achados = {}
-    for entrada in re.split(r"(?=@[A-Za-z]+\s*\{)", texto):
+    for entrada in entradas_do_bib(texto):
         t = re.search(r"\btitle\s*=\s*\{(.+?)\}\s*,\s*\n", entrada, re.S)
         d = re.search(r"\bdoi\s*=\s*\{(.+?)\}", entrada, re.I)
         if t and d:
             achados[norm(t[1])] = d[1].lower().strip()
     return achados
+
+
+def textos_dos_bibs():
+    return [arq.read_text(errors="ignore") for arq in [BIB_DO_TCC, *sorted(ACERVO.glob("*.bib"))] if arq.exists()]
 
 
 def primeiro_titulo(obra):
@@ -41,8 +45,8 @@ def identifica_acervo():
     if not ACERVO.is_dir():
         raise SystemExit(f"Acervo nao encontrado: {ACERVO}. Informe a pasta em MAPA_ACERVO.")
     bibs, artigos = {}, []
-    for arq in [BIB_DO_TCC, *ACERVO.glob("*.bib")]:
-        bibs |= dois_do_bib(arq.read_text(errors="ignore"))
+    for texto in textos_dos_bibs():
+        bibs |= dois_do_bib(texto)
     print("titulos com DOI nos .bib:", len(bibs))
     for pdf in sorted(ACERVO.rglob("*.pdf")):
         if pdf.relative_to(ACERVO).parts[0] == "_duplicatas":

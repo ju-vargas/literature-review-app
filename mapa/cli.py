@@ -22,6 +22,9 @@ def cria_leitor():
     c.add_argument("arquivo", help="texto do artigo em .txt, ou - para ler da entrada")
     c = comandos.add_parser("perguntar", help="responde a uma pergunta com os resumos do acervo (usa o plano do Claude)")
     c.add_argument("pergunta", help="a pergunta entre aspas, ou - para ler da entrada")
+    c = comandos.add_parser("pesquisar", help="cria termos para uma duvida (usa o plano do Claude) e busca artigos novos nas bases")
+    c.add_argument("duvida", help="a duvida entre aspas, ou - para ler da entrada")
+    comandos.add_parser("novidades", help="repete as buscas ja feitas entre os artigos recentes")
     comandos.add_parser("avaliar", help="compara a skill com o gabarito (usa o plano do Claude)")
     comandos.add_parser("copiar", help="faz uma copia privada de dados/ fora do projeto")
     return p
@@ -61,6 +64,12 @@ def main():
         from mapa.pergunta import responde
         from mapa.saida import para_json
         print(para_json(responde(sys.stdin.read() if a.pergunta == "-" else a.pergunta)))
+    elif a.comando == "pesquisar":
+        from mapa.pesquisa import pesquisa
+        pesquisa(sys.stdin.read() if a.duvida == "-" else a.duvida)
+    elif a.comando == "novidades":
+        from mapa.busca import busca_novidades
+        busca_novidades()
     elif a.comando == "avaliar":
         from mapa.avaliacao import avalia
         avalia()
