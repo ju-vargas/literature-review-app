@@ -22,6 +22,8 @@ Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/
 
 ## Organização
 
+Diagramas em [docs/arquitetura.md](docs/arquitetura.md).
+
 - `mapa/config.py`: caminhos, modelo e exceções. O acervo pode ficar em outra pasta: defina `MAPA_ACERVO`.
 - `mapa/perguntas.json`: as perguntas da matriz e a resposta do TCC para cada uma. Ao mudar uma pergunta, mude também o `SKILL.md` e o gabarito em `mapa/avaliacao.py`; os testes acusam se os nomes não baterem.
 - `mapa/acervo.py`, `fontes.py`, `grafo.py`, `classificacao.py`, `matriz.py`: uma etapa cada.

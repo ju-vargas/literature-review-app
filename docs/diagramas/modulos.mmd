@@ -1,0 +1,70 @@
+classDiagram
+  direction TB
+  class cli {
+    <<módulo>>
+    +main()
+  }
+  class acervo {
+    <<módulo>>
+    +identifica_acervo()
+    +identifica(titulo, doi_do_bib)
+    +dois_do_bib(texto)
+  }
+  class grafo {
+    <<módulo>>
+    +coleta()
+    +monta_grafo(artigos, fontes)
+    +metadados(oa, s2, cr)
+    +citacoes_internas(refs, raizes)
+    +referencias_em_comum(refs, titulos)
+  }
+  class Uniao {
+    -dict pai
+    +raiz(x)
+    +add(doi, titulo)
+    +junta(a, b)
+  }
+  class fontes {
+    <<módulo>>
+    +coleta_fontes(dois)
+    +busca_openalex(titulo)
+    +consulta_crossref(caminho, params)
+    +baixar(nome, url, metodo, opcional)
+  }
+  class matriz {
+    <<módulo>>
+    +gera_matriz(refazer)
+    +classifica_resumos(nos, refazer)
+    +textos_completos(chaves)
+  }
+  class classificacao {
+    <<módulo>>
+    +classificar(chave, tipo, texto, modelo, refazer)
+    +classifica_varios(pedidos, em_paralelo)
+    +classifica_texto_completo(doi, texto, modelo)
+    +chama_skill(tipo, texto, modelo)
+    +problemas(respostas, texto, tipo)
+    +chave_artigo(no)
+  }
+  class avaliacao {
+    <<módulo>>
+    +GABARITO
+    +avalia()
+    +confere(resultado, esperado)
+  }
+  class copia {
+    <<módulo>>
+    +copia_dados(origem, pasta)
+    +confere(destino, origem)
+  }
+  cli ..> acervo : identificar
+  cli ..> grafo : coletar
+  cli ..> matriz : classificar
+  cli ..> classificacao : classificar-texto
+  cli ..> avaliacao : avaliar
+  cli ..> copia : copiar
+  acervo ..> fontes
+  grafo ..> fontes
+  grafo *-- Uniao : contém
+  matriz ..> classificacao
+  avaliacao ..> classificacao

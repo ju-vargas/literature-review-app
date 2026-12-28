@@ -1,0 +1,72 @@
+classDiagram
+  direction LR
+  class Artigo {
+    <<artigos.json>>
+    +str pdf
+    +str tema
+    +str titulo
+    +str doi
+    +str origem
+  }
+  class Grafo {
+    <<grafo.json>>
+    +No[] nos
+    +Citacao[] citacoes
+    +ReferenciaComum[] comuns
+  }
+  class No {
+    +int id
+    +str titulo
+    +str curto
+    +str[] autores
+    +int ano
+    +str veiculo
+    +str tema
+    +str doi
+    +str resumo
+    +int citado
+    +str pdf
+    +dict contagem
+    +int nrefs
+  }
+  class Citacao {
+    +int de
+    +int para
+  }
+  class ReferenciaComum {
+    +int de
+    +int para
+    +int peso
+    +str[] titulos
+  }
+  class Classificacao {
+    <<classificacao/*.json>>
+    +str chave
+    +str skill
+    +str tipo
+    +str modelo
+    +dict respostas
+    +dict uso
+    +int ms
+    +str[] problemas
+  }
+  class Resposta {
+    +str resposta
+    +str trecho
+    +str justificativa
+  }
+  class Pergunta {
+    <<perguntas.json>>
+    +str id
+    +str nome
+    +str tcc
+  }
+  Artigo "1" --> "1" No : vira
+  Grafo "1" *-- "*" No
+  Grafo "1" *-- "*" Citacao
+  Grafo "1" *-- "*" ReferenciaComum
+  Citacao "*" --> "2" No : de e para
+  ReferenciaComum "*" --> "2" No : de e para
+  No "1" <-- "*" Classificacao : chave = DOI
+  Classificacao "1" *-- "6" Resposta
+  Resposta "*" --> "1" Pergunta : responde

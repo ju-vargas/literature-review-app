@@ -1,0 +1,15 @@
+flowchart LR
+  pdfs[/"PDFs e .bib do TCC"/] --> identificar(["identificar<br/>acervo.py"])
+  identificar <--> crossref{{"Crossref"}}
+  identificar --> artigos[("dados/artigos.json")]
+  artigos --> coletar(["coletar<br/>grafo.py e fontes.py"])
+  coletar <--> bases{{"OpenAlex, Semantic Scholar<br/>e Crossref"}}
+  coletar <--> bruto[("dados/bruto/<br/>cache")]
+  coletar --> grafo[("dados/grafo.json")]
+  coletar --> dadosjs["pagina/dados.js"]
+  grafo --> classificar(["classificar<br/>matriz.py e classificacao.py"])
+  classificar <--> claude{{"Claude Code<br/>skill /classificar-artigo"}}
+  classificar <--> salvas[("dados/classificacao/")]
+  classificar --> matrizjs["pagina/matriz.js"]
+  dadosjs --> pagina["pagina/index.html"]
+  matrizjs --> pagina
