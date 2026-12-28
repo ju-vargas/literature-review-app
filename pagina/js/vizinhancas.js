@@ -40,8 +40,8 @@ function quadro({ n, vizinhos }, p) {
 }
 
 function marcaDoQuadro(n, { x, y }, r, classe) {
-  const i = TEMAS.indexOf(n.tema), g = svg("g", { transform: `translate(${x} ${y})`, class: classe });
-  g.append(svg("circle", { r: 9, fill: "transparent" }), svg("path", { d: formaDoTema(i, r), fill: corDoTema(i) }));
+  const g = svg("g", { transform: `translate(${x} ${y})`, class: classe });
+  g.append(svg("circle", { r: 9, fill: "transparent" }), simbolo(grupoDe(n), r));
   g.onpointermove = ev => mostraDica(n, ev);
   g.onpointerleave = escondeDica;
   return g;
@@ -51,7 +51,7 @@ function atualizaVizinhancas() {
   const busca = textoBuscado();
   let visiveis = 0;
   document.querySelectorAll(".ego").forEach(b => {
-    b.hidden = estado.temasOcultos.has(b.artigo.tema) || !casaComBusca(b.artigo, busca);
+    b.hidden = estaOculto(b.artigo) || !casaComBusca(b.artigo, busca);
     b.classList.toggle("sel", b.artigo.id === estado.selecionado);
     visiveis += !b.hidden;
   });

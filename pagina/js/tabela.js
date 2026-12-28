@@ -35,7 +35,7 @@ function passaNosFiltros(n) {
 
 function atualizaTabela() {
   const busca = textoBuscado();
-  const visiveis = nos.filter(n => !estado.temasOcultos.has(n.tema) && casaComBusca(n, busca) && passaNosFiltros(n))
+  const visiveis = nos.filter(n => !estaOculto(n) && casaComBusca(n, busca) && passaNosFiltros(n))
     .sort((a, b) => contaSim(b) - contaSim(a) || b.ano - a.ano);
   $("#matriz > p").textContent = `${visiveis.length} de ${nos.length} artigos, dos que têm mais "sim" aos que têm menos. `
     + `"?" quer dizer que o texto lido não informa, não que a resposta é "não".`;

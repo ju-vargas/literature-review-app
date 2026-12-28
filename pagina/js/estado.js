@@ -10,7 +10,7 @@ const NOMES_TEMAS = {
 };
 const NOMES_RESPOSTAS = { sim: "sim", nao: "não", nao_informado: "?" };
 
-const estado = { modo: "cit", selecionado: null, temasOcultos: new Set(), filtros: {} };
+const estado = { modo: "cit", selecionado: null, cores: "pastas", gruposOcultos: new Set(), filtros: {} };
 
 const $ = seletor => document.querySelector(seletor);
 

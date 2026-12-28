@@ -14,6 +14,7 @@ classDiagram
     +Citacao[] citacoes
     +ReferenciaComum[] comuns
     +Evolucao evolucao
+    +Linhas linhas
   }
   class No {
     +int id
@@ -52,6 +53,17 @@ classDiagram
     +bool principal
     +bool direta
   }
+  class Linhas {
+    +LinhaDePesquisa[] grupos
+    +int[] fronteira
+    +int[] sem_grupo
+  }
+  class LinhaDePesquisa {
+    +str nome
+    +int[] artigos
+    +dict[] autores
+    +dict[] referencias
+  }
   class Classificacao {
     <<classificacao/*.json>>
     +str chave
@@ -79,6 +91,9 @@ classDiagram
   Grafo "1" *-- "*" Citacao
   Grafo "1" *-- "*" ReferenciaComum
   Grafo "1" *-- "1" Evolucao
+  Grafo "1" *-- "1" Linhas
+  Linhas "1" *-- "*" LinhaDePesquisa
+  LinhaDePesquisa "1" --> "*" No : artigos
   Evolucao "1" *-- "*" Ligacao
   Ligacao "*" --> "2" No : de e para
   Citacao "*" --> "2" No : de e para

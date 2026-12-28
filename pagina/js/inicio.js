@@ -24,21 +24,33 @@ function trocaModo(modo) {
   mostraFicha();
 }
 
-function botaoTema(tema, i) {
+function botaoGrupo(grupo) {
   const b = html("button"), icone = svg("svg", { width: 18, height: 18, viewBox: "-9 -9 18 18" });
   b.setAttribute("aria-pressed", true);
-  icone.append(svg("path", { d: formaDoTema(i, 6), fill: corDoTema(i) }));
-  b.append(icone, nomeTema(tema));
+  icone.append(simbolo(grupo, 6));
+  b.append(icone, grupo.nome);
   b.onclick = () => {
-    const ocultos = estado.temasOcultos;
-    if (!ocultos.delete(tema)) ocultos.add(tema);
-    b.setAttribute("aria-pressed", !ocultos.has(tema));
+    const ocultos = estado.gruposOcultos;
+    if (!ocultos.delete(grupo)) ocultos.add(grupo);
+    b.setAttribute("aria-pressed", !ocultos.has(grupo));
     atualizaVista();
   };
   return b;
 }
 
-$("#temas").append(...TEMAS.map(botaoTema));
+const mostraLegenda = () => $("#temas").replaceChildren(...GRUPOS[estado.cores].map(botaoGrupo));
+
+function trocaCores(criterio) {
+  estado.cores = criterio;
+  estado.gruposOcultos.clear();
+  mostraLegenda();
+  VISTAS[estado.modo].abre();
+  mostraFicha();
+}
+
+mostraLegenda();
+$("#cores").value = estado.cores; // o navegador pode lembrar a escolha anterior ao recarregar
+$("#cores").onchange = () => trocaCores($("#cores").value);
 for (const m in VISTAS) $(VISTAS[m].botao).onclick = () => trocaModo(m);
 $("#min").oninput = () => { $("#vm").textContent = $("#min").value; desenhaGrafo(); };
 $("#q").oninput = atualizaVista;

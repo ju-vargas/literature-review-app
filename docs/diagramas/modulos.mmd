@@ -32,6 +32,13 @@ classDiagram
     +caminho_principal(spc, ordem)
     +ligacoes_diretas(ligacoes, ordem)
   }
+  class linhas {
+    <<módulo>>
+    +monta_linhas(refs, titulos, nos, nomes)
+    +divide(refs)
+    +louvain(rede, sorteio)
+    +da_nomes(grupos, nos, nomes)
+  }
   class fontes {
     <<módulo>>
     +coleta_fontes(dois)
@@ -74,6 +81,7 @@ classDiagram
   acervo ..> fontes
   grafo ..> fontes
   grafo ..> caminho
+  grafo ..> linhas
   grafo *-- Uniao : contém
   matriz ..> classificacao
   avaliacao ..> classificacao

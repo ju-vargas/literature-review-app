@@ -3,12 +3,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light;--fundo:#fff;--painel:#f6f6f6;--linha:#d5d5d5;--aresta:#8c8c8c;--t1:#191919;--t2:#555;
---c0:#257de0;--c1:#f2a600;--c2:#8a4b14;--c3:#ee7fac;--c4:#5a2ea6;--c5:#d92b2b}
+--c0:#257de0;--c1:#f2a600;--c2:#8a4b14;--c3:#ee7fac;--c4:#5a2ea6;--c5:#d92b2b;--neutra1:#5f5f5f;--neutra2:#8c8c8c}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/1fr 400px;font:14px/1.45 system-ui,sans-serif;color:var(--t1);background:var(--fundo)}
 header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--linha)}
 h1{font-size:16px;margin:0}
 button,input,select{font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--linha);border-radius:6px;padding:4px 10px}
+#cores{padding-block:3px}
 button{cursor:pointer}button[aria-pressed=true]{background:var(--t1);color:var(--fundo)}
 #temas button{display:inline-flex;align-items:center;gap:6px;margin:0 4px 4px 0}
 #temas button[aria-pressed=true]{background:var(--fundo);color:var(--t1);border-color:var(--t1)}
@@ -49,12 +50,14 @@ blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--linha)}
 <span><button id="mc" aria-pressed="true">Citações</button> <button id="mr" aria-pressed="false">Referências em comum</button> <button id="me" aria-pressed="false">Linha do tempo</button> <button id="mv" aria-pressed="false">Vizinhanças</button> <button id="mt" aria-pressed="false">Matriz</button></span>
 <label id="lm" hidden>Mínimo em comum: <input id="min" type="range" min="1" max="20" value="6" style="vertical-align:middle"> <b id="vm">6</b></label>
 <input id="q" type="search" placeholder="Buscar título, autor ou resumo" size="32">
+<label>Cores: <select id="cores"><option value="pastas">Minhas pastas</option><option value="linhas">Linhas de pesquisa</option></select></label>
 <div id="temas"></div></header>
 <main><div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
 <div id="dica"></div><p id="nota"></p><div id="egos" hidden></div><div id="matriz" hidden></div></main>
 <aside id="ficha"></aside>
 <script src="dados.js"></script><script src="matriz.js"></script>
 <script src="js/estado.js"></script>
+<script src="js/cores.js"></script>
 <script src="js/grafo.js"></script>
 <script src="js/tempo.js"></script>
 <script src="js/vizinhancas.js"></script>

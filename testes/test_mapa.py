@@ -9,6 +9,7 @@ from mapa.avaliacao import GABARITO
 from mapa.caminho import monta_evolucao
 from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
 from mapa.copia import confere, copia_dados
+from mapa.linhas import autores_frequentes, da_nomes, divide
 from mapa.textos import limpa_doi, norm, parecido
 
 RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
@@ -100,6 +101,30 @@ class Caminho(unittest.TestCase):
 
     def test_sem_citacoes(self):
         self.assertEqual(self.evolucao(), dict(principal=[], retiradas=[], ligacoes=[]))
+
+
+class Linhas(unittest.TestCase):
+    A, B = [{f"a{k}" for k in range(10)} | {f"so{i}"} for i in range(4)], [{f"b{k}" for k in range(10)} | {f"so{i}"} for i in range(4, 8)]
+
+    def test_separa_quem_cita_fontes_diferentes(self):
+        self.assertEqual(divide([*self.A, *self.B, {"z"}]), ([[0, 1, 2, 3], [4, 5, 6, 7]], [], [8]))
+
+    def test_quem_se_divide_entre_dois_grupos_fica_na_fronteira(self):
+        meio = {f"{g}{k}" for g in "ab" for k in range(5)}
+        firmes, fronteira, _ = divide([*self.A, *self.B, meio])
+        self.assertEqual((firmes, fronteira), ([[0, 1, 2, 3], [4, 5, 6, 7]], [8]))
+
+    def test_sem_referencias_em_comum(self):
+        self.assertEqual(divide([{"a"}, {"b"}, set()]), ([], [], [0, 1, 2]))
+
+    def test_nome_segue_o_artigo_de_referencia(self):
+        nos = [dict(doi=d, curto=d, citado=c) for d, c in (("n", 1), ("a", 0), ("b", 5), ("c", 9))]
+        nomes = [dict(artigo="b", nome="Linha B"), dict(artigo="sumiu", nome="X")]
+        self.assertEqual(da_nomes([[0, 1], [2], [3]], nos, nomes), [("Linha B", [2]), ("Linha de n", [0, 1]), ("Linha de c", [3])])
+
+    def test_autores_frequentes_junta_nome_abreviado(self):
+        nos = [dict(autores=["C. Studer", "Ana Sá"]), dict(autores=["Christoph Studer"]), dict(autores=["Bo Li"])]
+        self.assertEqual(autores_frequentes(nos), [dict(nome="Christoph Studer", artigos=2)])
 
 
 class Cache(unittest.TestCase):

@@ -9,6 +9,8 @@ Abra `pagina/index.html` no navegador (funciona sem internet).
 - **Vizinhanças**: um quadro por artigo, com quem ele cita e quem o cita. As posições são as mesmas em todos.
 - **Matriz**: as perguntas respondidas por artigo.
 
+Em **Cores**, escolha entre as suas pastas e as **linhas de pesquisa**: grupos de artigos que citam as mesmas fontes. Eles mostram quem segue quem, não o assunto, e a divisão é aproximada. Para mudar os nomes, edite `mapa/nomes_linhas.json` e rode `coletar`; cada nome acompanha o grupo do artigo indicado pelo DOI.
+
 ## Atualizar
 
 Requer Python 3.12 ou mais novo, com `requests`. Depois de incluir PDFs em `TCC/referencias/<tema>/`:
@@ -23,7 +25,7 @@ Outros comandos:
 - `python3 -m mapa classificar-texto <doi> <arquivo.txt>`: classifica um texto completo. Rode `classificar` depois para atualizar a página.
 - `python3 -m mapa avaliar`: compara a skill com um gabarito.
 - `python3 -m mapa copiar`: guarda uma cópia conferida de `dados/` em `~/mapa-artigos-copias/` (mude com `MAPA_COPIAS`). Para restaurar, extraia o `.tar.gz` na raiz do projeto.
-- `python3 -m unittest`: roda os testes, sem internet e sem gastar o plano.
+- `python3 -m unittest -b`: roda os testes, sem internet e sem gastar o plano.
 
 Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/`. Para atualizar resumos e contagens de citação, apague `dados/bruto/` e colete de novo.
 
@@ -33,7 +35,7 @@ Diagramas em [docs/arquitetura.md](docs/arquitetura.md).
 
 - `mapa/config.py`: caminhos, modelo e exceções. O acervo pode ficar em outra pasta: defina `MAPA_ACERVO`.
 - `mapa/perguntas.json`: as perguntas da matriz e a resposta do TCC para cada uma. Ao mudar uma pergunta, mude também o `SKILL.md` e o gabarito em `mapa/avaliacao.py`; os testes acusam se os nomes não baterem.
-- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `caminho.py`, `classificacao.py`, `matriz.py`: uma etapa cada.
+- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `caminho.py`, `linhas.py`, `classificacao.py`, `matriz.py`: uma etapa cada.
 - `pagina/js/`: código da página. `pagina/dados.js` e `pagina/matriz.js` são gerados.
 
 O nome do PDF precisa ser o título do artigo; exceções ficam em `TITULOS`, no `mapa/config.py`.

@@ -20,4 +20,5 @@ TEMAS = {"ole1a.pdf": "noise covariance estimation"}
 
 MODELO = "haiku"
 PERGUNTAS = json.loads((Path(__file__).parent / "perguntas.json").read_text())
+NOMES_LINHAS = json.loads((Path(__file__).parent / "nomes_linhas.json").read_text())
 IDS_PERGUNTAS = [p["id"] for p in PERGUNTAS]

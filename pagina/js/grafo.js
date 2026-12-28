@@ -1,25 +1,5 @@
 const LARGURA_ROTULO = 105, ALTURA_ROTULO = 44, ALTURA_LINHA_SOLTOS = 52, PASSOS_LAYOUT = 600;
 
-const poligono = (lados, r, inicio) => "M" + Array.from({ length: lados }, (_, i) => {
-  const a = inicio + i * 2 * Math.PI / lados;
-  return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
-}).join("L") + "z";
-
-// Uma forma por tema: a cor sozinha nao basta para separar seis temas
-const FORMAS = [
-  r => `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`,
-  r => poligono(4, r * 1.2, Math.PI / 4),
-  r => poligono(3, r * 1.35, -Math.PI / 2),
-  r => poligono(4, r * 1.25, 0),
-  r => poligono(6, r * 1.1, 0),
-  r => poligono(3, r * 1.35, Math.PI / 2),
-];
-
-// Do setimo tema em diante a forma se repete com outra cor; o par so se repete depois de 36 temas
-const CORES = 6;
-const formaDoTema = (i, r) => FORMAS[i % FORMAS.length](r);
-const corDoTema = i => `var(--c${(i + Math.floor(i / FORMAS.length)) % CORES})`;
-
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
 const arestas = () => ({ cit: () => citacoes, ref: () => comuns.filter(e => e.peso >= +$("#min").value), tem: () => ligacoesNoTempo })[estado.modo]();
@@ -119,10 +99,9 @@ function desenhaAresta(e) {
 }
 
 function desenhaNo(n) {
-  const i = TEMAS.indexOf(n.tema);
   const g = svg("g", { class: "no", tabindex: 0, role: "button", "aria-label": n.curto + ": " + n.titulo });
   g.no = n;
-  g.append(svg("circle", { r: 18, fill: "transparent" }), svg("path", { d: formaDoTema(i, raio(n)), fill: corDoTema(i) }),
+  g.append(svg("circle", { r: 18, fill: "transparent" }), simbolo(grupoDe(n), raio(n)),
     svg("text", { y: raio(n) + 14 }, n.curto + (n.nrefs ? "" : " (sem dados)")));
   permiteArrastar(g, n);
   g.onkeydown = ev => {
@@ -184,14 +163,14 @@ function realcaGrafo() {
   });
   document.querySelectorAll(".no").forEach(g => {
     const n = g.no;
-    g.style.display = estado.temasOcultos.has(n.tema) ? "none" : "";
+    g.style.display = estaOculto(n) ? "none" : "";
     g.classList.toggle("sel", n.id === sel);
     g.classList.toggle("apaga", !casaComBusca(n, busca) || (temSelecao && !busca && !vizinhos.has(n.id)));
   });
   document.querySelectorAll(".ar").forEach(linha => {
     const { de, para } = linha.aresta, tocaSelecao = de === sel || para === sel;
     const escondida = linha.aresta.discreta && !tocaSelecao;
-    linha.style.display = escondida || [de, para].some(i => estado.temasOcultos.has(nos[i].tema)) ? "none" : "";
+    linha.style.display = escondida || [de, para].some(i => estaOculto(nos[i])) ? "none" : "";
     linha.classList.toggle("viva", tocaSelecao);
     linha.classList.toggle("apaga", (temSelecao && !tocaSelecao) || !!busca);
   });
