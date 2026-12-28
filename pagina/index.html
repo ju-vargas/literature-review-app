@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa de artigos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light;--fundo:#fff;--painel:#f6f6f6;--linha:#d5d5d5;--aresta:#8c8c8c;--t1:#191919;--t2:#555;
+--c0:#257de0;--c1:#f2a600;--c2:#8a4b14;--c3:#ee7fac;--c4:#5a2ea6;--c5:#d92b2b}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/1fr 400px;font:14px/1.45 system-ui,sans-serif;color:var(--t1);background:var(--fundo)}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--linha)}
+h1{font-size:16px;margin:0}
+button,input,select{font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--linha);border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--t1);color:var(--fundo)}
+#temas button{display:inline-flex;align-items:center;gap:6px;margin:0 4px 4px 0}
+#temas button[aria-pressed=true]{background:var(--fundo);color:var(--t1);border-color:var(--t1)}
+#temas button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+main{position:relative;min-width:0;min-height:0}
+svg#g{width:100%;height:100%;display:block}
+aside{border-left:1px solid var(--linha);overflow:auto;padding:16px;background:var(--painel)}
+aside h2{font-size:17px;line-height:1.3;margin:0 0 6px}aside h3{font-size:14px;margin:16px 0 4px}
+aside p{margin:4px 0}.s{color:var(--t2)}a{color:inherit}
+ul{margin:0;padding:0;list-style:none}li button{width:100%;text-align:left;margin:2px 0}
+.no{cursor:pointer}.no text{font-size:12px;fill:var(--t1);text-anchor:middle;paint-order:stroke;stroke:var(--fundo);stroke-width:3px}
+.no path{stroke:var(--fundo);stroke-width:1.5}.no.sel path,.no:focus path{stroke:var(--t1);stroke-width:3}.no:focus{outline:none}
+.ar{stroke:var(--aresta);fill:none;opacity:.45}.apaga{opacity:.1!important}.ar.viva{opacity:1;stroke:var(--t1)}
+#dica{position:absolute;pointer-events:none;background:var(--t1);color:var(--fundo);padding:6px 9px;border-radius:6px;max-width:320px;display:none}
+#nota{position:absolute;left:16px;bottom:8px;color:var(--t2);font-size:12px;margin:0}
+.faixa{fill:var(--t2);font-size:12px}
+[hidden]{display:none!important}
+#matriz{position:absolute;inset:0;overflow:auto;background:var(--fundo);padding:0 16px 16px}
+#matriz table{border-collapse:separate;border-spacing:0;width:100%}
+#matriz th{position:sticky;top:0;background:var(--fundo);text-align:left;vertical-align:bottom;padding:10px 6px;border-bottom:2px solid var(--t1);font-size:13px;z-index:1}
+#matriz th select{display:block;margin-top:6px;padding:2px 4px;font-weight:400;width:100%}
+#matriz td{padding:4px 6px;border-bottom:1px solid var(--linha)}
+#matriz tbody tr:not(.tcc){cursor:pointer}#matriz tbody tr:not(.tcc):hover,#matriz tr.sel{background:var(--painel)}
+#matriz td button{border:0;background:none;padding:0;text-align:left}
+#matriz .tcc td{border-bottom:2px solid var(--t1);font-weight:600}
+.r{display:inline-block;min-width:44px;text-align:center;border-radius:4px;padding:1px 8px;border:1px solid transparent}
+.r.sim{background:#1f5fae;color:#fff}.r.nao{border-color:#767676}.r.nao_informado{color:var(--t2)}
+blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--linha)}
+</style></head><body>
+<header><h1>Mapa de artigos</h1>
+<span><button id="mc" aria-pressed="true">Citações</button> <button id="mr" aria-pressed="false">Referências em comum</button> <button id="mt" aria-pressed="false">Matriz</button></span>
+<label id="lm" hidden>Mínimo em comum: <input id="min" type="range" min="1" max="20" value="6" style="vertical-align:middle"> <b id="vm">6</b></label>
+<input id="q" type="search" placeholder="Buscar título, autor ou resumo" size="32">
+<div id="temas"></div></header>
+<main><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg>
+<div id="dica"></div><p id="nota"></p><div id="matriz" hidden></div></main>
+<aside id="ficha"></aside>
+<script src="dados.js"></script><script src="matriz.js"></script><script src="app.js"></script></body></html>
