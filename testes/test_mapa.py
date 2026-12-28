@@ -4,7 +4,7 @@ from unittest.mock import patch
 from mapa import classificacao, config, grafo
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
-from mapa.classificacao import chave_artigo, classificar, problemas
+from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
 from mapa.textos import limpa_doi, norm, parecido
 
 RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
@@ -90,6 +90,13 @@ class Classificacao(unittest.TestCase):
             classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
         self.assertEqual(self.skill.call_count, 2)
 
+    def test_texto_completo_aceita_link_e_recusa_doi_fora_do_acervo(self):
+        with patch.object(classificacao, "le_nos", return_value=[dict(doi="10.1/a", titulo="A")]):
+            self.assertEqual(classifica_texto_completo("https://doi.org/10.1/A", "texto", "haiku")["chave"], "10.1/a")
+            with self.assertRaises(SystemExit):
+                classifica_texto_completo("10.1/errado", "texto", "haiku")
+        self.assertEqual(self.skill.call_count, 1)
+
     def test_problemas(self):
         def erros(resposta, trecho, tipo="resumo"):
             return problemas({"p": dict(resposta=resposta, trecho=trecho)}, "We use an\nFP-\nGA design", tipo)
@@ -112,10 +119,10 @@ class Perguntas(unittest.TestCase):
 
 @unittest.skipUnless(config.GRAFO.exists(), "sem dados locais")
 class DadosReais(unittest.TestCase):
-    def test_toda_classificacao_pertence_a_um_artigo_do_grafo(self):
-        chaves = {chave_artigo(n) for n in classificacao.le_nos()}
+    def test_nome_do_arquivo_corresponde_ao_conteudo(self):
         for arq in config.CLASSIFICACOES.glob("*.json"):
-            self.assertIn(json.loads(arq.read_text())["chave"], chaves)
+            r = json.loads(arq.read_text())
+            self.assertEqual(arq, arquivo(r["chave"], r["tipo"], r["modelo"]))
 
 
 if __name__ == "__main__":

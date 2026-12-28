@@ -3,6 +3,7 @@ import hashlib, json, os, re, subprocess, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from mapa.config import CLASSIFICACOES, GRAFO, IDS_PERGUNTAS, RAIZ, SKILL
 from mapa.saida import para_json
+from mapa.textos import limpa_doi
 
 ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta", "trecho", "justificativa"],
         "properties": {"resposta": {"enum": ["sim", "nao", "nao_informado"]}, "trecho": {"type": "string"}, "justificativa": {"type": "string"}}}
@@ -76,6 +77,13 @@ def classificar(chave, tipo, texto, modelo, refazer=False):
     CLASSIFICACOES.mkdir(parents=True, exist_ok=True)
     saida.write_text(para_json(res))
     return res
+
+
+def classifica_texto_completo(doi, texto, modelo):
+    chave = limpa_doi(doi)
+    if chave not in {chave_artigo(n) for n in le_nos()}:
+        raise SystemExit(f"DOI fora do acervo: {chave}. Nada foi enviado ao Claude.")
+    return classificar(chave, "completo", texto, modelo)
 
 
 def classifica_varios(pedidos, em_paralelo, **opcoes):

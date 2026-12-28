@@ -26,10 +26,10 @@ def main():
         from mapa.matriz import gera_matriz
         gera_matriz(a.refazer)
     elif a.comando == "classificar-texto":
-        from mapa.classificacao import classificar
+        from mapa.classificacao import classifica_texto_completo
         from mapa.config import MODELO
         from mapa.saida import para_json
-        print(para_json(classificar(a.doi.lower(), "completo", a.arquivo.read_text(), MODELO)))
+        print(para_json(classifica_texto_completo(a.doi, a.arquivo.read_text(), MODELO)))
     elif a.comando == "avaliar":
         from mapa.avaliacao import avalia
         avalia()
