@@ -8,6 +8,7 @@ const FORMAS = [r => `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 *
   r => poli(4, r * 1.25, 0), r => poli(6, r * 1.1, 0), r => poli(3, r * 1.35, Math.PI / 2)];
 let modo = "cit", sel = null, oculto = new Set(), pos = [];
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
+const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
 const arestas = () => modo === "cit" ? citacoes : comuns.filter(e => e.peso >= +$("#min").value);
 
@@ -81,7 +82,7 @@ function ficha() {
   if (n.doi) link("Página do artigo", "https://doi.org/" + encodeURI(n.doi)); link("Abrir PDF", n.pdf);
   f.append(volta, h("p"), h("h2", n.titulo), h("p", n.autores.join(", ")), h("p", `${n.veiculo || "Veículo não informado"}, ${n.ano}`, "s"), h("p", `Tema: ${NOMES[n.tema] || n.tema}. Citado ${n.citado} vezes no total.`, "s"), links,
     h("h3", "Resumo"), h("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
-  const c = MATRIZ[n.doi];
+  const c = MATRIZ[chave(n)];
   f.append(h("h3", "As 6 perguntas"), h("p", c ? `Respondido por IA (${c.modelo}) lendo ${c.tipo === "completo" ? "o texto completo" : "só o resumo"}. Confira o trecho antes de citar.` : "Não classificado: as bases não trazem o resumo.", "s"));
   if (c) Object.entries(PERG).forEach(([p, nome]) => { const r = c.respostas[p], x = h("p"); x.append(marca(r.resposta), " ", h("b", nome)); f.append(x, h("p", r.justificativa, "s")); if (r.trecho) f.append(h("blockquote", r.trecho));
     if (c.problemas.some(e => e.startsWith(p + ":"))) f.append(h("p", "Atenção: esta resposta não passou na conferência do trecho.")); });
@@ -94,7 +95,7 @@ TEMAS.forEach((t, i) => { const b = h("button"); b.setAttribute("aria-pressed", 
 const PERG = { ruido_colorido: "Ruído colorido", descentralizado: "Descentralizado", inversao_explicita: "Inversão explícita",
   fpga_asic: "FPGA ou ASIC", ponto_fixo_ser: "Ponto fixo em SER/BER", prazo_coerencia: "Prazo pela coerência" };
 const RESP = { sim: "sim", nao: "não", nao_informado: "?" }, filtros = {};
-const resp = (n, p) => MATRIZ[n.doi]?.respostas[p].resposta || "nao_informado";
+const resp = (n, p) => MATRIZ[chave(n)]?.respostas[p].resposta || "nao_informado";
 const nsim = n => Object.keys(PERG).filter(p => resp(n, p) === "sim").length;
 const marca = r => h("span", RESP[r], "r " + r);
 let linhas = () => {};
@@ -113,7 +114,7 @@ function matriz() {
     const tcc = h("tr", null, "tcc"); tcc.append(h("td", "Seu TCC"), h("td", ""));
     Object.keys(PERG).forEach(() => { const d = h("td"); d.append(marca("sim")); tcc.append(d); });
     corpo.replaceChildren(tcc, ...viz.map(n => { const tr = h("tr", null, n.id === sel ? "sel" : ""), c = h("td"), b = h("button", n.curto); b.title = n.titulo; c.append(b);
-      tr.append(c, h("td", MATRIZ[n.doi]?.tipo || "nada", "s"));
+      tr.append(c, h("td", MATRIZ[chave(n)]?.tipo || "nada", "s"));
       Object.keys(PERG).forEach(p => { const d = h("td"); d.append(marca(resp(n, p))); tr.append(d); }); tr.onclick = () => escolhe(n.id); return tr; }));
   };
   linhas();

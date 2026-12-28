@@ -2,19 +2,19 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from classificar import AQUI, PERGUNTAS, classificar, problemas
+from classificar import AQUI, PERGUNTAS, chave_artigo, classificar, problemas
 
 S, N, I = "sim", "nao", "nao_informado"
 SI = (N, I)  # as duas leituras sao aceitaveis pelo resumo
 GABARITO = {
-    ("Zhao 2025", "resumo"): (S, S, I, SI, I, I),
-    ("Zhao 2021", "resumo"): (S, S, I, SI, I, I),
-    ("Kulkarni 2021", "resumo"): (I, S, SI, S, I, I),
-    ("Ingemarsson 2016", "resumo"): (I, I, S, S, I, I),
-    ("Li 2017b", "resumo"): (I, S, SI, S, I, I),
-    ("Zhao 2021", "completo"): (S, S, S, N, N, N),
+    ("10.1109/jsac.2025.3531524", "resumo"): (S, S, I, SI, I, I),
+    ("10.1109/globecom46510.2021.9685271", "resumo"): (S, S, I, SI, I, I),
+    ("10.1109/tcsi.2021.3097042", "resumo"): (I, S, SI, S, I, I),
+    ("10.1109/acssc.2016.7869171", "resumo"): (I, I, S, S, I, I),
+    ("10.1109/acssc.2017.8335613", "resumo"): (I, S, SI, S, I, I),
+    ("10.1109/globecom46510.2021.9685271", "completo"): (S, S, S, N, N, N),
 }
-nos = {n["curto"]: n for n in json.loads((AQUI / "dados/grafo.json").read_text())["nos"]}
+nos = {chave_artigo(n): n for n in json.loads((AQUI / "dados/grafo.json").read_text())["nos"]}
 
 
 def roda(x):
@@ -39,7 +39,7 @@ for modelo in ("sonnet", "haiku"):
                     certos += 1
                 else:
                     print(f"  DIFERE {modelo} {chave} {p}: esperado {ok}, veio {dado['resposta']} | {dado['trecho'][:160]} | {dado['justificativa']}")
-            print(f"{modelo:7} {chave[0]:17} {chave[1]:9} {t:6} tokens {r['ms']/1000:5.1f}s problemas: {r['problemas']}")
+            print(f"{modelo:7} {chave[0]:30} {chave[1]:9} {t:6} tokens {r['ms']/1000:5.1f}s problemas: {r['problemas']}")
     print(f"== {modelo}: {certos}/{total} iguais ao gabarito, {toks} tokens\n")
 
 falso = {p: dict(resposta=S, trecho="we implemented the design on a quantum FPGA") for p in PERGUNTAS[:1]} | {PERGUNTAS[1]: dict(resposta=S, trecho="")}

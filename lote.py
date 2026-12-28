@@ -1,7 +1,7 @@
 """Classifica os resumos que faltam e gera pagina/matriz.js. O que ja foi classificado nao gasta de novo."""
 import json
 from concurrent.futures import ThreadPoolExecutor
-from classificar import AQUI, PERGUNTAS, classificar
+from classificar import AQUI, PERGUNTAS, chave_artigo, classificar
 
 MODELO = "haiku"
 nos = json.loads((AQUI / "dados/grafo.json").read_text())["nos"]
@@ -9,7 +9,7 @@ nos = json.loads((AQUI / "dados/grafo.json").read_text())["nos"]
 
 def roda(n):
     try:
-        return n, classificar(n["curto"], "resumo", n["titulo"] + "\n\n" + n["resumo"], MODELO)
+        return n, classificar(chave_artigo(n), "resumo", n["titulo"] + "\n\n" + n["resumo"], MODELO)
     except Exception as e:
         return n, e
 
@@ -25,10 +25,10 @@ for n, r in feitos:
     toks += sum(r["uso"].get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"))
     if r["problemas"]:
         print("CONFERIR", n["curto"], r["problemas"])
-    matriz[n["doi"]] = r
+    matriz[chave_artigo(n)] = r
 for arq in (AQUI / "dados/classificacao").glob(f"*__completo__{MODELO}.json"):  # texto completo vale mais que resumo
     r = json.loads(arq.read_text())
-    matriz[next(n["doi"] for n in nos if n["curto"] == r["id"])] = r
+    matriz[r["chave"]] = r
 limpa = {d: {k: r[k] for k in ("tipo", "modelo", "respostas", "problemas")} for d, r in matriz.items()}
 (AQUI / "pagina/matriz.js").write_text("const MATRIZ = " + json.dumps(limpa, ensure_ascii=False, indent=1).replace("</", "<\\/") + ";\n")
 print(len(limpa), "classificados;", toks, "tokens nos resumos (inclui os ja feitos)")
