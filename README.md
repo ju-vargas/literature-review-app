@@ -7,18 +7,18 @@ Abra `pagina/index.html` no navegador (funciona sem internet).
 Requer Python 3.12 ou mais novo, com `requests`. Depois de incluir PDFs em `TCC/referencias/<tema>/`:
 
 1. `python3 -m mapa identificar`: acha o DOI de cada PDF e confere o título na Crossref.
-2. Apague `dados/bruto/` se a lista de artigos mudou.
-3. `python3 -m mapa coletar`: baixa resumos e referências e gera `pagina/dados.js`.
-4. `python3 -m mapa classificar`: classifica os resumos novos com a skill `/classificar-artigo` (Haiku, pelo plano do Claude) e gera `pagina/matriz.js`.
+2. `python3 -m mapa coletar`: baixa resumos e referências e gera `pagina/dados.js`.
+3. `python3 -m mapa classificar`: classifica os resumos novos com a skill `/classificar-artigo` (Haiku, pelo plano do Claude) e gera `pagina/matriz.js`.
 
 Outros comandos:
 
 - `python3 -m mapa classificar --refazer`: repete os resumos classificados com outra versão da skill.
 - `python3 -m mapa classificar-texto <doi> <arquivo.txt>`: classifica um texto completo. Rode `classificar` depois para atualizar a página.
 - `python3 -m mapa avaliar`: compara a skill com um gabarito.
+- `python3 -m mapa copiar`: guarda uma cópia conferida de `dados/` em `~/mapa-artigos-copias/` (mude com `MAPA_COPIAS`). Para restaurar, extraia o `.tar.gz` na raiz do projeto.
 - `python3 -m unittest`: roda os testes, sem internet e sem gastar o plano.
 
-Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/`.
+Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/`. Para atualizar resumos e contagens de citação, apague `dados/bruto/` e colete de novo.
 
 ## Organização
 

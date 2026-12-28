@@ -13,6 +13,7 @@ SKILL = RAIZ / ".claude/skills/classificar-artigo/SKILL.md"
 
 ACERVO = Path(os.environ.get("MAPA_ACERVO", RAIZ.parent / "TCC/referencias"))
 BIB_DO_TCC = ACERVO.parent / "TG2_-__ECP_UFRGS/biblio.bib"
+COPIAS = Path(os.environ.get("MAPA_COPIAS", Path.home() / "mapa-artigos-copias"))
 # PDFs cujo nome de arquivo nao e o titulo, ou que estao fora da pasta do tema
 TITULOS = {"ole1a.pdf": "A well-conditioned estimator for large-dimensional covariance matrices"}
 TEMAS = {"ole1a.pdf": "noise covariance estimation"}

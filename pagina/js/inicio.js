@@ -24,7 +24,7 @@ function trocaModo(modo) {
 function botaoTema(tema, i) {
   const b = html("button"), icone = svg("svg", { width: 18, height: 18, viewBox: "-9 -9 18 18" });
   b.setAttribute("aria-pressed", true);
-  icone.append(svg("path", { d: FORMAS[i](6), fill: `var(--c${i})` }));
+  icone.append(svg("path", { d: formaDoTema(i, 6), fill: corDoTema(i) }));
   b.append(icone, nomeTema(tema));
   b.onclick = () => {
     const ocultos = estado.temasOcultos;

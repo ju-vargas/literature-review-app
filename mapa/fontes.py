@@ -2,7 +2,7 @@
 
 As respostas ficam em dados/bruto; apague um arquivo de la para baixar de novo.
 """
-import json, re, time
+import hashlib, json, re, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from mapa.config import BRUTO
@@ -48,6 +48,11 @@ def lotes(xs, n):
     return [xs[i:i + n] for i in range(0, len(xs), n)]
 
 
+def nome_do_lote(prefixo, itens):
+    """O nome depende do conteudo: se a lista de artigos mudar, a resposta antiga nao serve."""
+    return f"{prefixo}_{hashlib.sha256(json.dumps(itens).encode()).hexdigest()[:16]}"
+
+
 def busca_openalex(titulo):
     achados = baixar("oa_busca_" + norm(titulo)[:60], OPENALEX, params={"search": titulo, "per-page": 5, "select": CAMPOS_OA})
     return next((w for w in achados["results"] if w["title"] and parecido(titulo, w["title"]) >= MESMO_TITULO), None)
@@ -55,22 +60,21 @@ def busca_openalex(titulo):
 
 def obras_openalex(dois):
     obras = []
-    for i, lote in enumerate(lotes(dois, 40)):
-        obras += baixar(f"oa_artigos_{i}", OPENALEX, params={"filter": "doi:" + "|".join(lote), "per-page": 100, "select": CAMPOS_OA})["results"]
+    for lote in lotes(dois, 40):
+        obras += baixar(nome_do_lote("oa_artigos", lote), OPENALEX, params={"filter": "doi:" + "|".join(lote), "per-page": 100, "select": CAMPOS_OA})["results"]
     return {limpa_doi(w["doi"]): w for w in obras}
 
 
 def referencias_openalex(ids, executor):
-    def baixa_lote(numerado):
-        i, lote = numerado
-        return baixar(f"oa_refs_{i}", OPENALEX, params={
+    def baixa_lote(lote):
+        return baixar(nome_do_lote("oa_refs", lote), OPENALEX, params={
             "filter": "openalex:" + "|".join(lote), "per-page": 100, "select": "id,doi,title,publication_year"})
 
-    return {w["id"]: w for parte in executor.map(baixa_lote, enumerate(lotes(ids, 50))) for w in parte["results"]}
+    return {w["id"]: w for parte in executor.map(baixa_lote, lotes(ids, 50)) for w in parte["results"]}
 
 
 def obras_semantic(dois):
-    obras = baixar("s2_artigos", SEMANTIC, "post", True, params={"fields": CAMPOS_S2}, json={"ids": ["DOI:" + d for d in dois]})
+    obras = baixar(nome_do_lote("s2_artigos", dois), SEMANTIC, "post", True, params={"fields": CAMPOS_S2}, json={"ids": ["DOI:" + d for d in dois]})
     return dict(zip(dois, obras or []))
 
 

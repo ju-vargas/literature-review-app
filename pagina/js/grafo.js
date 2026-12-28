@@ -15,6 +15,11 @@ const FORMAS = [
   r => poligono(3, r * 1.35, Math.PI / 2),
 ];
 
+// Do setimo tema em diante a forma se repete com outra cor; o par so se repete depois de 36 temas
+const CORES = 6;
+const formaDoTema = (i, r) => FORMAS[i % FORMAS.length](r);
+const corDoTema = i => `var(--c${(i + Math.floor(i / FORMAS.length)) % CORES})`;
+
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
 const arestas = () => estado.modo === "cit" ? citacoes : comuns.filter(e => e.peso >= +$("#min").value);
@@ -103,7 +108,7 @@ function desenhaNo(n) {
   const i = TEMAS.indexOf(n.tema);
   const g = svg("g", { class: "no", tabindex: 0, role: "button", "aria-label": n.curto + ": " + n.titulo });
   g.no = n;
-  g.append(svg("circle", { r: 18, fill: "transparent" }), svg("path", { d: FORMAS[i](raio(n)), fill: `var(--c${i})` }),
+  g.append(svg("circle", { r: 18, fill: "transparent" }), svg("path", { d: formaDoTema(i, raio(n)), fill: corDoTema(i) }),
     svg("text", { y: raio(n) + 14 }, n.curto + (n.nrefs ? "" : " (sem dados)")));
   permiteArrastar(g, n);
   g.onkeydown = ev => {

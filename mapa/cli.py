@@ -14,6 +14,7 @@ def main():
     c.add_argument("doi")
     c.add_argument("arquivo", type=Path, help="texto do artigo em .txt")
     comandos.add_parser("avaliar", help="compara a skill com o gabarito (usa o plano do Claude)")
+    comandos.add_parser("copiar", help="faz uma copia privada de dados/ fora do projeto")
     a = p.parse_args()
 
     if a.comando == "identificar":
@@ -33,3 +34,6 @@ def main():
     elif a.comando == "avaliar":
         from mapa.avaliacao import avalia
         avalia()
+    elif a.comando == "copiar":
+        from mapa.copia import copia_dados
+        copia_dados()

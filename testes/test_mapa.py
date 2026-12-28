@@ -1,10 +1,13 @@
 import json, re, tempfile, unittest
+from json import dumps
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import classificacao, config, grafo
+from mapa import classificacao, config, fontes as bases, grafo
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
 from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
+from mapa.copia import confere, copia_dados
 from mapa.textos import limpa_doi, norm, parecido
 
 RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
@@ -64,6 +67,33 @@ class Grafo(unittest.TestCase):
         depois = {n["titulo"]: n for n in grafo.monta_grafo([artigo("n", "N"), *antigos], cr)["nos"]}
         self.assertEqual((antes["A"]["curto"], depois["A"]["curto"]), ("Li 2017a", "Li 2017b"))
         self.assertEqual(chave_artigo(antes["A"]), chave_artigo(depois["A"]))
+
+
+class Cache(unittest.TestCase):
+    def test_lista_de_artigos_diferente_nao_reaproveita_a_resposta_antiga(self):
+        def responde(metodo, url, json=None, **_):
+            obras = [{"title": i} for i in json["ids"]]
+            return SimpleNamespace(ok=True, status_code=200, text=dumps(obras), json=lambda: obras, raise_for_status=lambda: None)
+
+        with tempfile.TemporaryDirectory() as pasta, patch.object(bases, "BRUTO", Path(pasta)), \
+                patch.object(bases.requests, "request", side_effect=responde) as rede:
+            bases.obras_semantic(["b"])
+            self.assertEqual(bases.obras_semantic(["a", "b"]), {"a": {"title": "DOI:a"}, "b": {"title": "DOI:b"}})
+            bases.obras_semantic(["a", "b"])
+        self.assertEqual(rede.call_count, 2)
+
+
+class Copia(unittest.TestCase):
+    def test_copia_confere_e_percebe_diferenca(self):
+        with tempfile.TemporaryDirectory() as raiz:
+            origem = Path(raiz) / "dados"
+            origem.mkdir()
+            (origem / "a.json").write_text("1")
+            destino = copia_dados(origem, Path(raiz) / "copias")
+            self.assertEqual(confere(destino, origem), 1)
+            (origem / "a.json").write_text("2")
+            with self.assertRaises(RuntimeError):
+                confere(destino, origem)
 
 
 class Classificacao(unittest.TestCase):
