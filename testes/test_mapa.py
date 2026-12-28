@@ -1,4 +1,4 @@
-import json, re, tempfile, unittest
+import json, tempfile, unittest
 from json import dumps
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,11 +8,13 @@ from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
 from mapa.caminho import monta_evolucao
 from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
+from mapa.colunas import INICIAIS
 from mapa.copia import confere, copia_dados
 from mapa.linhas import autores_frequentes, da_nomes, divide
 from mapa.textos import limpa_doi, norm, parecido
 
-RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
+IDS = [p["id"] for p in INICIAIS]
+RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in IDS}, "usage": {}, "duration_ms": 1}
 
 
 def fontes(**crossref):
@@ -158,6 +160,9 @@ class Classificacao(unittest.TestCase):
     def setUp(self):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
+        colunas = patch.object(classificacao, "ativas", return_value=INICIAIS)
+        colunas.start()
+        self.addCleanup(colunas.stop)
         for alvo, valor in (("CLASSIFICACOES", Path(pasta.name)), ("chama_skill", None)):
             p = patch.object(classificacao, alvo, valor) if valor else patch.object(classificacao, alvo, return_value=RESPOSTA)
             self.skill = p.start()
@@ -172,11 +177,29 @@ class Classificacao(unittest.TestCase):
         classificar("10.1/a", "resumo", "texto", "haiku")
         classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
         self.assertEqual(self.skill.call_count, 1)
-        with patch.object(classificacao, "versao_skill", return_value="outra"):
+        with patch.object(classificacao, "versao", return_value="outra"):
             classificar("10.1/a", "resumo", "texto", "haiku")
             self.assertEqual(self.skill.call_count, 1)
             classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
         self.assertEqual(self.skill.call_count, 2)
+
+    def test_coluna_nova_pergunta_so_o_que_falta_e_guarda_o_resto(self):
+        classificar("10.1/a", "resumo", "texto", "haiku")
+        nova = dict(id="codigo", nome="Código", texto="ha codigo aberto?")
+        item = dict(resposta="sim", trecho="ausente", justificativa="x")
+        self.skill.return_value = dict(structured_output=dict(codigo=item), usage={}, duration_ms=1)
+        r = classificar("10.1/a", "resumo", "texto", "haiku", perguntas=[*INICIAIS, nova])
+        self.assertEqual(list(r["respostas"]), [*IDS, "codigo"])
+        self.assertEqual(r["problemas"], ["codigo: trecho nao existe no texto"])
+        self.assertIn("ha codigo aberto?", self.skill.call_args.args[1])
+        self.assertNotIn(INICIAIS[0]["texto"], self.skill.call_args.args[1])
+        self.assertEqual(self.skill.call_args.args[3]["required"], ["codigo"])
+
+    def test_respostas_de_quando_as_perguntas_ficavam_na_skill_continuam_valendo(self):
+        for skill, faltam in ((classificacao.SKILL_COM_PERGUNTAS, 0), ("outra", len(IDS))):
+            arquivo("10.1/a", "resumo", "haiku").write_text(dumps(dict(skill=skill, respostas=RESPOSTA["structured_output"], problemas=[])))
+            salvo = classificacao.le_salvo("10.1/a", "resumo", "haiku")
+            self.assertEqual(len(classificacao.perguntas_que_faltam(salvo, INICIAIS, True)), faltam)
 
     def test_texto_completo_aceita_link_e_recusa_doi_fora_do_acervo(self):
         with patch.object(classificacao, "le_nos", return_value=[dict(doi="10.1/a", titulo="A")]):
@@ -226,10 +249,9 @@ class Temas(unittest.TestCase):
 
 
 class Perguntas(unittest.TestCase):
-    def test_skill_e_gabarito_usam_as_perguntas_do_json(self):
-        self.assertEqual(re.findall(r"^- `(\w+)`: .*\?", config.SKILL.read_text(), re.M), config.IDS_PERGUNTAS)
+    def test_gabarito_usa_as_perguntas_iniciais(self):
         for esperado in GABARITO.values():
-            self.assertEqual(list(esperado), config.IDS_PERGUNTAS)
+            self.assertEqual(list(esperado), IDS)
 
 
 @unittest.skipUnless(config.GRAFO.exists(), "sem dados locais")

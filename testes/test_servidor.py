@@ -1,7 +1,7 @@
 import http.client, json, os, re, sys, tempfile, threading, time, unittest
 from pathlib import Path
 from unittest.mock import patch
-from mapa import busca, classificacao, config, grafo, matriz, pergunta, servidor, tarefas
+from mapa import busca, classificacao, colunas, config, grafo, matriz, pergunta, servidor
 from mapa.cli import cria_leitor
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 
@@ -51,7 +51,7 @@ class RodaTarefas(ComPasta):
         self.assertEqual(self.roda(codigo, "avaliar")["mensagens"], ["None"])
         with patch.dict(os.environ, {classificacao.SEM_CLAUDE: "1"}), patch.object(classificacao.subprocess, "run") as claude:
             with self.assertRaises(RuntimeError):
-                classificacao.chama_skill("x", "y", "haiku")
+                classificacao.chama_skill("x", "y", "haiku", {})
         claude.assert_not_called()
 
     def test_uma_por_vez_e_cancelar_encerra_tambem_os_filhos(self):
@@ -137,6 +137,26 @@ class ServePagina(ComPasta):
         self.assertEqual(estado["incluidos"], [dict(doi="10.1/n", titulo="Um novo", ano=2024, no_mapa=False)])
         self.assertEqual(json.loads(self.pede("/api/retirar", dict(doi="10.1/n"))[1])["incluidos"], [])
 
+    def test_adiciona_tira_e_repoe_colunas_sem_usar_o_claude(self):
+        self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
+        self.troca(classificacao, CLASSIFICACOES=self.pasta)
+        self.troca(matriz, PAGINA=self.pasta, le_nos=lambda: NOS)
+        muda = lambda **pedido: self.pede("/api/coluna", pedido)
+        with patch.object(classificacao, "chama_skill") as skill:
+            _, texto = muda(acao="adicionar", nome=" Código  aberto ", texto="Há código?")
+            self.assertEqual(json.loads(texto)[-1], dict(id="codigo_aberto", nome="Código aberto", texto="Há código?", ativa=True))
+            self.assertIn("codigo_aberto", (self.pasta / "matriz.js").read_text())
+            for pedido in (dict(acao="adicionar", nome="código aberto", texto="x"), dict(acao="adicionar", nome="", texto="x"), dict(acao="retirar", id="nada"), dict(acao="x"),
+                           dict(acao="adicionar", nome="n" * 41, texto="x")):
+                self.assertEqual(muda(**pedido)[0], 400, pedido)
+            muda(acao="retirar", id="codigo_aberto")
+            self.assertEqual(colunas.ativas(), [c | dict(ativa=True) for c in colunas.INICIAIS])
+            muda(acao="adicionar", nome="Código aberto", texto="Outra?")
+            self.assertEqual(colunas.ativas()[-1]["id"], "codigo_aberto_2")
+            muda(acao="repor", id="codigo_aberto")
+        skill.assert_not_called()
+        self.assertEqual(len(colunas.ativas()), len(colunas.INICIAIS) + 2)
+
 
 class ArtigoSemPdf(unittest.TestCase):
     def test_entra_no_grafo_e_sai_da_lista_quando_o_pdf_chega(self):
@@ -151,11 +171,17 @@ class ArtigoSemPdf(unittest.TestCase):
 class Matriz(ComPasta):
     def test_gravar_usa_so_o_que_esta_salvo(self):
         self.troca(classificacao, CLASSIFICACOES=self.pasta)
-        self.troca(matriz, CLASSIFICACOES=self.pasta, PAGINA=self.pasta, le_nos=lambda: NOS)
+        self.troca(matriz, PAGINA=self.pasta, le_nos=lambda: NOS)
         with patch.object(classificacao, "chama_skill") as skill:
             matriz.grava_matriz()
         skill.assert_not_called()
         self.assertIn("const MATRIZ = {}", (self.pasta / "matriz.js").read_text())
+
+    def test_resposta_do_texto_completo_vale_mais_e_a_do_resumo_cobre_o_que_falta(self):
+        um = lambda tipo, **respostas: dict(tipo=tipo, modelo="haiku", versoes={}, problemas=[f"{i}: {tipo}" for i in respostas], respostas={i: dict(resposta=r) for i, r in respostas.items()})
+        linha = matriz.junta(um("resumo", a="nao", b="sim"), um("completo", a="sim"), [dict(id="a", texto=""), dict(id="b", texto="")])
+        self.assertEqual({i: (r["resposta"], r["tipo"]) for i, r in linha["respostas"].items()}, dict(a=("sim", "completo"), b=("sim", "resumo")))
+        self.assertEqual(linha["problemas"], ["a: completo", "b: resumo"])
 
 
 class Pergunta(ComPasta):

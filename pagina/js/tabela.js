@@ -1,4 +1,4 @@
-const OPCOES_FILTRO = [["", "todos"], ["sim", "sim"], ["nao", "não"], ["nao_informado", "não informado"], ["talvez", "sim ou não informado"]];
+const OPCOES_FILTRO = [["", "todos"], ["sim", "sim"], ["nao", "não"], ["nao_informado", "não informado"], ["talvez", "sim ou não informado"], ["falta", "sem resposta"]];
 
 const contaSim = n => PERGUNTAS.filter(p => resposta(n, p.id) === "sim").length;
 
@@ -11,11 +11,12 @@ function montaTabela() {
   atualizaTabela();
 }
 
-function colunaComFiltro({ id, nome }) {
+function colunaComFiltro({ id, nome, texto }) {
   const th = html("th", nome), select = html("select");
+  th.title = texto;
   select.setAttribute("aria-label", "Filtrar: " + nome);
-  OPCOES_FILTRO.forEach(([valor, texto]) => {
-    const o = html("option", texto);
+  OPCOES_FILTRO.forEach(([valor, rotulo]) => {
+    const o = html("option", rotulo);
     o.value = valor;
     select.append(o);
   });
@@ -29,7 +30,7 @@ function passaNosFiltros(n) {
   return Object.entries(estado.filtros).every(([pergunta, filtro]) => {
     if (!filtro) return true;
     const r = resposta(n, pergunta);
-    return filtro === "talvez" ? r !== "nao" : r === filtro;
+    return filtro === "talvez" ? r === "sim" || r === "nao_informado" : r === filtro;
   });
 }
 
@@ -38,20 +39,14 @@ function atualizaTabela() {
   const visiveis = nos.filter(n => !estaOculto(n) && casaComBusca(n, busca) && passaNosFiltros(n))
     .sort((a, b) => contaSim(b) - contaSim(a) || b.ano - a.ano);
   $("#matriz > p").textContent = `${visiveis.length} de ${nos.length} artigos, dos que têm mais "sim" aos que têm menos. `
-    + `"?" quer dizer que o texto lido não informa, não que a resposta é "não".`;
-  $("#matriz tbody").replaceChildren(linhaDoTcc(), ...visiveis.map(linhaDoArtigo));
+    + `"?" quer dizer que o texto lido não informa, não que a resposta é "não". "–": ainda sem resposta.`;
+  $("#matriz tbody").replaceChildren(...visiveis.map(linhaDoArtigo));
 }
 
 function celulaResposta(r) {
   const td = html("td");
   td.append(marca(r));
   return td;
-}
-
-function linhaDoTcc() {
-  const tr = html("tr", null, "tcc");
-  tr.append(html("td", "Seu TCC"), html("td", ""), ...PERGUNTAS.map(p => celulaResposta(p.tcc)));
-  return tr;
 }
 
 function linhaDoArtigo(n) {

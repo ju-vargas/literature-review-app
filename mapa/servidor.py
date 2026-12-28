@@ -7,31 +7,33 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import url2pathname
-from mapa import busca
+from mapa import busca, colunas
 from mapa.avaliacao import GABARITO
-from mapa.classificacao import arquivo, chave_artigo, le_nos, versao_skill
+from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
 from mapa.config import GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA
+from mapa.matriz import publica_matriz
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 from mapa.temas import le_divisao
 
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 MAIOR_PEDIDO = 5_000_000
 MAIOR_PERGUNTA = 2000
+MAIOR_NOME, MAIOR_PERGUNTA_DA_COLUNA = 40, 500
 
 
-def falta(chave, tipo, modelo, refazer=False):
-    salvo = arquivo(chave, tipo, modelo)
-    return not salvo.exists() or (refazer and json.loads(salvo.read_text())["skill"] != versao_skill())
+def falta(chave, tipo, modelo, perguntas, refazer=False):
+    return bool(perguntas_que_faltam(le_salvo(chave, tipo, modelo), perguntas, refazer))
 
 
 def previas(nos):
     """O que cada botao do Claude vai gastar: modelo e quantidade de artigos e de chamadas."""
+    perguntas = colunas.ativas()
     com_resumo = [chave_artigo(n) for n in nos if n["resumo"]]
     agrupados = le_divisao()["artigos"]
-    novos = sum(falta(c, "resumo", MODELO) for c in com_resumo)
-    antigos = sum(falta(c, "resumo", MODELO, True) for c in com_resumo)
+    novos = sum(falta(c, "resumo", MODELO, perguntas) for c in com_resumo)
+    antigos = sum(falta(c, "resumo", MODELO, perguntas, True) for c in com_resumo)
     sem_tema = sum(chave_artigo(n) not in agrupados for n in nos)
-    avaliar = sum(falta(c, tipo, m, True) for m in MODELOS_AVALIADOS for c, tipo in GABARITO)
+    avaliar = sum(falta(c, tipo, m, colunas.INICIAIS, True) for m in MODELOS_AVALIADOS for c, tipo in GABARITO)
     uma = lambda modelo, artigos: dict(modelo=modelo, artigos=artigos, chamadas=min(artigos, 1))
     return dict(classificar=dict(modelo=MODELO, artigos=novos, chamadas=novos), reclassificar=dict(modelo=MODELO, artigos=antigos, chamadas=antigos),
                 agrupar=uma(MODELO_TEMAS, sem_tema), reagrupar=uma(MODELO_TEMAS, len(nos)), texto=uma(MODELO, 1),
@@ -62,7 +64,8 @@ class Pedido(BaseHTTPRequestHandler):
         self.atende({"/api/estado": self.estado, "/api/buscar": self.busca})
 
     def do_POST(self):
-        self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/incluir": self.inclui, "/api/retirar": self.retira})
+        self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/incluir": self.inclui, "/api/retirar": self.retira,
+                     "/api/coluna": self.muda_colunas})
 
     def atende(self, rotas):
         try:
@@ -191,6 +194,27 @@ class Pedido(BaseHTTPRequestHandler):
         doi = self.corpo().get("doi")
         self.muda_incluidos(lambda: busca.retira(doi))
         return self.estado()
+
+    def muda_colunas(self):
+        """Muda a matriz com as respostas que ja existem; preencher o que falta e outra acao, com confirmacao."""
+        pedido = self.corpo()
+        id, nome, texto = (pedido.get(c, "") for c in ("id", "nome", "texto"))
+        if len(nome) > MAIOR_NOME or len(texto) > MAIOR_PERGUNTA_DA_COLUNA:
+            raise Erro(400, "O nome ou a pergunta é longa demais.")
+        with self.server.tarefas.trava:
+            if self.server.tarefas.rodando():
+                raise Erro(409, "Espere a tarefa em andamento terminar para mudar as colunas.")
+            try:
+                if pedido.get("acao") == "adicionar":
+                    colunas.adiciona(nome, texto)
+                elif pedido.get("acao") in ("retirar", "repor"):
+                    colunas.muda(id, pedido["acao"] == "repor")
+                else:
+                    raise Erro(400, "Ação desconhecida.")
+            except ValueError as e:
+                raise Erro(400, str(e))
+            publica_matriz()
+        return colunas.le_colunas()
 
     def muda_incluidos(self, muda):
         with self.server.tarefas.trava:

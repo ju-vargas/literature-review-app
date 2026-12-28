@@ -1,5 +1,5 @@
 const { nos, citacoes, comuns } = DADOS;
-const NOMES_RESPOSTAS = { sim: "sim", nao: "não", nao_informado: "?" };
+const NOMES_RESPOSTAS = { sim: "sim", nao: "não", nao_informado: "?", falta: "–" };
 
 const estado = { modo: "cit", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {} };
 
@@ -21,7 +21,7 @@ function html(tag, texto, classe) {
 
 const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const classificacao = n => MATRIZ[chave(n)];
-const resposta = (n, pergunta) => classificacao(n)?.respostas[pergunta].resposta || "nao_informado";
+const resposta = (n, pergunta) => classificacao(n)?.respostas[pergunta]?.resposta || "falta";
 const marca = r => html("span", NOMES_RESPOSTAS[r], "r " + r);
 
 const textoBuscado = () => $("#q").value.trim().toLowerCase();

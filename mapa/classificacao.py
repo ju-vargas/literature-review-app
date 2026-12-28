@@ -1,13 +1,15 @@
 """Chama as skills do projeto e classifica um artigo com a /classificar-artigo, usando o login local do Claude Code."""
 import hashlib, json, os, re, subprocess, unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from mapa.config import CLASSIFICACOES, GRAFO, IDS_PERGUNTAS, RAIZ, SKILL
+from mapa.colunas import INICIAIS, ativas
+from mapa.config import CLASSIFICACOES, GRAFO, RAIZ, SKILL
 from mapa.saida import grava, para_json
 from mapa.textos import limpa_doi
 
 ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta", "trecho", "justificativa"],
         "properties": {"resposta": {"enum": ["sim", "nao", "nao_informado"]}, "trecho": {"type": "string"}, "justificativa": {"type": "string"}}}
-ESQUEMA = {"type": "object", "additionalProperties": False, "required": IDS_PERGUNTAS, "properties": {p: ITEM for p in IDS_PERGUNTAS}}
+# as duas versoes da skill fazem as mesmas perguntas com as mesmas regras: resposta de uma vale para a outra
+SKILL_COM_PERGUNTAS, SKILL_EQUIVALENTE = "a55c21874abd", "392604df6b9d"
 ESPERA = 150
 SEM_CLAUDE = "MAPA_SEM_CLAUDE"  # o servidor liga nas acoes que nao podem gastar o plano
 
@@ -25,8 +27,35 @@ def texto_do_resumo(no):
     return no["titulo"] + "\n\n" + no["resumo"]
 
 
-def versao_skill():
-    return hashlib.sha256(SKILL.read_bytes()).hexdigest()[:12]
+def esquema_das_respostas(perguntas):
+    ids = [p["id"] for p in perguntas]
+    return {"type": "object", "additionalProperties": False, "required": ids, "properties": {i: ITEM for i in ids}}
+
+
+def resumo_do_texto(texto):
+    return hashlib.sha256(texto.encode()).hexdigest()[:12]
+
+
+def versao(pergunta, skill=None):
+    return f"{skill or resumo_do_texto(SKILL.read_text())}-{resumo_do_texto(pergunta['texto'])}"
+
+
+def le_salvo(chave, tipo, modelo):
+    saida = arquivo(chave, tipo, modelo)
+    if not saida.exists():
+        return None
+    salvo = json.loads(saida.read_text())
+    if "versoes" not in salvo:
+        skill = salvo.pop("skill")
+        salvo["versoes"] = {p["id"]: versao(p, SKILL_EQUIVALENTE if skill == SKILL_COM_PERGUNTAS else skill) for p in INICIAIS}
+    return salvo
+
+
+def perguntas_que_faltam(salvo, perguntas, refazer=False):
+    """Com refazer, entram tambem as respondidas com outra versao da skill."""
+    if not salvo:
+        return perguntas
+    return [p for p in perguntas if p["id"] not in salvo["respostas"] or (refazer and salvo["versoes"].get(p["id"]) != versao(p))]
 
 
 def arquivo(chave, tipo, modelo):
@@ -49,7 +78,7 @@ def problemas(respostas, texto, tipo):
     return erros
 
 
-def chama_skill(skill, entrada, modelo, esquema=ESQUEMA, espera=ESPERA):
+def chama_skill(skill, entrada, modelo, esquema, espera=ESPERA):
     if os.environ.get(SEM_CLAUDE):
         raise RuntimeError("Esta acao nao pode usar o Claude. Nada foi enviado.")
     # sem chave de API: usa somente o plano da conta logada
@@ -67,19 +96,25 @@ def chama_skill(skill, entrada, modelo, esquema=ESQUEMA, espera=ESPERA):
     return resposta
 
 
-def classificar(chave, tipo, texto, modelo, refazer=False):
-    """Reaproveita o que ja foi classificado. Com refazer, repete so o que veio de outra versao da skill."""
-    saida = arquivo(chave, tipo, modelo)
-    if saida.exists():
-        salvo = json.loads(saida.read_text())
-        if not refazer or salvo["skill"] == versao_skill():
-            return salvo
-    print(f"Claude ({modelo}): classificando {chave}, {tipo}")
-    r = chama_skill("classificar-artigo", f"tipo: {tipo}\n<artigo>\n{texto}\n</artigo>", modelo)
-    res = dict(chave=chave, skill=versao_skill(), tipo=tipo, modelo=modelo, respostas=r["structured_output"], uso=r.get("usage"), ms=r.get("duration_ms"))
-    res["problemas"] = problemas(res["respostas"], texto, tipo)
+def pedido(perguntas, tipo, texto):
+    lista = "\n".join(f"- `{p['id']}`: {p['texto']}" for p in perguntas)
+    return f"tipo: {tipo}\n<perguntas>\n{lista}\n</perguntas>\n<artigo>\n{texto}\n</artigo>"
+
+
+def classificar(chave, tipo, texto, modelo, refazer=False, perguntas=None):
+    """Pergunta so o que ainda nao foi respondido para este artigo; sem perguntas, usa as colunas da matriz."""
+    salvo = le_salvo(chave, tipo, modelo)
+    faltam = perguntas_que_faltam(salvo, ativas() if perguntas is None else perguntas, refazer)
+    if not faltam:
+        return salvo or dict(chave=chave, tipo=tipo, modelo=modelo, respostas={}, versoes={}, problemas=[], uso={}, ms=0)
+    print(f"Claude ({modelo}): classificando {chave}, {tipo}, {len(faltam)} perguntas")
+    r = chama_skill("classificar-artigo", pedido(faltam, tipo, texto), modelo, esquema_das_respostas(faltam))
+    novas, antes = r["structured_output"], salvo or dict(respostas={}, versoes={}, problemas=[])
+    res = dict(chave=chave, tipo=tipo, modelo=modelo, respostas=antes["respostas"] | novas, versoes=antes["versoes"] | {p["id"]: versao(p) for p in faltam},
+               problemas=[e for e in antes["problemas"] if e.split(":")[0] not in novas] + problemas(novas, texto, tipo),
+               uso=r.get("usage"), ms=r.get("duration_ms"))
     CLASSIFICACOES.mkdir(parents=True, exist_ok=True)
-    grava(saida, para_json(res))
+    grava(arquivo(chave, tipo, modelo), para_json(res))
     return res
 
 

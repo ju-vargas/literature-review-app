@@ -80,7 +80,7 @@ classDiagram
   class Classificacao {
     <<classificacao/*.json>>
     +str chave
-    +str skill
+    +dict versoes
     +str tipo
     +str modelo
     +dict respostas
@@ -97,7 +97,8 @@ classDiagram
     <<perguntas.json>>
     +str id
     +str nome
-    +str tcc
+    +str texto
+    +bool ativa
   }
   class Divisao {
     <<temas.json>>
@@ -125,5 +126,5 @@ classDiagram
   Citacao "*" --> "2" No : de e para
   ReferenciaComum "*" --> "2" No : de e para
   No "1" <-- "*" Classificacao : chave = DOI
-  Classificacao "1" *-- "6" Resposta
+  Classificacao "1" *-- "*" Resposta
   Resposta "*" --> "1" Pergunta : responde

@@ -51,11 +51,12 @@ classDiagram
     +gera_matriz(refazer)
     +grava_matriz()
     +classifica_resumos(nos, refazer)
-    +textos_completos(chaves)
+    +publica_matriz()
   }
   class classificacao {
     <<módulo>>
-    +classificar(chave, tipo, texto, modelo, refazer)
+    +classificar(chave, tipo, texto, modelo, refazer, perguntas)
+    +perguntas_que_faltam(salvo, perguntas, refazer)
     +classifica_varios(pedidos, em_paralelo)
     +classifica_texto_completo(doi, texto, modelo)
     +chama_skill(skill, entrada, modelo, esquema, espera)
@@ -106,6 +107,12 @@ classDiagram
     +retira(doi)
     +le_incluidos()
   }
+  class colunas {
+    <<módulo>>
+    +ativas()
+    +adiciona(nome, texto)
+    +muda(id, ativa)
+  }
   class pergunta {
     <<módulo>>
     +responde(pergunta)
@@ -116,6 +123,10 @@ classDiagram
   Servidor ..> Pedido
   Servidor *-- Tarefas
   servidor ..> busca
+  servidor ..> colunas
+  servidor ..> matriz
+  classificacao ..> colunas
+  matriz ..> colunas
   Tarefas ..> cli : roda como processo
   cli ..> pergunta : perguntar
   pergunta ..> classificacao

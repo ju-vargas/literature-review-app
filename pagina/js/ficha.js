@@ -56,7 +56,7 @@ function links(n) {
 
 /** O que ja foi lido por inteiro nao gasta de novo; para refazer, apaga-se o arquivo salvo. */
 function mostraBotaoDoTexto(ficha, n) {
-  if (!n.doi || classificacao(n)?.tipo === "completo") return;
+  if (!n.doi || PERGUNTAS.every(p => classificacao(n)?.respostas[p.id]?.tipo === "completo")) return;
   const b = botao(ACOES.texto.nome, "usa-claude", () => confirma("texto", n));
   b.append(" ", html("span", "Claude", "selo"));
   b.disabled = !podeAgir();
@@ -66,17 +66,22 @@ function mostraBotaoDoTexto(ficha, n) {
 
 function mostraPerguntas(ficha, n) {
   const c = classificacao(n);
-  ficha.append(html("h3", `As ${PERGUNTAS.length} perguntas`));
+  if (!PERGUNTAS.length) return;
+  ficha.append(html("h3", "Perguntas da matriz"));
   if (!c) {
-    ficha.append(html("p", n.resumo ? "Resumo ainda não classificado." : "Não classificado: as bases não trazem o resumo.", "s"));
+    ficha.append(html("p", n.resumo ? "Ainda sem respostas. Use \"Preencher a matriz\", na Matriz." : "Sem respostas: as bases não trazem o resumo.", "s"));
     mostraBotaoDoTexto(ficha, n);
     return;
   }
-  const lido = c.tipo === "completo" ? "o texto completo" : "só o resumo";
-  ficha.append(html("p", `Respondido por IA (${c.modelo}) lendo ${lido}. Confira o trecho antes de citar.`, "s"));
+  ficha.append(html("p", `Respondido por IA (${c.modelo}) lendo ${c.tipo === "completo" ? "o texto completo" : "só o resumo"}. Confira o trecho antes de citar.`, "s"));
   PERGUNTAS.forEach(({ id, nome }) => {
     const r = c.respostas[id], linha = html("p");
-    linha.append(marca(r.resposta), " ", html("b", nome));
+    linha.append(marca(r?.resposta || "falta"), " ", html("b", nome));
+    if (!r) {
+      ficha.append(linha, html("p", "Ainda sem resposta.", "s"));
+      return;
+    }
+    if (r.tipo !== c.tipo) linha.append(html("span", " (lido só no resumo)", "s"));
     ficha.append(linha, html("p", r.justificativa, "s"));
     if (r.trecho) ficha.append(html("blockquote", r.trecho));
     if (c.problemas.some(e => e.startsWith(id + ":")))

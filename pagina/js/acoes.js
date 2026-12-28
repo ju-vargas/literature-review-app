@@ -2,14 +2,14 @@ const RESUMOS = "o título e o resumo de cada um";
 /** Tudo o que os botoes fazem. Com "envia", a acao usa o Claude e sempre pede confirmacao. */
 const ACOES = {
   perguntar: { nome: "Perguntar aos artigos", envia: `a sua pergunta e, dos artigos, ${RESUMOS}` },
-  classificar: { nome: "Classificar resumos novos", conta: true, envia: RESUMOS, nada: "Todos os resumos já foram classificados." },
+  classificar: { nome: "Preencher a matriz", conta: true, envia: `as perguntas sem resposta e, dos artigos, ${RESUMOS}`, nada: "A matriz está completa." },
   agrupar: { nome: "Separar artigos novos por assunto", conta: true, envia: RESUMOS, nada: "Todos os artigos já foram separados por assunto." },
-  reclassificar: { nome: "Refazer classificações", conta: true, envia: RESUMOS, nada: "Todas as classificações são da versão atual da skill.",
+  reclassificar: { nome: "Refazer respostas antigas", conta: true, envia: `as perguntas das colunas e, dos artigos, ${RESUMOS}`, nada: "Todas as respostas são da versão atual da skill.",
     explica: "Repete as que vieram de outra versão da skill." },
   reagrupar: { nome: "Refazer todos os assuntos", envia: RESUMOS, explica: "Cria outra divisão para todos os artigos. Os assuntos atuais serão substituídos." },
   avaliar: { nome: "Avaliar a skill", conta: true, envia: "resumos abertos e um texto do arXiv", nada: "A versão atual da skill já foi avaliada.",
-    explica: "Compara as respostas com o gabarito. O resultado aparece nas mensagens." },
-  texto: { nome: "Classificar o texto completo", envia: "o arquivo de texto que você escolher" },
+    explica: "Compara as respostas às seis perguntas iniciais com o gabarito. O resultado aparece nas mensagens." },
+  texto: { nome: "Classificar o texto completo", envia: "as perguntas das colunas e o arquivo de texto que você escolher" },
   atualizar: { nome: "Atualizar artigos", explica: "Identifica os PDFs e baixa resumos e referências." },
   coletar: { nome: "Pôr no mapa" },
   copiar: { nome: "Fazer cópia dos dados", explica: "Guarda uma cópia de dados/ fora do projeto." },
@@ -32,8 +32,10 @@ function mostraAcoes() {
   buscar.disabled = !podeAgir();
   $("#acoes-acervo").replaceChildren(buscar, botaoDaAcao("atualizar"), menu("Mais", ["copiar"]));
   const { sempre = [], novas = [], mais = [] } = ACOES_DA_VISTA[estado.modo] || (estado.cores === "temas" ? DA_DIVISAO : {});
-  $("#acoes-vista").replaceChildren(...[...sempre, ...novas.filter(pendentes)].map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais)] : []));
-  $("#mt").replaceChildren("Matriz", ...(pendentes("classificar") ? [html("span", plural(pendentes("classificar"), "novo", "novos"), "selo")] : []));
+  const editar = botao("Editar colunas", "sem-claude", abreColunas);
+  editar.disabled = !podeAgir();
+  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : []), ...[...sempre, ...novas.filter(pendentes)].map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais)] : []));
+  $("#mt").replaceChildren("Matriz", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} a preencher`, "selo")] : []));
   $("#desligado").textContent = !temServidor ? "Botões desligados: a página foi aberta direto do disco. Para usá-los, rode python3 -m mapa abrir."
     : semResposta || (rodando() ? "Os botões voltam quando a tarefa atual terminar." : "");
 }
