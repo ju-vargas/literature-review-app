@@ -2,13 +2,14 @@
 import hashlib, json, os, re, subprocess, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from mapa.config import CLASSIFICACOES, GRAFO, IDS_PERGUNTAS, RAIZ, SKILL
-from mapa.saida import para_json
+from mapa.saida import grava, para_json
 from mapa.textos import limpa_doi
 
 ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta", "trecho", "justificativa"],
         "properties": {"resposta": {"enum": ["sim", "nao", "nao_informado"]}, "trecho": {"type": "string"}, "justificativa": {"type": "string"}}}
 ESQUEMA = {"type": "object", "additionalProperties": False, "required": IDS_PERGUNTAS, "properties": {p: ITEM for p in IDS_PERGUNTAS}}
 ESPERA = 150
+SEM_CLAUDE = "MAPA_SEM_CLAUDE"  # o servidor liga nas acoes que nao podem gastar o plano
 
 
 def le_nos():
@@ -49,6 +50,8 @@ def problemas(respostas, texto, tipo):
 
 
 def chama_skill(skill, entrada, modelo, esquema=ESQUEMA, espera=ESPERA):
+    if os.environ.get(SEM_CLAUDE):
+        raise RuntimeError("Esta acao nao pode usar o Claude. Nada foi enviado.")
     # sem chave de API: usa somente o plano da conta logada
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not k.startswith("CLAUDECODE")}
     comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(esquema), "--tools=",
@@ -71,18 +74,19 @@ def classificar(chave, tipo, texto, modelo, refazer=False):
         salvo = json.loads(saida.read_text())
         if not refazer or salvo["skill"] == versao_skill():
             return salvo
+    print(f"Claude ({modelo}): classificando {chave}, {tipo}")
     r = chama_skill("classificar-artigo", f"tipo: {tipo}\n<artigo>\n{texto}\n</artigo>", modelo)
     res = dict(chave=chave, skill=versao_skill(), tipo=tipo, modelo=modelo, respostas=r["structured_output"], uso=r.get("usage"), ms=r.get("duration_ms"))
     res["problemas"] = problemas(res["respostas"], texto, tipo)
     CLASSIFICACOES.mkdir(parents=True, exist_ok=True)
-    saida.write_text(para_json(res))
+    grava(saida, para_json(res))
     return res
 
 
 def classifica_texto_completo(doi, texto, modelo):
     chave = limpa_doi(doi)
     if chave not in {chave_artigo(n) for n in le_nos()}:
-        raise SystemExit(f"DOI fora do acervo: {chave}. Nada foi enviado ao Claude.")
+        raise SystemExit(f"DOI fora da pesquisa: {chave}. Nada foi enviado ao Claude.")
     return classificar(chave, "completo", texto, modelo)
 
 

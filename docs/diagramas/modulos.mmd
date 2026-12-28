@@ -49,6 +49,7 @@ classDiagram
   class matriz {
     <<módulo>>
     +gera_matriz(refazer)
+    +grava_matriz()
     +classifica_resumos(nos, refazer)
     +textos_completos(chaves)
   }
@@ -64,6 +65,7 @@ classDiagram
   class temas {
     <<módulo>>
     +gera_temas(refazer)
+    +grava_temas(nos, divisao)
     +agrupa(nos, divisao)
     +confere(resposta, temas, quantos)
   }
@@ -78,10 +80,51 @@ classDiagram
     +copia_dados(origem, pasta)
     +confere(destino, origem)
   }
+  class servidor {
+    <<módulo>>
+    +abre(porta, com_navegador)
+    +previas(nos)
+  }
+  class Servidor {
+    +str chave
+    +dict achados
+  }
+  class Pedido {
+    +do_GET()
+    +do_POST()
+    +confere_origem(caminho)
+  }
+  class Tarefas {
+    +dict atual
+    +inicia(acao, doi, entrada)
+    +cancela()
+  }
+  class busca {
+    <<módulo>>
+    +busca_artigos(termo)
+    +inclui(artigo)
+    +retira(doi)
+    +le_incluidos()
+  }
+  class pergunta {
+    <<módulo>>
+    +responde(pergunta)
+    +confere(resposta, quantos)
+  }
+  cli ..> servidor : abrir
+  servidor *-- Servidor : contém
+  Servidor ..> Pedido
+  Servidor *-- Tarefas
+  servidor ..> busca
+  Tarefas ..> cli : roda como processo
+  cli ..> pergunta : perguntar
+  pergunta ..> classificacao
+  busca ..> fontes
+  grafo ..> busca
   cli ..> acervo : identificar
   cli ..> grafo : coletar
   cli ..> matriz : classificar
-  cli ..> temas : classificar
+  cli ..> temas : agrupar
   cli ..> classificacao : classificar-texto
   cli ..> avaliacao : avaliar
   cli ..> copia : copiar

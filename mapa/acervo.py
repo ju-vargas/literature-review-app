@@ -2,7 +2,7 @@
 import re
 from mapa.config import ACERVO, ARTIGOS, BIB_DO_TCC, TITULOS
 from mapa.fontes import consulta_crossref
-from mapa.saida import para_json
+from mapa.saida import grava, para_json
 from mapa.textos import MESMO_TITULO, norm, parecido
 
 
@@ -52,5 +52,5 @@ def identifica_acervo():
         ok = nota >= MESMO_TITULO
         artigos.append(dict(pdf=str(pdf), titulo=achado if ok else titulo, doi=doi if ok else None, origem=origem))
         print("ok " if ok else "FALHA", f"{nota:.2f}", origem, doi, "|", titulo[:70], "" if nota > .99 else "=> " + achado)
-    ARTIGOS.write_text(para_json(artigos))
+    grava(ARTIGOS, para_json(artigos))
     print(len(artigos), "artigos,", sum(bool(a["doi"]) for a in artigos), "com DOI")

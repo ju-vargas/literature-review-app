@@ -9,6 +9,8 @@ CLASSIFICACOES = DADOS / "classificacao"
 ARTIGOS = DADOS / "artigos.json"
 GRAFO = DADOS / "grafo.json"
 TEMAS = DADOS / "temas.json"
+INCLUIDOS = DADOS / "incluidos.json"  # artigos vindos da busca, sem PDF
+RESPOSTAS = DADOS / "respostas.json"
 PAGINA = RAIZ / "pagina"
 SKILL = RAIZ / ".claude/skills/classificar-artigo/SKILL.md"
 
@@ -20,6 +22,8 @@ TITULOS = {"ole1a.pdf": "A well-conditioned estimator for large-dimensional cova
 
 MODELO = "haiku"
 MODELO_TEMAS = "sonnet"  # ve o acervo inteiro, mas quase sempre em uma chamada so
+MODELO_PERGUNTAR = "sonnet"
+MODELOS_AVALIADOS = ("sonnet", "haiku")
 PERGUNTAS = json.loads((Path(__file__).parent / "perguntas.json").read_text())
 NOMES_LINHAS = json.loads((Path(__file__).parent / "nomes_linhas.json").read_text())
 IDS_PERGUNTAS = [p["id"] for p in PERGUNTAS]

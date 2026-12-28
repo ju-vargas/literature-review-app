@@ -7,6 +7,21 @@ classDiagram
     +str doi
     +str origem
   }
+  class Incluido {
+    <<incluidos.json>>
+    +str doi
+    +str titulo
+    +int ano
+  }
+  class RespostaDoAcervo {
+    <<respostas.json>>
+    +str pergunta
+    +str quando
+    +str modelo
+    +int lidos
+    +dict[] partes
+    +str limites
+  }
   class Grafo {
     <<grafo.json>>
     +No[] nos
@@ -94,6 +109,8 @@ classDiagram
     +str descricao
   }
   Artigo "1" --> "1" No : vira
+  Incluido "1" --> "0..1" No : vira, sem PDF
+  RespostaDoAcervo "*" --> "*" No : chave = DOI
   Divisao "1" *-- "*" Tema
   Divisao "1" --> "*" No : chave = DOI
   Grafo "1" *-- "*" No

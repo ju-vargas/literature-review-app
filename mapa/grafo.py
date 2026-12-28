@@ -3,11 +3,12 @@ import json
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
+from mapa.busca import le_incluidos
 from mapa.caminho import monta_evolucao
 from mapa.config import ARTIGOS, GRAFO, NOMES_LINHAS, PAGINA
-from mapa.fontes import busca_openalex, coleta_fontes
+from mapa.fontes import busca_openalex, coleta_fontes, resumo_openalex
 from mapa.linhas import monta_linhas
-from mapa.saida import grava_js, para_json
+from mapa.saida import grava, grava_js, para_json
 from mapa.textos import MESMA_REFERENCIA, limpa_doi, norm, parecido
 
 CAMPOS_NO = ("titulo", "curto", "autores", "ano", "veiculo", "doi", "resumo", "citado", "pdf", "contagem")
@@ -48,12 +49,6 @@ def completa_sem_doi(artigos):
         if obra:
             a["doi"], a["titulo"] = limpa_doi(obra["doi"]), obra["title"]
         print("sem DOI na Crossref:", a["titulo"][:60], "->", a["doi"], obra and obra["id"])
-
-
-def resumo_openalex(indice):
-    if not indice:
-        return ""
-    return " ".join(p for _, p in sorted((i, p) for p, posicoes in indice.items() for i in posicoes))
 
 
 def listas_de_referencias(oa, s2, cr, refs_openalex):
@@ -122,7 +117,7 @@ def monta_grafo(artigos, fontes):
         for chave, titulo in nomes.items():
             titulos.setdefault(uniao.raiz(chave), titulo)
     refs = [{uniao.raiz(k) for k in nomes} - {uniao.raiz(chave)} for nomes, chave in zip(nomes_por_artigo, chaves)]
-    nos = [{k: a[k] for k in CAMPOS_NO} | dict(pdf=Path(a["pdf"]).as_uri(), id=i, nrefs=len(refs[i])) for i, a in enumerate(artigos)]
+    nos = [{k: a[k] for k in CAMPOS_NO} | dict(pdf=Path(a["pdf"]).as_uri() if a["pdf"] else None, id=i, nrefs=len(refs[i])) for i, a in enumerate(artigos)]
     citacoes = citacoes_internas(refs, [uniao.raiz(c) for c in chaves])
     return dict(nos=nos, citacoes=citacoes, comuns=referencias_em_comum(refs, titulos),
                 evolucao=monta_evolucao(citacoes, [n["ano"] for n in nos]),
@@ -149,10 +144,17 @@ def mostra_resumo(grafo):
     print("caminho principal:", " -> ".join(grafo["nos"][i]["curto"] for i in grafo["evolucao"]["principal"]))
 
 
+def junta_incluidos(artigos, incluidos):
+    """O artigo incluido pela busca sai da lista extra quando o PDF dele entra no acervo."""
+    com_pdf = {a["doi"] for a in artigos}
+    return artigos + [dict(pdf=None, titulo=i["titulo"], doi=i["doi"]) for i in incluidos if i["doi"] not in com_pdf]
+
+
 def coleta():
     artigos = json.loads(ARTIGOS.read_text())
     completa_sem_doi(artigos)
+    artigos = junta_incluidos(artigos, le_incluidos())
     grafo = monta_grafo(artigos, coleta_fontes([a["doi"] for a in artigos if a["doi"]]))
-    GRAFO.write_text(para_json(grafo))
+    grava(GRAFO, para_json(grafo))
     grava_js(PAGINA / "dados.js", DADOS=grafo)
     mostra_resumo(grafo)

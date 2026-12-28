@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from mapa.classificacao import chama_skill, chave_artigo, le_nos, texto_do_resumo
 from mapa.config import MODELO_TEMAS, PAGINA, TEMAS
-from mapa.saida import grava_js, para_json
+from mapa.saida import grava, grava_js, para_json
 
 NENHUM = "nenhum"
 ESPERA = 600
@@ -48,6 +48,7 @@ def agrupa(nos, divisao):
     novos = [n for n in nos if chave_artigo(n) not in divisao["artigos"]]
     if not novos:
         return divisao
+    print(f"Claude ({MODELO_TEMAS}): separando {len(novos)} artigos em temas")
     resposta = chama_skill("agrupar-artigos", pedido(novos, divisao["temas"]), MODELO_TEMAS, esquema(divisao["temas"]), ESPERA)["structured_output"]
     temas = divisao["temas"] or resposta["temas"]
     confere(resposta, temas, len(novos))
@@ -55,14 +56,22 @@ def agrupa(nos, divisao):
     return dict(temas=temas, artigos=divisao["artigos"] | {chave_artigo(novos[a["numero"] - 1]): posicao[a["tema"]] for a in resposta["artigos"]})
 
 
-def gera_temas(refazer=False):
-    nos = le_nos()
-    salva = json.loads(TEMAS.read_text()) if TEMAS.exists() and not refazer else dict(temas=[], artigos={})
-    divisao = agrupa(nos, salva)
-    TEMAS.write_text(para_json(divisao))
+def le_divisao():
+    return json.loads(TEMAS.read_text()) if TEMAS.exists() else dict(temas=[], artigos={})
+
+
+def grava_temas(nos, divisao):
+    """Passa a divisao salva para a pagina; nunca chama o Claude."""
     grava_js(PAGINA / "temas.js", DIVISAO=divisao)
-    total = Counter(divisao["artigos"][chave_artigo(n)] for n in nos)
+    total = Counter(divisao["artigos"].get(chave_artigo(n)) for n in nos)
     for i, t in enumerate(divisao["temas"]):
         print(f"tema: {t['nome']} ({total[i]})")
     if total[None]:
-        print(f"AVISO: {total[None]} artigos nao cabem nos temas atuais; use --refazer-temas para criar outra divisao")
+        print(f"AVISO: {total[None]} artigos ainda sem tema; use agrupar para os novos ou agrupar --refazer para criar outra divisao")
+
+
+def gera_temas(refazer=False):
+    nos = le_nos()
+    divisao = agrupa(nos, dict(temas=[], artigos={}) if refazer else le_divisao())
+    grava(TEMAS, para_json(divisao))
+    grava_temas(nos, divisao)

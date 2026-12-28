@@ -2,7 +2,7 @@
 
 ## Módulos
 
-O projeto usa quase só funções, então cada caixa é um módulo Python com as funções principais. `Uniao` é a única classe. Seta tracejada: um módulo usa o outro; o texto é o comando que faz a ligação.
+O projeto usa quase só funções, então cada caixa é um módulo Python com as funções principais. As exceções são `Uniao`, no grafo, e as classes do servidor, que guardam a sessão e a tarefa em andamento. Seta tracejada: um módulo usa o outro; o texto é o comando que faz a ligação.
 
 ![Diagrama de módulos](diagramas/modulos.svg)
 

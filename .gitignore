@@ -7,3 +7,5 @@ __pycache__/
 *.swp
 # referencias visuais de terceiros
 /inspiracoes-ui/
+/pagina/respostas.js
+*.tmp

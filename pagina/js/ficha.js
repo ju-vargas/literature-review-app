@@ -11,9 +11,6 @@ function mostraFicha() {
 
 function mostraIndice(ficha) {
   ficha.append(html("h2", `${nos.length} artigos`), html("p", "Clique em um artigo para abrir a ficha.", "s"));
-  if (estado.cores === "temas") ficha.append(html("p", "Temas criados por IA a partir dos títulos e resumos. Suas pastas não entram na divisão.", "s"));
-  if (estado.cores === "linhas") ficha.append(html("p", "Cada linha de pesquisa reúne artigos que citam as mesmas fontes. "
-    + "Ela mostra quem segue quem, não o assunto, e a divisão é aproximada.", "s"));
   GRUPOS[estado.cores].forEach(g => {
     const artigos = nos.filter(n => g.artigos.has(n.id)).sort((a, b) => b.ano - a.ano);
     listaArtigos(ficha, g.nome, artigos.map(n => ({ id: n.id })), descreveGrupo(g));
@@ -28,16 +25,16 @@ function descreveGrupo({ artigos, autores = [], referencias = [], explica }) {
 }
 
 function mostraArtigo(ficha, n) {
-  const voltar = html("button", "Voltar à lista");
+  const voltar = html("button", "Voltar");
   voltar.onclick = () => seleciona(n.id);
-  ficha.append(voltar, html("p"), html("h2", n.titulo), html("p", n.autores.join(", ")),
-    html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano}`, "s"),
-    html("p", `Tema: ${grupoDe(n, "temas").nome}. Citado ${n.citado} vezes no total.`, "s"),
-    html("p", `Linha de pesquisa: ${grupoDe(n, "linhas").nome}.`, "s"), links(n),
+  ficha.append(voltar, html("h2", n.titulo), html("p", n.autores.join(", ")),
+    html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano ?? "sem ano"}`, "s"),
+    html("p", `Assunto: ${grupoDe(n, "temas").nome}. Citado ${plural(n.citado, "vez", "vezes")} no total.`, "s"),
+    html("p", `Grupo por fontes em comum: ${grupoDe(n, "linhas").nome}.`, "s"), links(n),
     html("h3", "Resumo"), html("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
-  mostraPerguntas(ficha, classificacao(n));
-  listaArtigos(ficha, "Cita, neste acervo", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para })));
-  listaArtigos(ficha, "Citado por, neste acervo", citacoes.filter(e => e.para === n.id).map(e => ({ id: e.de })));
+  mostraPerguntas(ficha, n);
+  listaArtigos(ficha, "Cita, nesta pesquisa", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para })));
+  listaArtigos(ficha, "Citado por, nesta pesquisa", citacoes.filter(e => e.para === n.id).map(e => ({ id: e.de })));
   const proximos = comuns.filter(e => e.de === n.id || e.para === n.id).sort((a, b) => b.peso - a.peso).slice(0, MAIS_PROXIMOS);
   listaArtigos(ficha, "Mais referências em comum", proximos.map(e => (
     { id: e.de === n.id ? e.para : e.de, extra: ` (${e.peso})`, dica: e.titulos.join("\n") })));
@@ -51,14 +48,28 @@ function links(n) {
     p.append(a, " ");
   };
   if (n.doi) link("Página do artigo", "https://doi.org/" + encodeURI(n.doi));
-  link("Abrir PDF", n.pdf);
+  // pelo servidor, o navegador nao deixa abrir um endereco file://
+  if (n.pdf) link("Abrir PDF", temServidor ? "/pdf?chave=" + encodeURIComponent(chave(n)) : n.pdf);
+  else p.append(html("span", "Sem PDF", "s"));
   return p;
 }
 
-function mostraPerguntas(ficha, c) {
+/** O que ja foi lido por inteiro nao gasta de novo; para refazer, apaga-se o arquivo salvo. */
+function mostraBotaoDoTexto(ficha, n) {
+  if (!n.doi || classificacao(n)?.tipo === "completo") return;
+  const b = botao(ACOES.texto.nome, "usa-claude", () => confirma("texto", n));
+  b.append(" ", html("span", "Claude", "selo"));
+  b.disabled = !podeAgir();
+  if (!temServidor) b.title = "Para usar, rode python3 -m mapa abrir.";
+  ficha.append(b);
+}
+
+function mostraPerguntas(ficha, n) {
+  const c = classificacao(n);
   ficha.append(html("h3", `As ${PERGUNTAS.length} perguntas`));
   if (!c) {
-    ficha.append(html("p", "Não classificado: as bases não trazem o resumo.", "s"));
+    ficha.append(html("p", n.resumo ? "Resumo ainda não classificado." : "Não classificado: as bases não trazem o resumo.", "s"));
+    mostraBotaoDoTexto(ficha, n);
     return;
   }
   const lido = c.tipo === "completo" ? "o texto completo" : "só o resumo";
@@ -71,6 +82,7 @@ function mostraPerguntas(ficha, c) {
     if (c.problemas.some(e => e.startsWith(id + ":")))
       ficha.append(html("p", "Atenção: esta resposta não passou na conferência do trecho."));
   });
+  mostraBotaoDoTexto(ficha, n);
 }
 
 function listaArtigos(ficha, titulo, itens, descricao = []) {
@@ -80,8 +92,10 @@ function listaArtigos(ficha, titulo, itens, descricao = []) {
     return;
   }
   const ul = html("ul");
-  itens.forEach(({ id, extra = "", dica }) => {
-    const li = html("li"), b = html("button", `${nos[id].curto}${extra}: ${nos[id].titulo}`);
+  itens.forEach(({ id, extra = "", dica, antes }) => {
+    const li = html("li"), b = html("button", null, "item");
+    b.append(html("b", (antes ? antes + ". " : "") + nos[id].curto + extra), nos[id].titulo);
+    b.style.setProperty("--cor", grupoDe(nos[id]).cor);
     if (dica) b.title = dica;
     b.onclick = () => { estado.selecionado = null; seleciona(id); };
     li.append(b);

@@ -24,8 +24,8 @@ const artigosDoTema = i => new Set(nos.filter(n => (temaDoArtigo[chave(n)] ?? nu
 const GRUPOS = {
   temas: [
     ...temas.map((t, i) => ({ nome: t.nome, explica: t.descricao, artigos: artigosDoTema(i), ...aparencia(i) })),
-    { nome: "Ainda sem tema", artigos: artigosDoTema(null), forma: FORMAS[5], cor: "var(--neutra2)",
-      explica: "São novos ou não cabem nos temas atuais." },
+    { nome: "Ainda sem assunto", artigos: artigosDoTema(null), forma: FORMAS[5], cor: "var(--neutra2)",
+      explica: "São novos ou não cabem nos assuntos atuais." },
   ].filter(g => g.artigos.size),
   linhas: [
     ...linhasDePesquisa.grupos.map((g, i) => ({ ...g, artigos: new Set(g.artigos), ...aparencia(i) })),

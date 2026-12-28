@@ -2,15 +2,15 @@ const LARGURA_EGO = 220, ALTURA_EGO = 170, MARGEM_EGO = 12;
 
 const vizinhosDe = id => new Set(citacoes.flatMap(e => e.de === id ? [e.para] : e.para === id ? [e.de] : []));
 
-/** Mesma posicao para cada artigo em todos os quadros, para dar para comparar um com o outro. */
+/** Anos na vertical e grupos na horizontal, como na linha do tempo. Cada artigo tem o mesmo lugar em todos os quadros. */
 function posicoesDosQuadros() {
-  const { posicoes: p } = calculaLinhaDoTempo(1100, 0), ids = [...comLigacao];
-  const escala = (eixo, tamanho) => {
-    const v = ids.map(i => p[i][eixo]), menor = Math.min(...v), maior = Math.max(...v);
-    return x => MARGEM_EGO + (x - menor) / (maior - menor || 1) * (tamanho - 2 * MARGEM_EGO);
-  };
-  const x = escala("x", LARGURA_EGO), y = escala("y", ALTURA_EGO);
-  return new Map(ids.map(i => [i, { x: x(p[i].x), y: y(p[i].y) }]));
+  const ligados = nos.filter(n => comLigacao.has(n.id)), anos = anosDoAcervo.filter(ano => ligados.some(n => anoDe(n) === ano));
+  const colunas = GRUPOS[estado.cores].filter(g => ligados.some(n => g.artigos.has(n.id)));
+  const largura = (LARGURA_EGO - 2 * MARGEM_EGO) / colunas.length, passo = (ALTURA_EGO - 2 * MARGEM_EGO) / Math.max(anos.length - 1, 1);
+  return new Map(anos.flatMap((ano, linha) => colunas.flatMap((g, coluna) => {
+    const juntos = ligados.filter(n => anoDe(n) === ano && g.artigos.has(n.id));
+    return juntos.map((n, i) => [n.id, { x: MARGEM_EGO + largura * (coluna + (i + .5) / juntos.length), y: MARGEM_EGO + linha * passo }]);
+  })));
 }
 
 function montaVizinhancas() {
@@ -55,7 +55,7 @@ function atualizaVizinhancas() {
     b.classList.toggle("sel", b.artigo.id === estado.selecionado);
     visiveis += !b.hidden;
   });
-  $("#egos > p").textContent = `${visiveis} de ${comLigacao.size} artigos com citações neste acervo, dos mais ligados aos menos. `
+  $("#egos > p").textContent = `${visiveis} de ${comLigacao.size} artigos com citações nesta pesquisa, dos mais ligados aos menos. `
     + `Os outros ${nos.length - comLigacao.size} não citam nem são citados aqui. Cada artigo ocupa o mesmo lugar em todos os quadros, `
-    + "com os mais antigos em cima. Linha escura: citação do artigo do quadro; clara: citação entre os vizinhos dele.";
+    + "com os mais antigos em cima e uma coluna por grupo de cor. Linha escura: citação do artigo do quadro; clara: citação entre os vizinhos dele.";
 }

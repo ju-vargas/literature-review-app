@@ -1,4 +1,10 @@
 flowchart LR
+  botoes["Botões da página"] --> servidor(["abrir<br/>servidor.py e tarefas.py"])
+  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar
+  servidor <--> buscar(["buscar e incluir<br/>busca.py"])
+  buscar <--> openalex{{"OpenAlex"}}
+  buscar --> incluidos[("dados/incluidos.json")]
+  incluidos --> coletar
   pdfs[/"PDFs e .bib do TCC"/] --> identificar(["identificar<br/>acervo.py"])
   identificar <--> crossref{{"Crossref"}}
   identificar --> artigos[("dados/artigos.json")]
@@ -13,8 +19,13 @@ flowchart LR
   classificar --> matrizjs["pagina/matriz.js"]
   dadosjs --> pagina["pagina/index.html"]
   matrizjs --> pagina
-  classificar --> agrupar(["agrupar em temas<br/>temas.py"])
+  grafo --> agrupar(["agrupar<br/>temas.py"])
   agrupar <--> claude2{{"Claude Code<br/>skill /agrupar-artigos"}}
   agrupar <--> temas[("dados/temas.json")]
   agrupar --> temasjs["pagina/temas.js"]
   temasjs --> pagina
+  grafo --> perguntar(["perguntar<br/>pergunta.py"])
+  perguntar <--> claude3{{"Claude Code<br/>skill /perguntar-acervo"}}
+  perguntar <--> respostas[("dados/respostas.json")]
+  perguntar --> respostasjs["pagina/respostas.js"]
+  respostasjs --> pagina

@@ -6,6 +6,7 @@ import hashlib, json, re, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from mapa.config import BRUTO
+from mapa.saida import grava
 from mapa.textos import MESMO_TITULO, limpa_doi, norm, parecido
 
 OPENALEX = "https://api.openalex.org/works"
@@ -33,7 +34,7 @@ def baixar(nome, url, metodo="get", opcional=False, **kw):
         return None
     r.raise_for_status()
     BRUTO.mkdir(parents=True, exist_ok=True)
-    arq.write_text(r.text)
+    grava(arq, r.text)
     return r.json()
 
 
@@ -51,6 +52,12 @@ def lotes(xs, n):
 def nome_do_lote(prefixo, itens):
     """O nome depende do conteudo: se a lista de artigos mudar, a resposta antiga nao serve."""
     return f"{prefixo}_{hashlib.sha256(json.dumps(itens).encode()).hexdigest()[:16]}"
+
+
+def resumo_openalex(indice):
+    if not indice:
+        return ""
+    return " ".join(p for _, p in sorted((i, p) for p, posicoes in indice.items() for i in posicoes))
 
 
 def busca_openalex(titulo):
