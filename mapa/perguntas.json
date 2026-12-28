@@ -1,0 +1,8 @@
+[
+ {"id": "ruido_colorido", "nome": "Ruído colorido", "tcc": "sim"},
+ {"id": "descentralizado", "nome": "Descentralizado", "tcc": "sim"},
+ {"id": "inversao_explicita", "nome": "Inversão explícita", "tcc": "sim"},
+ {"id": "fpga_asic", "nome": "FPGA ou ASIC", "tcc": "sim"},
+ {"id": "ponto_fixo_ser", "nome": "Ponto fixo em SER/BER", "tcc": "sim"},
+ {"id": "prazo_coerencia", "nome": "Prazo pela coerência", "tcc": "sim"}
+]

@@ -2,17 +2,34 @@
 
 Abra `pagina/index.html` no navegador (funciona sem internet).
 
-Para atualizar depois de incluir PDFs em `TCC/referencias/<tema>/`:
+## Atualizar
 
-1. `python3 dois.py`: acha o DOI de cada PDF e confere o título na Crossref.
+Requer Python 3.12 ou mais novo, com `requests`. Depois de incluir PDFs em `TCC/referencias/<tema>/`:
+
+1. `python3 -m mapa identificar`: acha o DOI de cada PDF e confere o título na Crossref.
 2. Apague `dados/bruto/` se a lista de artigos mudou.
-3. `python3 coleta.py`: baixa resumos e referências e gera `pagina/dados.js`.
+3. `python3 -m mapa coletar`: baixa resumos e referências e gera `pagina/dados.js`.
+4. `python3 -m mapa classificar`: classifica os resumos novos com a skill `/classificar-artigo` (Haiku, pelo plano do Claude) e gera `pagina/matriz.js`.
 
-4. `python3 lote.py`: classifica os resumos novos com a skill `/classificar-artigo` (Haiku, pelo plano do Claude) e gera `pagina/matriz.js`.
+Outros comandos:
 
-`python3 testar.py` compara a skill com um gabarito.
+- `python3 -m mapa classificar --refazer`: repete os resumos classificados com outra versão da skill.
+- `python3 -m mapa classificar-texto <doi> <arquivo.txt>`: classifica um texto completo. Rode `classificar` depois para atualizar a página.
+- `python3 -m mapa avaliar`: compara a skill com um gabarito.
+- `python3 -m unittest`: roda os testes, sem internet e sem gastar o plano.
+
 Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/`.
 
-O nome do PDF precisa ser o título do artigo; exceções ficam em `TITULOS`, no `dois.py`.
-Só títulos e DOIs são enviados às bases (OpenAlex, Semantic Scholar e Crossref). Os resumos vão ao Claude; os PDFs, não.
-Os resumos podem ser das editoras: não publique a página.
+## Organização
+
+- `mapa/config.py`: caminhos, modelo e exceções. O acervo pode ficar em outra pasta: defina `MAPA_ACERVO`.
+- `mapa/perguntas.json`: as perguntas da matriz e a resposta do TCC para cada uma. Ao mudar uma pergunta, mude também o `SKILL.md` e o gabarito em `mapa/avaliacao.py`; os testes acusam se os nomes não baterem.
+- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `classificacao.py`, `matriz.py`: uma etapa cada.
+- `pagina/js/`: código da página. `pagina/dados.js` e `pagina/matriz.js` são gerados.
+
+O nome do PDF precisa ser o título do artigo; exceções ficam em `TITULOS`, no `mapa/config.py`.
+
+## Privacidade
+
+Só títulos e DOIs são enviados às bases (OpenAlex, Semantic Scholar e Crossref). Os resumos vão ao Claude; os PDFs, não. O `classificar-texto` envia o texto que você indicar.
+Os resumos podem ser das editoras: não publique a página nem a pasta `dados/`.

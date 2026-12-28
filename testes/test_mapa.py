@@ -1,0 +1,122 @@
+import json, re, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from mapa import classificacao, config, grafo
+from mapa.acervo import dois_do_bib
+from mapa.avaliacao import GABARITO
+from mapa.classificacao import chave_artigo, classificar, problemas
+from mapa.textos import limpa_doi, norm, parecido
+
+RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
+
+
+def fontes(**crossref):
+    return dict(openalex={}, semantic={}, crossref=crossref, refs_openalex={})
+
+
+def obra(sobrenome, ano, *refs):
+    return {"author": [{"family": sobrenome}], "issued": {"date-parts": [[ano]]}, "reference": [{"DOI": r} for r in refs]}
+
+
+def artigo(doi, titulo):
+    return dict(doi=doi, titulo=titulo, tema="t", pdf="/x/" + doi + ".pdf")
+
+
+class Textos(unittest.TestCase):
+    def test_norm_ignora_acentos_marcacao_e_pontuacao(self):
+        self.assertEqual(norm("<i>Detecção</i> em MIMO-OFDM"), "deteccaoemmimoofdm")
+
+    def test_parecido(self):
+        self.assertEqual(parecido("Massive MIMO", "massive-mimo"), 1)
+        self.assertLess(parecido("Massive MIMO detection", "Noise covariance"), 0.9)
+
+    def test_limpa_doi(self):
+        self.assertEqual(limpa_doi("https://doi.org/10.1/ABC"), "10.1/abc")
+        self.assertIsNone(limpa_doi(None))
+
+    def test_dois_do_bib(self):
+        self.assertEqual(dois_do_bib("@article{a,\n title = {Um Titulo},\n doi = {10.1/X}\n}\n@misc{b,\n title = {Sem DOI},\n}"), {"umtitulo": "10.1/x"})
+
+
+class Grafo(unittest.TestCase):
+    def test_uniao_liga_doi_e_titulo_da_mesma_obra(self):
+        u, titulo = grafo.Uniao(), "A sufficiently long paper title"
+        a, b = u.add("10.1/a", titulo), u.add(None, titulo)
+        self.assertEqual(u.raiz(a), u.raiz(b))
+
+    def test_uniao_ignora_titulo_curto_sem_doi(self):
+        self.assertIsNone(grafo.Uniao().add(None, "Curto"))
+
+    def test_titulos_parecidos_com_dois_dois_nao_se_juntam(self):
+        u, t1, t2 = grafo.Uniao(), "Decentralized massive MIMO detection part 1", "Decentralized massive MIMO detection part 2"
+        nomes = grafo.registra_referencias(u, {"x": [("10.1/a", t1), ("10.1/b", t2)]})
+        grafo.junta_titulos_parecidos(u, nomes)
+        self.assertNotEqual(u.raiz("d:10.1/a"), u.raiz("d:10.1/b"))
+
+    def test_citacoes_e_referencias_em_comum(self):
+        g = grafo.monta_grafo([artigo("a", "A"), artigo("b", "B")], fontes(a=obra("Li", 2017, "b", "c"), b=obra("Wu", 2018, "c")))
+        self.assertEqual(g["citacoes"], [dict(de=0, para=1)])
+        self.assertEqual(g["comuns"], [dict(de=0, para=1, peso=1, titulos=["c"])])
+
+    def test_artigo_novo_muda_o_nome_curto_mas_nao_a_chave(self):
+        antigos, cr = [artigo("a", "A"), artigo("b", "B")], fontes(n=obra("Li", 2017), a=obra("Li", 2017), b=obra("Li", 2017))
+        antes = {n["titulo"]: n for n in grafo.monta_grafo(antigos, cr)["nos"]}
+        depois = {n["titulo"]: n for n in grafo.monta_grafo([artigo("n", "N"), *antigos], cr)["nos"]}
+        self.assertEqual((antes["A"]["curto"], depois["A"]["curto"]), ("Li 2017a", "Li 2017b"))
+        self.assertEqual(chave_artigo(antes["A"]), chave_artigo(depois["A"]))
+
+
+class Classificacao(unittest.TestCase):
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        for alvo, valor in (("CLASSIFICACOES", Path(pasta.name)), ("chama_skill", None)):
+            p = patch.object(classificacao, alvo, valor) if valor else patch.object(classificacao, alvo, return_value=RESPOSTA)
+            self.skill = p.start()
+            self.addCleanup(p.stop)
+
+    def test_reaproveita_o_que_ja_foi_classificado(self):
+        for _ in range(2):
+            classificar("10.1/a", "resumo", "texto", "haiku")
+        self.assertEqual(self.skill.call_count, 1)
+
+    def test_refazer_repete_so_o_que_veio_de_outra_skill(self):
+        classificar("10.1/a", "resumo", "texto", "haiku")
+        classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+        self.assertEqual(self.skill.call_count, 1)
+        with patch.object(classificacao, "versao_skill", return_value="outra"):
+            classificar("10.1/a", "resumo", "texto", "haiku")
+            self.assertEqual(self.skill.call_count, 1)
+            classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+        self.assertEqual(self.skill.call_count, 2)
+
+    def test_problemas(self):
+        def erros(resposta, trecho, tipo="resumo"):
+            return problemas({"p": dict(resposta=resposta, trecho=trecho)}, "We use an\nFP-\nGA design", tipo)
+        self.assertEqual(erros("sim", "an FPGA design"), [])
+        self.assertEqual(erros("nao", "", "completo"), [])
+        self.assertTrue(erros("sim", "a quantum FPGA"))
+        self.assertTrue(erros("sim", ""))
+        self.assertTrue(erros("nao", ""))
+
+    def test_artigos_sem_doi_nao_dividem_a_mesma_chave(self):
+        self.assertNotEqual(chave_artigo(dict(doi=None, titulo="A")), chave_artigo(dict(doi=None, titulo="B")))
+
+
+class Perguntas(unittest.TestCase):
+    def test_skill_e_gabarito_usam_as_perguntas_do_json(self):
+        self.assertEqual(re.findall(r"^- `(\w+)`: .*\?", config.SKILL.read_text(), re.M), config.IDS_PERGUNTAS)
+        for esperado in GABARITO.values():
+            self.assertEqual(list(esperado), config.IDS_PERGUNTAS)
+
+
+@unittest.skipUnless(config.GRAFO.exists(), "sem dados locais")
+class DadosReais(unittest.TestCase):
+    def test_toda_classificacao_pertence_a_um_artigo_do_grafo(self):
+        chaves = {chave_artigo(n) for n in classificacao.le_nos()}
+        for arq in config.CLASSIFICACOES.glob("*.json"):
+            self.assertIn(json.loads(arq.read_text())["chave"], chaves)
+
+
+if __name__ == "__main__":
+    unittest.main()

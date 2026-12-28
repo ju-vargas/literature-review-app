@@ -1,0 +1,42 @@
+"""Compara a skill com um gabarito escrito antes de rodar. So usa resumos abertos e a versao do arXiv."""
+from mapa.classificacao import chave_artigo, classifica_varios, le_nos, texto_do_resumo, tokens
+from mapa.config import DADOS
+
+S, N, I = {"sim"}, {"nao"}, {"nao_informado"}
+NI = N | I  # as duas leituras sao aceitaveis pelo resumo
+GABARITO = {
+    ("10.1109/jsac.2025.3531524", "resumo"): dict(ruido_colorido=S, descentralizado=S, inversao_explicita=I, fpga_asic=NI, ponto_fixo_ser=I, prazo_coerencia=I),
+    ("10.1109/globecom46510.2021.9685271", "resumo"): dict(ruido_colorido=S, descentralizado=S, inversao_explicita=I, fpga_asic=NI, ponto_fixo_ser=I, prazo_coerencia=I),
+    ("10.1109/tcsi.2021.3097042", "resumo"): dict(ruido_colorido=I, descentralizado=S, inversao_explicita=NI, fpga_asic=S, ponto_fixo_ser=I, prazo_coerencia=I),
+    ("10.1109/acssc.2016.7869171", "resumo"): dict(ruido_colorido=I, descentralizado=I, inversao_explicita=S, fpga_asic=S, ponto_fixo_ser=I, prazo_coerencia=I),
+    ("10.1109/acssc.2017.8335613", "resumo"): dict(ruido_colorido=I, descentralizado=S, inversao_explicita=NI, fpga_asic=S, ponto_fixo_ser=I, prazo_coerencia=I),
+    ("10.1109/globecom46510.2021.9685271", "completo"): dict(ruido_colorido=S, descentralizado=S, inversao_explicita=S, fpga_asic=N, ponto_fixo_ser=N, prazo_coerencia=N),
+}
+
+
+def confere(resultado, esperado):
+    """Perguntas em que a resposta nao esta entre as aceitas."""
+    return [p for p, aceitas in esperado.items() if resultado["respostas"][p]["resposta"] not in aceitas]
+
+
+def avalia_modelo(modelo, nos):
+    texto_completo = (DADOS / "abertos/zhao2021_arxiv.txt").read_text()
+    pedidos = [(chave, tipo, texto_completo if tipo == "completo" else texto_do_resumo(nos[chave]), modelo) for chave, tipo in GABARITO]
+    certos = total = gastos = 0
+    for ((chave, tipo), esperado), r in zip(GABARITO.items(), classifica_varios(pedidos, em_paralelo=3)):
+        if isinstance(r, Exception):
+            print("ERRO", modelo, chave, r)
+            continue
+        erradas = confere(r, esperado)
+        certos, total, gastos = certos + len(esperado) - len(erradas), total + len(esperado), gastos + tokens(r)
+        for p in erradas:
+            dado = r["respostas"][p]
+            print(f"  DIFERE {modelo} {chave} {p}: esperado {esperado[p]}, veio {dado['resposta']} | {dado['trecho'][:160]} | {dado['justificativa']}")
+        print(f"{modelo:7} {chave:30} {tipo:9} {tokens(r):6} tokens {r['ms'] / 1000:5.1f}s problemas: {r['problemas']}")
+    print(f"== {modelo}: {certos}/{total} iguais ao gabarito, {gastos} tokens\n")
+
+
+def avalia():
+    nos = {chave_artigo(n): n for n in le_nos()}
+    for modelo in ("sonnet", "haiku"):
+        avalia_modelo(modelo, nos)

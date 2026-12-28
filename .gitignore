@@ -2,6 +2,5 @@
 /dados/
 /pagina/dados.js
 /pagina/matriz.js
-/config.local.json
 __pycache__/
 *.swp
