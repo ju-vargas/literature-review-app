@@ -22,15 +22,22 @@ const corDoTema = i => `var(--c${(i + Math.floor(i / FORMAS.length)) % CORES})`;
 
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
-const arestas = () => estado.modo === "cit" ? citacoes : comuns.filter(e => e.peso >= +$("#min").value);
-let posicoes = [];
+const arestas = () => ({ cit: () => citacoes, ref: () => comuns.filter(e => e.peso >= +$("#min").value), tem: () => ligacoesNoTempo })[estado.modo]();
+const SEM_CITACAO = "Sem citação de ou para outro artigo do acervo (têm referências coletadas)";
+const TITULO_FAIXA = { cit: SEM_CITACAO, ref: "Abaixo do mínimo de referências em comum", tem: SEM_CITACAO };
+const TAMANHO = " Tamanho: quantos artigos do acervo o citam.";
+const NOTAS = {
+  cit: "Seta: quem cita aponta para quem é citado." + TAMANHO,
+  ref: "Linha mais grossa: mais referências em comum." + TAMANHO,
+  tem: "Seta: do artigo citado para o que o cita. Linha grossa: caminho principal. Citações indiretas aparecem ao escolher um artigo." + TAMANHO,
+};
+let posicoes = [], rotas = new Map();
 
 /** Layout por forcas: artigos se repelem, arestas atraem. Os sem aresta ficam em uma faixa embaixo. */
 function calculaLayout(ars, W, H) {
   const ligados = new Set(ars.flatMap(e => [e.de, e.para]));
   const soltos = nos.filter(n => !ligados.has(n.id)), vivos = nos.filter(n => ligados.has(n.id));
-  const colunas = Math.max(1, Math.floor((W - 40) / 130));
-  const faixa = soltos.length ? 60 + Math.ceil(soltos.length / colunas) * ALTURA_LINHA_SOLTOS : 30;
+  const faixa = alturaDaFaixa(soltos, W);
   const altura = H - faixa;
   const p = nos.map((_, i) => ({
     x: W / 2 + Math.cos(i * 2.4) * (30 + i * 6),
@@ -52,12 +59,19 @@ function calculaLayout(ars, W, H) {
       q.y = Math.min(altura - 34, Math.max(26, q.y + f[1] * s));
     });
   }
-  const porLinha = Math.min(soltos.length, colunas) || 1;
+  posicionaSoltos(p, soltos, W, H, faixa);
+  return { posicoes: p, temSoltos: soltos.length > 0, yFaixa: altura + 12 };
+}
+
+const colunasDaFaixa = W => Math.max(1, Math.floor((W - 40) / 130));
+const alturaDaFaixa = (soltos, W) => soltos.length ? 60 + Math.ceil(soltos.length / colunasDaFaixa(W)) * ALTURA_LINHA_SOLTOS : 30;
+
+function posicionaSoltos(p, soltos, W, H, faixa) {
+  const porLinha = Math.min(soltos.length, colunasDaFaixa(W)) || 1;
   soltos.forEach((n, i) => p[n.id] = {
     x: (W / porLinha) * (i % porLinha + .5),
-    y: altura + 40 + Math.floor(i / porLinha) * ALTURA_LINHA_SOLTOS,
+    y: H - faixa + 40 + Math.floor(i / porLinha) * ALTURA_LINHA_SOLTOS,
   });
-  return { posicoes: p, temSoltos: soltos.length > 0, yFaixa: altura + 12 };
 }
 
 function repele(vivos, p, k, forcas) {
@@ -82,24 +96,24 @@ function atrai(ars, p, k, forcas, indice) {
 }
 
 function desenhaGrafo() {
-  const { width: W, height: H } = $("#g").getBoundingClientRect();
-  const ars = arestas(), layout = calculaLayout(ars, W, H), mundo = $("#mundo"), citacao = estado.modo === "cit";
+  $("#tela").classList.toggle("com-rolagem", estado.modo === "tem");
+  const W = $("#tela").clientWidth, H = $("#tela").getBoundingClientRect().height, noTempo = estado.modo === "tem";
+  const ars = arestas(), layout = noTempo ? calculaLinhaDoTempo(W, H) : calculaLayout(ars, W, H), mundo = $("#mundo");
+  $("#g").style.height = noTempo ? layout.altura + "px" : "";
   posicoes = layout.posicoes;
-  mundo.replaceChildren(...ars.map(desenhaAresta));
-  if (layout.temSoltos) mundo.append(svg("text", { x: 16, y: layout.yFaixa, class: "faixa" }, citacao
-    ? "Sem citação de ou para outro artigo do acervo (têm referências coletadas)"
-    : "Abaixo do mínimo de referências em comum"));
+  rotas = layout.rotas || new Map();
+  mundo.replaceChildren(...(noTempo ? desenhaAnos(layout.linhas, W) : []), ...ars.map(desenhaAresta));
+  if (layout.temSoltos) mundo.append(svg("text", { x: 16, y: layout.yFaixa, class: "faixa" }, TITULO_FAIXA[estado.modo]));
   mundo.append(...nos.map(desenhaNo));
-  $("#nota").textContent = (citacao ? "Seta: quem cita aponta para quem é citado." : "Linha mais grossa: mais referências em comum.")
-    + " Tamanho: quantos artigos do acervo o citam.";
+  $("#nota").textContent = NOTAS[estado.modo];
   posiciona();
   realcaGrafo();
 }
 
 function desenhaAresta(e) {
-  const citacao = estado.modo === "cit";
-  const linha = svg("path", { class: "ar", "stroke-width": citacao ? 1.2 : Math.min(6, 1 + e.peso / 5) });
-  if (citacao) linha.setAttribute("marker-end", "url(#seta)");
+  const comSeta = estado.modo !== "ref", largura = e.principal ? 3.5 : 1.2;
+  const linha = svg("path", { class: e.principal ? "ar principal" : "ar", "stroke-width": comSeta ? largura : Math.min(6, 1 + e.peso / 5) });
+  if (comSeta) linha.setAttribute("marker-end", "url(#seta)");
   linha.aresta = e;
   return linha;
 }
@@ -119,20 +133,26 @@ function desenhaNo(n) {
 
 function permiteArrastar(g, n) {
   let inicio = null, moveu = false;
-  g.onpointerdown = ev => { g.setPointerCapture(ev.pointerId); inicio = ev; moveu = false; };
+  g.onpointerdown = ev => {
+    moveu = false;
+    if (estado.modo === "tem") return; // a posicao vertical e o ano
+    g.setPointerCapture(ev.pointerId); inicio = ev;
+  };
   g.onpointerup = () => inicio = null;
   g.onpointermove = ev => {
     const area = $("#g").getBoundingClientRect(), x = ev.clientX - area.left, y = ev.clientY - area.top;
     if (inicio) moveu ||= Math.hypot(ev.clientX - inicio.clientX, ev.clientY - inicio.clientY) > 4;
     if (inicio && moveu) { posicoes[n.id] = { x, y }; posiciona(); }
-    mostraDica(n, x, y, area);
+    mostraDica(n, ev);
   };
-  g.onpointerleave = () => $("#dica").style.display = "none";
+  g.onpointerleave = escondeDica;
   g.onclick = () => { if (!moveu) seleciona(n.id); };
 }
 
-function mostraDica(n, x, y, area) {
-  const dica = $("#dica");
+const escondeDica = () => $("#dica").style.display = "none";
+
+function mostraDica(n, ev) {
+  const dica = $("#dica"), area = $("main").getBoundingClientRect(), x = ev.clientX - area.left, y = ev.clientY - area.top;
   dica.textContent = `${n.titulo} (${n.veiculo || "sem veículo"}, ${n.ano})`;
   dica.style.display = "block";
   dica.style.left = Math.min(x + 14, area.width - 330) + "px";
@@ -147,6 +167,10 @@ function posiciona() {
   document.querySelectorAll(".ar").forEach(linha => {
     const { de, para } = linha.aresta, a = posicoes[de], b = posicoes[para];
     const m = Math.hypot(b.x - a.x, b.y - a.y) || 1, folga = raio(nos[para]) * 1.2 + 3;
+    if (estado.modo === "tem") {
+      linha.setAttribute("d", curvaNoTempo(a, b, folga, rotas.get(linha.aresta)));
+      return;
+    }
     linha.setAttribute("d", `M${a.x} ${a.y}L${b.x - (b.x - a.x) / m * folga} ${b.y - (b.y - a.y) / m * folga}`);
   });
 }
@@ -166,7 +190,8 @@ function realcaGrafo() {
   });
   document.querySelectorAll(".ar").forEach(linha => {
     const { de, para } = linha.aresta, tocaSelecao = de === sel || para === sel;
-    linha.style.display = [de, para].some(i => estado.temasOcultos.has(nos[i].tema)) ? "none" : "";
+    const escondida = linha.aresta.discreta && !tocaSelecao;
+    linha.style.display = escondida || [de, para].some(i => estado.temasOcultos.has(nos[i].tema)) ? "none" : "";
     linha.classList.toggle("viva", tocaSelecao);
     linha.classList.toggle("apaga", (temSelecao && !tocaSelecao) || !!busca);
   });

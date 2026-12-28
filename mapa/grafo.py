@@ -3,6 +3,7 @@ import json
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
+from mapa.caminho import monta_evolucao
 from mapa.config import ARTIGOS, GRAFO, PAGINA
 from mapa.fontes import busca_openalex, coleta_fontes
 from mapa.saida import grava_js, para_json
@@ -121,7 +122,9 @@ def monta_grafo(artigos, fontes):
             titulos.setdefault(uniao.raiz(chave), titulo)
     refs = [{uniao.raiz(k) for k in nomes} - {uniao.raiz(chave)} for nomes, chave in zip(nomes_por_artigo, chaves)]
     nos = [{k: a[k] for k in CAMPOS_NO} | dict(pdf=Path(a["pdf"]).as_uri(), id=i, nrefs=len(refs[i])) for i, a in enumerate(artigos)]
-    return dict(nos=nos, citacoes=citacoes_internas(refs, [uniao.raiz(c) for c in chaves]), comuns=referencias_em_comum(refs, titulos))
+    citacoes = citacoes_internas(refs, [uniao.raiz(c) for c in chaves])
+    return dict(nos=nos, citacoes=citacoes, comuns=referencias_em_comum(refs, titulos),
+                evolucao=monta_evolucao(citacoes, [n["ano"] for n in nos]))
 
 
 def citacoes_internas(refs, raizes):
@@ -139,6 +142,7 @@ def mostra_resumo(grafo):
         arestas = sum(n["id"] in (e["de"], e["para"]) for e in grafo["citacoes"])
         print(f"{n['id']:2} {n['curto'][:22]:22} refs {n['contagem']} uniao {n['nrefs']:3} resumo {bool(n['resumo'])!s:5} arestas {arestas}")
     print("citacoes", len(grafo["citacoes"]), "| pares com ref. comum", len(grafo["comuns"]))
+    print("caminho principal:", " -> ".join(grafo["nos"][i]["curto"] for i in grafo["evolucao"]["principal"]))
 
 
 def coleta():

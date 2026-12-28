@@ -2,6 +2,13 @@
 
 Abra `pagina/index.html` no navegador (funciona sem internet).
 
+## Visualizações
+
+- **Citações** e **Referências em comum**: grafos livres; dá para arrastar os artigos.
+- **Linha do tempo**: um ano por linha. A linha grossa é o caminho principal (*main path*, peso SPC): a rota de citações mais percorrida, boa como ordem de leitura. Só vê o que está no acervo e não prova que os outros artigos são dispensáveis.
+- **Vizinhanças**: um quadro por artigo, com quem ele cita e quem o cita. As posições são as mesmas em todos.
+- **Matriz**: as perguntas respondidas por artigo.
+
 ## Atualizar
 
 Requer Python 3.12 ou mais novo, com `requests`. Depois de incluir PDFs em `TCC/referencias/<tema>/`:
@@ -26,7 +33,7 @@ Diagramas em [docs/arquitetura.md](docs/arquitetura.md).
 
 - `mapa/config.py`: caminhos, modelo e exceções. O acervo pode ficar em outra pasta: defina `MAPA_ACERVO`.
 - `mapa/perguntas.json`: as perguntas da matriz e a resposta do TCC para cada uma. Ao mudar uma pergunta, mude também o `SKILL.md` e o gabarito em `mapa/avaliacao.py`; os testes acusam se os nomes não baterem.
-- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `classificacao.py`, `matriz.py`: uma etapa cada.
+- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `caminho.py`, `classificacao.py`, `matriz.py`: uma etapa cada.
 - `pagina/js/`: código da página. `pagina/dados.js` e `pagina/matriz.js` são gerados.
 
 O nome do PDF precisa ser o título do artigo; exceções ficam em `TITULOS`, no `mapa/config.py`.

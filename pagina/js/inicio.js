@@ -1,9 +1,11 @@
-const BOTOES_MODO = { cit: "#mc", ref: "#mr", mat: "#mt" };
-
-function atualizaVista() {
-  if (estado.modo === "mat") atualizaTabela();
-  else realcaGrafo();
-}
+const VISTAS = {
+  cit: { botao: "#mc", abre: desenhaGrafo, atualiza: realcaGrafo },
+  ref: { botao: "#mr", abre: desenhaGrafo, atualiza: realcaGrafo },
+  tem: { botao: "#me", abre: desenhaGrafo, atualiza: realcaGrafo },
+  ego: { botao: "#mv", painel: "#egos", abre: montaVizinhancas, atualiza: atualizaVizinhancas },
+  mat: { botao: "#mt", painel: "#matriz", abre: montaTabela, atualiza: atualizaTabela },
+};
+const atualizaVista = () => VISTAS[estado.modo].atualiza();
 
 function seleciona(id) {
   estado.selecionado = estado.selecionado === id ? null : id;
@@ -13,11 +15,12 @@ function seleciona(id) {
 
 function trocaModo(modo) {
   estado.modo = modo;
-  for (const m in BOTOES_MODO) $(BOTOES_MODO[m]).setAttribute("aria-pressed", m === modo);
-  $("#matriz").hidden = modo !== "mat";
+  for (const [m, vista] of Object.entries(VISTAS)) {
+    $(vista.botao).setAttribute("aria-pressed", m === modo);
+    if (vista.painel) $(vista.painel).hidden = m !== modo;
+  }
   $("#lm").hidden = modo !== "ref";
-  if (modo === "mat") montaTabela();
-  else desenhaGrafo();
+  VISTAS[modo].abre();
   mostraFicha();
 }
 
@@ -36,13 +39,13 @@ function botaoTema(tema, i) {
 }
 
 $("#temas").append(...TEMAS.map(botaoTema));
-for (const m in BOTOES_MODO) $(BOTOES_MODO[m]).onclick = () => trocaModo(m);
+for (const m in VISTAS) $(VISTAS[m].botao).onclick = () => trocaModo(m);
 $("#min").oninput = () => { $("#vm").textContent = $("#min").value; desenhaGrafo(); };
 $("#q").oninput = atualizaVista;
 let esperaResize;
 addEventListener("resize", () => {
   clearTimeout(esperaResize);
-  esperaResize = setTimeout(() => { if (estado.modo !== "mat") desenhaGrafo(); }, 150);
+  esperaResize = setTimeout(() => { if (!VISTAS[estado.modo].painel) desenhaGrafo(); }, 150);
 });
 mostraFicha();
 desenhaGrafo();

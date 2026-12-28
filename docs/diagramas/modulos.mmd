@@ -24,6 +24,14 @@ classDiagram
     +add(doi, titulo)
     +junta(a, b)
   }
+  class caminho {
+    <<módulo>>
+    +monta_evolucao(citacoes, anos)
+    +sem_ciclos(ligacoes, anos)
+    +pesos_spc(ligacoes, ordem)
+    +caminho_principal(spc, ordem)
+    +ligacoes_diretas(ligacoes, ordem)
+  }
   class fontes {
     <<módulo>>
     +coleta_fontes(dois)
@@ -65,6 +73,7 @@ classDiagram
   cli ..> copia : copiar
   acervo ..> fontes
   grafo ..> fontes
+  grafo ..> caminho
   grafo *-- Uniao : contém
   matriz ..> classificacao
   avaliacao ..> classificacao

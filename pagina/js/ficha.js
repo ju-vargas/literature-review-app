@@ -4,8 +4,9 @@ function mostraFicha() {
   const ficha = $("#ficha");
   ficha.replaceChildren();
   ficha.scrollTop = 0;
-  if (estado.selecionado == null) mostraIndice(ficha);
-  else mostraArtigo(ficha, nos[estado.selecionado]);
+  if (estado.selecionado != null) mostraArtigo(ficha, nos[estado.selecionado]);
+  else if (estado.modo === "tem") mostraCaminho(ficha);
+  else mostraIndice(ficha);
 }
 
 function mostraIndice(ficha) {

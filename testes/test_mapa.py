@@ -6,6 +6,7 @@ from unittest.mock import patch
 from mapa import classificacao, config, fontes as bases, grafo
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
+from mapa.caminho import monta_evolucao
 from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
 from mapa.copia import confere, copia_dados
 from mapa.textos import limpa_doi, norm, parecido
@@ -67,6 +68,38 @@ class Grafo(unittest.TestCase):
         depois = {n["titulo"]: n for n in grafo.monta_grafo([artigo("n", "N"), *antigos], cr)["nos"]}
         self.assertEqual((antes["A"]["curto"], depois["A"]["curto"]), ("Li 2017a", "Li 2017b"))
         self.assertEqual(chave_artigo(antes["A"]), chave_artigo(depois["A"]))
+
+
+class Caminho(unittest.TestCase):
+    """Citacoes escritas como (citado, quem cita)."""
+    def evolucao(self, *pares, anos=None):
+        return monta_evolucao([dict(de=b, para=a) for a, b in pares], anos or [2000 + i for i in range(9)])
+
+    def marcadas(self, evolucao, campo):
+        return {(l["de"], l["para"]) for l in evolucao["ligacoes"] if l[campo]}
+
+    def test_spc_conta_os_caminhos_que_passam_por_cada_ligacao(self):
+        e = self.evolucao((0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (0, 5))
+        self.assertEqual({(l["de"], l["para"]): l["spc"] for l in e["ligacoes"]}, {(0, 2): 2, (1, 2): 2, (2, 3): 4, (3, 4): 2, (3, 5): 2, (0, 5): 1})
+
+    def test_empates_ficam_no_caminho(self):
+        e = self.evolucao((0, 1), (1, 2), (1, 3))
+        self.assertEqual(e["principal"], [0, 1, 2, 3])
+        self.assertEqual(self.marcadas(e, "principal"), {(0, 1), (1, 2), (1, 3)})
+
+    def test_ramo_menos_percorrido_fica_fora(self):
+        self.assertEqual(self.evolucao((0, 1), (1, 2), (2, 3), (4, 3))["principal"], [0, 1, 2, 3])
+
+    def test_citacao_que_pula_etapas_nao_e_direta(self):
+        self.assertEqual(self.marcadas(self.evolucao((0, 1), (1, 2), (0, 2)), "direta"), {(0, 1), (1, 2)})
+
+    def test_ciclo_perde_a_ligacao_que_volta_no_tempo(self):
+        e = self.evolucao((0, 1), (1, 2), (2, 0))
+        self.assertEqual(e["retiradas"], [dict(de=2, para=0)])
+        self.assertEqual(e["principal"], [0, 1, 2])
+
+    def test_sem_citacoes(self):
+        self.assertEqual(self.evolucao(), dict(principal=[], retiradas=[], ligacoes=[]))
 
 
 class Cache(unittest.TestCase):
