@@ -1,6 +1,17 @@
 const MAIS_PROXIMOS = 8;
 
+// nestas vistas o indice repetiria a propria lista: a ficha so abre com um artigo escolhido
+const COM_INDICE = ["cit", "ref", "tem", "ego"];
+
+function arrumaFicha() {
+  const fechada = estado.selecionado == null && !COM_INDICE.includes(estado.modo);
+  if (document.body.classList.contains("sem-ficha") === fechada) return;
+  document.body.classList.toggle("sem-ficha", fechada);
+  aplicaSalvas();
+}
+
 function mostraFicha() {
+  arrumaFicha();
   const ficha = $("#ficha");
   ficha.replaceChildren();
   ficha.scrollTop = 0;
@@ -25,17 +36,18 @@ function descreveGrupo({ artigos, autores = [], referencias = [], explica }) {
 }
 
 function mostraArtigo(ficha, n) {
-  const voltar = html("button", "Voltar"), marcadores = html("p", null, "marcadores");
-  marcadores.append(controleDeMarca(n, "fora"), controleDeMarca(n, "lido"));
+  const voltar = html("button", COM_INDICE.includes(estado.modo) ? "Voltar" : "Fechar ficha", "discreto fecha"), marcadores = html("p", null, "marcadores");
+  marcadores.append(controleDeMarca(n, "fora"), controleDeMarca(n, "lido"), controleDeMarca(n, "essencial"), controleDeMarca(n, "fichado"));
   voltar.onclick = () => seleciona(n.id);
-  ficha.append(voltar, html("h2", n.titulo), html("p", n.autores.join(", ")),
-    html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano ?? "sem ano"}`, "s"),
+  ficha.append(voltar, html("h2", n.titulo), html("p", n.autores.join(", "), "dado"),
+    html("p", `${n.veiculo || "Veículo não informado"}, ${n.ano ?? "sem ano"}`, "dado"),
     html("p", `Assunto: ${grupoDe(n, "temas").nome}. Citado ${plural(n.citado, "vez", "vezes")} no total.`, "s"),
-    html("p", `Grupo por fontes em comum: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores,
-    html("h3", "Resumo"), html("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
+    html("p", `Grupo por fontes em comum: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores, ...(foraDeUso(n) ? [motivoDeSair(n)] : []),
+    ...(n.outros_dois ? [html("p", `Reúne também o preprint ${n.outros_dois.join(", ")}.`, "s")] : []),
+    ...avisoDeRedundancia(n), html("h3", "Resumo"), html("p", n.resumo || "As bases abertas não trazem o resumo deste artigo.", n.resumo ? "" : "s"));
   mostraPerguntas(ficha, n);
-  listaArtigos(ficha, "Cita, nesta pesquisa", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para })));
-  listaArtigos(ficha, "Citado por, nesta pesquisa", citacoes.filter(e => e.para === n.id).map(e => ({ id: e.de })));
+  listaArtigos(ficha, "Cita, nesta pesquisa", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para, depois: fraseDaCitacao(e.de, e.para) })));
+  listaArtigos(ficha, "Citado por, nesta pesquisa", citacoes.filter(e => e.para === n.id).map(e => ({ id: e.de, depois: fraseDaCitacao(e.de, e.para) })));
   const proximos = comuns.filter(e => e.de === n.id || e.para === n.id).sort((a, b) => b.peso - a.peso).slice(0, MAIS_PROXIMOS);
   listaArtigos(ficha, "Mais referências em comum", proximos.map(e => (
     { id: e.de === n.id ? e.para : e.de, extra: ` (${e.peso})`, dica: e.titulos.join("\n") })));
@@ -51,7 +63,7 @@ function links(n) {
   if (n.doi) link("Página do artigo", "https://doi.org/" + encodeURI(n.doi));
   // pelo servidor, o navegador nao deixa abrir um endereco file://
   if (n.pdf) link("Abrir PDF", temServidor ? "/pdf?chave=" + encodeURIComponent(chave(n)) : n.pdf);
-  else p.append(html("span", "Sem PDF", "s"));
+  p.append(seloDoTexto(n));
   return p;
 }
 
@@ -76,17 +88,17 @@ function mostraPerguntas(ficha, n) {
   }
   ficha.append(html("p", `Respondido por IA (${c.modelo}) lendo ${c.tipo === "completo" ? "o texto completo" : "só o resumo"}. Confira o trecho antes de citar.`, "s"));
   PERGUNTAS.forEach(({ id, nome }) => {
-    const r = c.respostas[id], linha = html("p");
-    linha.append(marca(r?.resposta || "falta"), " ", html("b", nome));
+    const r = c.respostas[id], linha = html("p", null, "pergunta-da-ficha");
+    linha.append(html("b", nome), pilula(r ? VEREDITO[r.resposta] : "Sem resposta", r?.resposta === "sim" ? "bom" : "neutro"));
     if (!r) {
-      ficha.append(linha, html("p", "Ainda sem resposta.", "s"));
+      ficha.append(linha);
       return;
     }
     if (r.tipo !== c.tipo) linha.append(html("span", " (lido só no resumo)", "s"));
     ficha.append(linha, html("p", r.justificativa, "s"));
     if (r.trecho) ficha.append(html("blockquote", r.trecho));
-    if (c.problemas.some(e => e.startsWith(id + ":")))
-      ficha.append(html("p", "Atenção: esta resposta não passou na conferência do trecho."));
+    if (naoPassou(n, id))
+      ficha.append(html("p", "Atenção: esta resposta não passou na conferência do trecho.", "erro"));
   });
   mostraBotaoDoTexto(ficha, n);
 }
@@ -98,13 +110,13 @@ function listaArtigos(ficha, titulo, itens, descricao = []) {
     return;
   }
   const ul = html("ul");
-  itens.forEach(({ id, extra = "", dica, antes }) => {
+  itens.forEach(({ id, extra = "", dica, antes, depois = [] }) => {
     const li = html("li"), b = html("button", null, foraDeUso(nos[id]) ? "item fora" : "item");
     b.append(html("b", (antes ? antes + ". " : "") + nos[id].curto + extra), nos[id].titulo);
     b.style.setProperty("--cor", grupoDe(nos[id]).cor);
     if (dica) b.title = dica;
     b.onclick = () => { estado.selecionado = null; seleciona(id); };
-    li.append(b);
+    li.append(b, ...depois);
     ul.append(li);
   });
   ficha.append(ul);

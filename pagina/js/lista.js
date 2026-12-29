@@ -1,5 +1,6 @@
 const OPCOES_USO = [["", "todos"], ["sim", "em uso"], ["nao", "fora de uso"]];
-const OPCOES_LEITURA = [["", "todos"], ["sim", "já lidos"], ["nao", "por ler"]];
+const OPCOES_LEITURA = [["", "todos"], ["sim", "já lidos"], ["nao", "por ler"], ["essencial", "essenciais"], ["fichado", "fichados"]];
+const OPCOES_TEXTO = [["", "todos"], ["md", ".md"], ["pdf", "só PDF"], ["falta", "falta buscar"]];
 
 function montaLista() {
   const tabela = html("table"), cabecalho = html("thead"), linha = html("tr"), csv = html("th");
@@ -10,29 +11,32 @@ function montaLista() {
   });
   todos.caixa.id = "marca-todos";
   csv.append(todos.rotulo);
-  linha.append(csv, html("th", "Artigo"), html("th", "Ano"), html("th", "Assunto"),
-    colunaComFiltro("Uso", "Fora de uso: aparece apagado e não vai ao Claude", OPCOES_USO, estado.filtroUso, valor => { estado.filtroUso = valor; atualizaLista(); }),
+  linha.append(csv, html("th", "Artigo"), html("th", "Assunto"),
+    colunaComFiltro("Texto", "O que há na pasta do projeto", OPCOES_TEXTO, estado.filtroTexto, valor => { estado.filtroTexto = valor; atualizaLista(); }),
+    colunaComFiltro("Uso", "Tire de Usar os que não interessam: nada é excluído, eles só aparecem apagados e não vão ao Claude.", OPCOES_USO, estado.filtroUso, valor => { estado.filtroUso = valor; atualizaLista(); }),
     colunaComFiltro("Leitura", "", OPCOES_LEITURA, estado.filtroLeitura, valor => { estado.filtroLeitura = valor; atualizaLista(); }));
   cabecalho.append(linha);
   tabela.append(cabecalho, html("tbody"));
-  $("#lista").replaceChildren(html("p", "", "s"), tabela);
+  $("#lista").replaceChildren(html("p", "", "faixa-de-situacao"), tabela);
   atualizaLista();
 }
 
 const poeNoCsv = (n, marcada) => estado.paraBaixar[marcada ? "add" : "delete"](n.id);
 const passa = (filtro, ligado) => !filtro || (filtro === "sim") === ligado;
 
+const passaNaLeitura = n => ({ essencial, fichado: jaFichado })[estado.filtroLeitura]?.(n) ?? passa(estado.filtroLeitura, jaLido(n));
+
 function artigosDaLista() {
   const busca = textoBuscado();
-  return porAno(nos).filter(n => !estaOculto(n) && casaComBusca(n, busca) && passa(estado.filtroUso, !foraDeUso(n)) && passa(estado.filtroLeitura, jaLido(n)));
+  return porAno(nos).filter(n => !estaOculto(n) && casaComBusca(n, busca) && passa(estado.filtroUso, !foraDeUso(n)) && passaNaLeitura(n)
+    && (!estado.filtroTexto || textoDe(n) === estado.filtroTexto));
 }
 
 const porAno = artigos => [...artigos].sort((a, b) => b.ano - a.ano || a.curto.localeCompare(b.curto));
 
 function atualizaLista() {
   const visiveis = artigosDaLista();
-  $("#lista > p").textContent = `${visiveis.length} de ${nos.length} artigos. Tire de "Usar" os que não interessam: nada é apagado, `
-    + "eles só ficam apagados nas outras vistas e não vão ao Claude.";
+  preencheFaixa($("#lista > p"), plural(visiveis.length, "artigo", "artigos"), `de ${nos.length}, dos mais novos aos mais antigos. Os que você tira de "Usar" não vão ao Claude.`);
   $("#lista tbody").replaceChildren(...visiveis.map(linhaDaLista));
   atualizaMarcaTodos(visiveis);
 }
@@ -44,16 +48,27 @@ function atualizaMarcaTodos(visiveis) {
 }
 
 function linhaDaLista(n) {
-  const tr = html("tr", null, n.id === estado.selecionado ? "sel" : ""), csv = html("td"), nome = html("td"), uso = html("td"), leitura = html("td"), b = html("button", n.titulo);
-  nome.append(b, html("div", [n.curto, n.veiculo].filter(Boolean).join(". "), "s"));
+  const tr = html("tr", null, n.id === estado.selecionado ? "sel" : ""), csv = html("td"), nome = html("td"), uso = html("td"), texto = html("td"), assunto = html("td"), leitura = html("td"), b = html("button", n.titulo, "titulo-do-artigo");
+  nome.append(b, ...dadosDoArtigo(n));
   csv.append(caixaDoCsv(n));
+  assunto.append(nomeComSimbolo(grupoDe(n, "temas"), "s"));
   uso.append(controleDeMarca(n, "fora"));
-  leitura.append(controleDeMarca(n, "lido"));
+  leitura.append(...["lido", "essencial", "fichado"].map(qual => controleDeMarca(n, qual)));
+  texto.append(textoDe(n) === "falta" && n.doi ? linkDoDoi(n) : seloDoTexto(n));
   tr.artigo = n;
   tr.classList.toggle("fora", foraDeUso(n));
-  tr.append(csv, nome, html("td", n.ano ?? "–"), html("td", grupoDe(n, "temas").nome, "s"), uso, leitura);
-  tr.onclick = ev => { if (!ev.target.closest("label,input")) seleciona(n.id); };
+  tr.append(csv, nome, assunto, texto, uso, leitura);
+  tr.onclick = ev => { if (!ev.target.closest("label,input,a")) seleciona(n.id); };
   return tr;
+}
+
+function linkDoDoi(n) {
+  const a = html("a", "falta buscar");
+  a.href = "https://doi.org/" + encodeURI(n.doi);
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.title = "Abre a página do artigo. Ponha o PDF ou o .md na pasta do projeto e use Adicionar PDFs da pasta, em Buscar artigos.";
+  return a;
 }
 
 function caixaDoCsv(n) {
@@ -71,7 +86,7 @@ function apagaForaDeUso() {
 }
 
 function botaoDoCsv() {
-  const marcados = porAno(nos).filter(n => estado.paraBaixar.has(n.id)), b = botao(`Baixar CSV (${marcados.length})`, "sem-claude", () => baixaCsv(marcados));
+  const marcados = porAno(nos).filter(n => estado.paraBaixar.has(n.id)), b = botao(`Baixar CSV (${marcados.length})`, "", () => baixaCsv(marcados));
   b.disabled = !marcados.length;
   b.title = marcados.length ? "Título, citação em LaTeX, BibTeX, assunto, marcas e respostas da matriz." : "Marque na coluna CSV os artigos que quer baixar.";
   return b;

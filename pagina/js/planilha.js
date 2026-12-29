@@ -2,7 +2,7 @@ const RESPOSTAS_NA_PLANILHA = { sim: "sim", nao: "não", nao_informado: "não in
 const COLUNAS_DA_PLANILHA = [
   ["Título", n => n.titulo], ["Autores", n => n.autores.join("; ")], ["Ano", n => n.ano], ["Veículo", n => n.veiculo], ["DOI", n => n.doi],
   ["Citação LaTeX", n => n.latex && `\\cite{${n.latex.chave}}`], ["BibTeX", n => n.latex?.bibtex],
-  ["Em uso", n => foraDeUso(n) ? "não" : "sim"], ["Já li", n => jaLido(n) ? "sim" : "não"], ["Assunto", n => grupoDe(n, "temas").nome], ["Fontes em comum", n => grupoDe(n, "linhas").nome],
+  ["Em uso", n => foraDeUso(n) ? "não" : "sim"], ["Já li", n => jaLido(n) ? "sim" : "não"], ["Essencial", n => essencial(n) ? "sim" : "não"], ["Fichado", n => jaFichado(n) ? "sim" : "não"], ["Texto disponível", n => TEXTO_DISPONIVEL[textoDe(n)].nome], ["Assunto", n => grupoDe(n, "temas").nome], ["Fontes em comum", n => grupoDe(n, "linhas").nome],
   ["Citações no total", n => n.citado], ["Texto lido pela IA", n => classificacao(n)?.tipo],
 ];
 

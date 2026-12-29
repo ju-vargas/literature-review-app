@@ -122,7 +122,7 @@ function desenhaArea({ g, x, y, w, h }) {
   const area = svg("g", { class: "area" }), cabem = Math.floor((w - 60) / 7.6);
   const curto = g.nome.length > cabem ? g.nome.slice(0, Math.max(cabem - 1, 1)).trimEnd() + "…" : g.nome;
   const nome = svg("text", { x: x + 18, y: y + 26 }, `${curto} (${g.artigos.size})`);
-  area.append(svg("title", {}, g.nome), svg("rect", { x: x + 4, y: y + 4, width: Math.max(w - 8, 0), height: Math.max(h - 8, 0), rx: 16, style: `--cor:${g.cor}` }), nome);
+  area.append(svg("title", {}, g.nome), svg("rect", { x: x + 4, y: y + 4, width: Math.max(w - 8, 0), height: Math.max(h - 8, 0), rx: 12, style: `--cor:${g.cor}` }), nome);
   return area;
 }
 
@@ -183,11 +183,13 @@ function permiteArrastar(g, n) {
 const escondeDica = () => $("#dica").style.display = "none";
 
 function mostraDica(n, ev) {
-  const dica = $("#dica"), area = $("main").getBoundingClientRect(), x = ev.clientX - area.left, y = ev.clientY - area.top;
+  const dica = $("#dica"), folga = 14, margem = 8;
   dica.textContent = `${n.titulo} (${n.veiculo || "sem veículo"}, ${n.ano ?? "sem ano"})`;
   dica.style.display = "block";
-  dica.style.left = Math.min(x + 14, area.width - 330) + "px";
-  dica.style.top = Math.min(y + 14, area.height - 80) + "px";
+  const { width, height } = dica.getBoundingClientRect(), { clientWidth, clientHeight } = document.documentElement;
+  const abaixo = ev.clientY + folga, cabeAbaixo = abaixo + height + margem <= clientHeight;
+  dica.style.left = Math.max(margem, Math.min(ev.clientX + folga, clientWidth - width - margem)) + "px";
+  dica.style.top = Math.max(margem, cabeAbaixo ? abaixo : ev.clientY - folga - height) + "px";
 }
 
 function posiciona() {

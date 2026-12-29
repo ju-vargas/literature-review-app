@@ -1,7 +1,8 @@
 import http.client, json, os, re, sys, tempfile, threading, time, unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import bases, busca, classificacao, colunas, config, grafo, marcas, matriz, pergunta, pesquisa, servidor, temas
+from mapa import alertas, bases, benchmarks, busca, citacoes, classificacao, colunas, config, confronto, consulta, grafo, grupos, leitura, marcas, matriz, pergunta, prisma, redundancia, servidor, sugestao, temas, termos, versoes
 from mapa.cli import cria_leitor
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 
@@ -22,9 +23,21 @@ class ComPasta(unittest.TestCase):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
         self.pasta = Path(pasta.name)
-        self.troca(marcas, MARCAS=self.pasta / "marcas.json", PAGINA=self.pasta)
-        self.troca(busca, INCLUIDOS=self.pasta / "incluidos.json", BUSCAS=self.pasta / "buscas.json", GRAFO=self.pasta, le_nos=lambda: NOS)
-        self.troca(pesquisa, PESQUISAS=self.pasta / "pesquisas.json", PAGINA=self.pasta, GRAFO=self.pasta, le_nos=lambda: NOS)
+        self.troca(marcas, MARCAS=self.pasta / "marcas.json", GERADOS=self.pasta)
+        self.troca(termos, TERMOS=self.pasta / "termos.json")
+        self.troca(busca, INCLUIDOS=self.pasta / "incluidos.json", RECUSADOS=self.pasta / "recusados.json", CANDIDATOS=self.pasta / "candidatos.json",
+                   GRUPOS=self.pasta / "grupos.json", BUSCAS=self.pasta / "buscas.json", GERADOS=self.pasta, GRAFO=self.pasta, le_nos=lambda: NOS)
+        self.troca(versoes, VERSOES=self.pasta / "versoes.json", MARCAS=self.pasta / "marcas.json", TEMAS=self.pasta / "temas.json", RESPOSTAS=self.pasta / "respostas.json",
+                   CLASSIFICACOES=self.pasta / "classificacao")
+        self.troca(leitura, LEITURAS=self.pasta / "leituras.json")
+        self.troca(citacoes, CONTEXTOS=self.pasta / "contextos.json", INTENCOES=self.pasta / "intencoes.json", GERADOS=self.pasta)
+        self.troca(redundancia, COMPARACOES=self.pasta / "comparacoes.json", GRAFO=self.pasta / "sem_grafo.json", GERADOS=self.pasta)
+        self.troca(alertas, ALERTAS=self.pasta / "alertas.json")
+        self.troca(benchmarks, BENCHMARKS=self.pasta / "benchmarks.json")
+        self.troca(prisma, BUSCAS=self.pasta / "buscas.json")
+        self.troca(grupos, GRUPOS=self.pasta / "grupos.json")
+        self.troca(confronto, RESUMO=self.pasta / "resumo.txt", CONFRONTOS=self.pasta / "confrontos.json", GERADOS=self.pasta)
+        self.troca(sugestao, RESUMO=self.pasta / "resumo.txt", GRAFO=self.pasta, le_nos=lambda: NOS)
 
     def troca(self, modulo, **valores):
         for nome, valor in valores.items():
@@ -85,7 +98,7 @@ class RodaTarefas(ComPasta):
             self.assertEqual("envia:" in linha, acao in COM_CLAUDE, acao)
 
 
-class ServePagina(ComPasta):
+class ComServidor(ComPasta):
     def setUp(self):
         super().setUp()
         (self.pasta / "bruto").mkdir()
@@ -104,6 +117,8 @@ class ServePagina(ComPasta):
         r = c.getresponse()
         return r.status, r.read().decode()
 
+
+class ServePagina(ComServidor):
     def test_a_pagina_recebe_a_chave(self):
         self.assertIn(self.servidor.chave, self.pede("/", chave=False)[1])
 
@@ -121,9 +136,18 @@ class ServePagina(ComPasta):
             self.assertEqual(self.pede(rota)[0], 404, rota)
 
     def test_recusa_antes_de_gastar(self):
-        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="pesquisar", texto=""), dict(acao="pesquisar", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), []):
+        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="sugerir", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), []):
             self.assertEqual(self.pede("/api/rodar", corpo)[0], 400, corpo)
         self.assertIsNone(self.servidor.tarefas.atual)
+
+    def test_confrontar_precisa_do_resumo_e_de_um_grupo_que_espera(self):
+        busca.registra("um", [achado("10.1/n")])
+        pede = lambda grupo: self.pede("/api/rodar", dict(acao="confrontar", texto=grupo))[0]
+        self.assertEqual(pede("novos"), 400)
+        (self.pasta / "resumo.txt").write_text("minha pesquisa")
+        self.assertEqual([pede(g) for g in ("0", "nenhum", "", "novos\n10.1/fora")], [400] * 4)
+        self.assertIsNone(self.servidor.tarefas.atual)
+        self.assertEqual(pede("novos\n10.1/n"), 200)
 
     def test_roda_e_conta_o_que_falta(self):
         self.assertEqual(self.pede("/api/rodar", dict(acao="copiar"))[0], 200)
@@ -134,67 +158,47 @@ class ServePagina(ComPasta):
         self.assertEqual(estado["limites"], servidor.LIMITES)
         self.assertEqual({a: p["artigos"] for a, p in estado["previas"].items() if a in ("classificar", "agrupar")}, dict(classificar=1, agrupar=2))
 
-    def test_inclui_so_o_que_veio_da_busca(self):
-        self.assertEqual(self.pede("/api/incluir", dict(doi="10.1/n"))[0], 400)
-        with patch.object(servidor, "busca_artigos", return_value=([achado("10.1/N", "Um <i>novo</i>")], [])):
-            self.pede("/api/buscar?termo=novo")
-        for _ in range(2):
-            estado = json.loads(self.pede("/api/incluir", dict(doi="10.1/n"))[1])
-        self.assertEqual(estado["incluidos"], [dict(doi="10.1/n", titulo="Um novo", ano=2024, no_mapa=False)])
-        self.assertEqual(json.loads(self.pede("/api/retirar", dict(doi="10.1/n"))[1])["incluidos"], [])
+    def test_aceita_recusa_e_reabre_so_o_que_veio_da_busca(self):
+        self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="aceitar"))[0], 400)
+        busca.registra("x", [achado("10.1/N", "Um <i>novo</i>"), achado("10.1/m")])
+        decide = lambda dois, decisao: json.loads(self.pede("/api/decidir", dict(dois=dois, decisao=decisao))[1])
+        estado = decide("10.1/n\n10.1/m", "aceitar")
+        self.assertEqual((estado["incluidos"][0], len(estado["incluidos"]), estado["pendentes"]), (dict(doi="10.1/n", titulo="Um novo", pdf_aberto=None, no_mapa=False, tem_pdf=False), 2, []))
+        estado = decide("10.1/n", "recusar")
+        self.assertEqual(([i["doi"] for i in estado["incluidos"]], estado["recusados"]), (["10.1/m"], ["10.1/n"]))
+        self.assertEqual(decide("10.1/n\n10.1/m", "reabrir")["pendentes"], ["10.1/n", "10.1/m"])
+        self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="x"))[0], 400)
 
-    def busca(self, termo, *dois):
-        with patch.object(servidor, "busca_artigos", return_value=([achado(d) for d in dois], ["arXiv: sem resposta"])):
-            return json.loads(self.pede("/api/buscar?termo=" + termo)[1])
+    def test_cadastra_aprova_e_recusa_termos(self):
+        muda = lambda acao, texto: self.pede("/api/termos", dict(acao=acao, termos=texto))
+        estado = json.loads(muda("cadastrar", ' “massive MIMO”  AND FPGA \n\nrede\nREDE')[1])
+        self.assertEqual([(t["termo"], t["estado"]) for t in estado["termos"]], [('"massive MIMO" AND FPGA', "aprovado"), ("rede", "aprovado")])
+        for acao, texto in (("cadastrar", "boa\n(ruim"), ("cadastrar", " "), ("cadastrar", "x" * 201), ("aprovar", "nada"), ("x", "rede")):
+            self.assertEqual(muda(acao, texto)[0], 400, texto)
+        self.assertEqual([t["estado"] for t in json.loads(muda("recusar", "rede")[1])["termos"]], ["aprovado", "recusado"])
 
-    def buscas(self):
-        with patch.object(classificacao, "CLASSIFICACOES", self.pasta):
-            return json.loads(self.pede("/api/estado")[1])["buscas"]
-
-    def test_conta_uma_vez_cada_artigo_novo_do_dia(self):
-        self.assertEqual(self.busca("mimo", "10.1/a", "10.1/n", None)["avisos"], ["arXiv: sem resposta"])  # 10.1/a ja esta na pesquisa
-        self.busca("rede", "10.1/n", "10.1/m")
-        self.busca("MIMO", "10.1/n")
-        self.busca("vazia")
-        b = self.buscas()
-        self.assertEqual([(a["doi"], a["termos"]) for a in b["novos"]], [("10.1/n", ["mimo", "rede", "MIMO"]), ("10.1/m", ["rede"])])
-        self.assertEqual((b["termos"], b["hoje"]), ([dict(termo=t, origem="digitado") for t in ("mimo", "rede")], True))
-        self.pede("/api/esquecer", dict(termo="mimo"))
-        self.assertEqual([t["termo"] for t in self.buscas()["termos"]], ["rede"])
-
-    def test_no_dia_seguinte_so_conta_o_que_nunca_apareceu(self):
-        self.busca("mimo", "10.1/n")
-        with patch.object(busca, "date") as amanha:
-            amanha.today.return_value = "2999-01-01"
-            self.assertFalse(self.buscas()["hoje"])
-            self.busca("mimo", "10.1/n", "10.1/m")
-            self.assertEqual([a["doi"] for a in self.buscas()["novos"]], ["10.1/m"])
-
-    def test_inclui_novo_de_uma_sessao_anterior(self):
-        self.busca("mimo", "10.1/n")
-        self.servidor.achados = {}
-        self.assertEqual(self.pede("/api/incluir", dict(doi="10.1/n"))[0], 200)
-
-    def test_nao_mexe_nos_termos_durante_uma_tarefa(self):
+    def test_durante_uma_tarefa_da_para_decidir_mas_nao_mexer_nos_termos(self):
+        busca.registra("x", [achado("10.1/n")])
         self.servidor.tarefas.atual = dict(estado="rodando")
-        self.assertEqual(self.pede("/api/esquecer", dict(termo="x"))[0], 409)
+        self.assertEqual(self.pede("/api/termos", dict(acao="cadastrar", termos="x"))[0], 409)
+        self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="recusar"))[0], 200)
         self.servidor.tarefas.atual = None
 
     def test_artigo_fora_de_uso_nao_conta_nas_acoes_do_claude(self):
         with patch.object(classificacao, "CLASSIFICACOES", self.pasta):
             estado = json.loads(self.pede("/api/marcar", dict(chave="10.1/a", marca="fora", ligada="sim"))[1])
-            self.assertEqual([estado["previas"][a]["artigos"] for a in ("classificar", "agrupar", "perguntar", "pesquisar")], [0, 1, 1, 1])
+            self.assertEqual([estado["previas"][a]["artigos"] for a in ("classificar", "agrupar", "perguntar", "sugerir")], [0, 1, 1, 1])
             self.assertIn("10.1/a", (self.pasta / "marcas.js").read_text())
             self.pede("/api/marcar", dict(chave="10.1/a", marca="lido", ligada="sim"))
             estado = json.loads(self.pede("/api/marcar", dict(chave="10.1/a", marca="fora", ligada=""))[1])
-        self.assertEqual(estado["marcas"], dict(fora=[], lido=["10.1/a"]))
+        self.assertEqual(estado["marcas"], dict(fora=[], lido=["10.1/a"], essencial=[], fichado=[], motivos={}))
         for pedido in (dict(chave="10.1/a", marca="x"), dict(chave="10.1/fora", marca="lido")):
             self.assertEqual(self.pede("/api/marcar", pedido)[0], 400)
 
     def test_adiciona_tira_e_repoe_colunas_sem_usar_o_claude(self):
         self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
         self.troca(classificacao, CLASSIFICACOES=self.pasta)
-        self.troca(matriz, PAGINA=self.pasta, le_nos=lambda: NOS)
+        self.troca(matriz, GERADOS=self.pasta, le_nos=lambda: NOS)
         muda = lambda **pedido: self.pede("/api/coluna", pedido)
         with patch.object(classificacao, "chama_skill") as skill:
             _, texto = muda(acao="adicionar", nome=" Código  aberto ", texto="Há código?")
@@ -221,11 +225,23 @@ class ArtigoSemPdf(unittest.TestCase):
         com_pdf = [dict(pdf="/x/a.pdf", titulo="A", doi="a")]
         self.assertEqual(grafo.junta_incluidos(com_pdf, incluidos), com_pdf)
 
+    def test_pdf_da_revista_substitui_a_versao_do_arxiv(self):
+        titulo = "Matrix Decomposition for Massive MIMO"
+        com_pdf = [dict(pdf="/x/a.pdf", titulo=titulo, doi="10.1/revista")]
+        self.assertEqual(grafo.junta_incluidos(com_pdf, [dict(doi="10.48550/arxiv.1", titulo=titulo.upper(), ano=2020)]), com_pdf)
+
+    def test_guarda_o_que_a_busca_trouxe_se_a_coleta_nao_acha_o_artigo(self):
+        a = achado("10.48550/arxiv.1", "A") | dict(autores=["Ana Li"], resumo="r", veiculo="arXiv")
+        so_doi = dict(doi="b", titulo="B")
+        nos = grafo.monta_grafo(grafo.junta_incluidos([], [a, so_doi]), dict(openalex={}, semantic={}, crossref={}, refs_openalex={}))["nos"]
+        self.assertEqual([nos[0][c] for c in ("curto", "autores", "ano", "resumo", "veiculo")], ["Li 2024", ["Ana Li"], 2024, "r", "arXiv"])
+        self.assertIsNone(nos[1]["ano"])
+
 
 class Matriz(ComPasta):
     def test_gravar_usa_so_o_que_esta_salvo(self):
         self.troca(classificacao, CLASSIFICACOES=self.pasta)
-        self.troca(matriz, PAGINA=self.pasta, le_nos=lambda: NOS)
+        self.troca(matriz, GERADOS=self.pasta, le_nos=lambda: NOS)
         with patch.object(classificacao, "chama_skill") as skill:
             matriz.grava_matriz()
         skill.assert_not_called()
@@ -240,7 +256,7 @@ class Matriz(ComPasta):
 
 class Pergunta(ComPasta):
     def responde(self, *partes, leituras=()):
-        self.troca(pergunta, RESPOSTAS=self.pasta / "respostas.json", PAGINA=self.pasta, le_nos=lambda: NOS)
+        self.troca(pergunta, RESPOSTAS=self.pasta / "respostas.json", GERADOS=self.pasta, le_nos=lambda: NOS)
         resposta = dict(partes=[dict(texto="t", artigos=a) for a in partes], leituras=[dict(artigo=n, motivo="m") for n in leituras], limites="")
         with patch.object(pergunta, "chama_skill", return_value=dict(structured_output=resposta)):
             return pergunta.responde("Quem?")
@@ -263,7 +279,7 @@ class Pergunta(ComPasta):
             self.responde()
 
     def test_sem_artigo_em_uso_os_assuntos_nao_sao_apagados(self):
-        self.troca(temas, TEMAS=self.pasta / "temas.json", PAGINA=self.pasta, le_nos=lambda: NOS)
+        self.troca(temas, TEMAS=self.pasta / "temas.json", GERADOS=self.pasta, le_nos=lambda: NOS)
         for n in NOS:
             marcas.marca(classificacao.chave_artigo(n), marcas.FORA, True)
         with self.assertRaises(SystemExit):
@@ -277,35 +293,190 @@ class Pergunta(ComPasta):
         self.assertEqual(pergunta.le_respostas(), [])
 
 
-class Pesquisa(ComPasta):
-    def pesquisa(self, resultados, *termos):
-        resposta = dict(structured_output=dict(termos=[dict(termo=t, motivo="m") for t in termos]))
-        with patch.object(pesquisa, "chama_skill", return_value=resposta) as self.skill, patch.object(pesquisa, "busca_artigos", side_effect=resultados):
-            return pesquisa.pesquisa("Qual?")
+class Sugestao(ComPasta):
+    def sugere(self, *sugestoes, duvida="Qual?"):
+        resposta = dict(structured_output=dict(termos=[dict(termo=t, motivo="m") for t in sugestoes]))
+        with patch.object(sugestao, "chama_skill", return_value=resposta) as self.skill:
+            sugestao.sugere(duvida)
 
-    def test_busca_cada_termo_e_poe_antes_o_que_mais_termos_acharam(self):
-        busca.registra("usado", [achado("10.1/z")])
-        p = self.pesquisa([([achado("10.1/a"), achado("10.1/m")], []), ([achado("10.1/n"), achado("10.1/m")], ["arXiv: x"])], "um", " UM ", "dois")
-        self.assertEqual([(a["doi"], a["termos"]) for a in p["artigos"]], [("10.1/m", ["um", "dois"]), ("10.1/n", ["dois"])])
-        self.assertEqual([(t["termo"], t["achados"], t["na_pesquisa"]) for t in p["termos"]], [("um", 2, 1), ("dois", 2, 0)])
-        self.assertEqual(p["avisos"], ["dois: arXiv: x"])
-        self.assertEqual([t["origem"] for t in busca.le_buscas()["termos"]], ["digitado", "claude", "claude"])
-        self.assertIn("usado", self.skill.call_args.args[1])
-        self.assertNotIn("ra", self.skill.call_args.args[1].split("<artigos>")[1].split())  # so os titulos, sem resumos
+    def test_sugestao_espera_aprovacao_antes_da_busca(self):
+        self.sugere("um", " UM ", "(torto")
+        self.assertEqual([(t["termo"], t["estado"], t["duvida"]) for t in termos.le_termos()], [("um", "sugerido", "Qual?")])
+        with patch.object(busca, "busca_artigos") as api, self.assertRaises(SystemExit):
+            busca.busca_pendentes()
+        api.assert_not_called()
+        termos.decide(["um"], termos.APROVADO)
+        self.assertEqual([t["termo"] for t in termos.por_buscar()], ["um"])
 
-    def test_falha_nas_bases_nao_perde_os_termos(self):
-        self.assertEqual(self.pesquisa([RuntimeError("fora do ar")], "um")["avisos"], ["um: fora do ar"])
-        with self.assertRaises(KeyboardInterrupt):
-            self.pesquisa([KeyboardInterrupt], "dois")
-        self.assertIn("dois", [t["termo"] for p in pesquisa.le_pesquisas() for t in p["termos"]])
+    def test_recusado_vai_no_pedido_e_nao_volta(self):
+        termos.cadastra("velho")
+        termos.decide(["velho"], termos.RECUSADO)
+        with self.assertRaises(SystemExit):
+            self.sugere("Velho")
+        self.assertIn("velho (recusado)", self.skill.call_args.args[1])
+        self.assertEqual(termos.aprovados(), [])
 
-    def test_novidades_repete_os_termos_so_entre_os_recentes(self):
-        for termo in ("um", "dois"):
-            busca.registra(termo, [achado("10.1/z")])
-        with patch.object(busca, "busca_artigos", side_effect=[RuntimeError("fora"), ([achado("10.1/k")], [])]) as api, self.assertRaises(SystemExit):
-            busca.busca_novidades()
-        self.assertTrue(all(c.args[1] for c in api.call_args_list))
-        self.assertEqual([a["doi"] for a in busca.le_buscas()["novos"]], ["10.1/z", "10.1/k"])
+    def test_usa_o_resumo_da_pesquisa_e_so_os_titulos_dos_artigos(self):
+        with self.assertRaises(SystemExit):
+            self.sugere("um", duvida=" ")
+        self.skill.assert_not_called()
+        sugestao.RESUMO.write_text("inversor em FPGA")
+        self.sugere("um", duvida="")
+        self.assertIn("inversor em FPGA", self.skill.call_args.args[1])
+        self.assertNotIn("ra", self.skill.call_args.args[1].split("<artigos>")[1].split())
+
+
+class Busca(ComPasta):
+    def busca(self, *respostas, acao=busca.busca_pendentes):
+        with patch.object(busca, "busca_artigos", side_effect=respostas) as self.api:
+            acao()
+
+    def test_guarda_uma_vez_cada_artigo_fora_da_base(self):
+        termos.cadastra("um\ndois")
+        self.busca(([achado("10.1/a"), achado("10.1/n"), achado(None, "Sem DOI")], {}), ([achado("10.1/n"), achado("10.1/m")], {}))
+        self.assertEqual([(a["doi"], a["termos"]) for a in busca.pendentes()], [("10.1/n", ["um", "dois"]), ("10.1/m", ["dois"])])
+        self.assertEqual([(t["achados"], t["faltam"]) for t in termos.le_termos()], [(3, []), (2, [])])
+        self.assertIn("10.1/m", (self.pasta / "candidatos.js").read_text())
+
+    def test_quem_nao_foi_decidido_continua_nos_outros_dias_e_recusado_nao_volta(self):
+        busca.registra("um", [achado("10.1/n"), achado("10.1/m")])
+        busca.decide(["10.1/m"], busca.RECUSAR)
+        with patch.object(busca, "date") as amanha:
+            amanha.today.return_value = "2999-01-01"
+            busca.registra("um", [achado("10.1/m"), achado("10.1/k")])
+        self.assertEqual([a["doi"] for a in busca.pendentes()], ["10.1/n", "10.1/k"])
+
+    def test_versao_do_arxiv_de_artigo_que_ja_esta_na_base_nao_e_candidata(self):
+        titulo = "Decentralized Baseband Processing for MIMO"
+        self.troca(busca, le_nos=lambda: [dict(NOS[0], titulo=titulo)])
+        busca.registra("um", [achado("10.48550/arxiv.1", titulo.upper()), achado("10.1/x", "Another long enough paper title"), achado("10.1/y", "Another long enough paper title")])
+        self.assertEqual([a["doi"] for a in busca.pendentes()], ["10.1/x"])
+
+    def test_repete_so_a_base_que_faltou_e_nao_insiste_na_que_atingiu_o_limite(self):
+        termos.cadastra("um\ndois")
+        with self.assertRaises(SystemExit):
+            self.busca(([achado("10.1/n")], {"OpenAlex": bases.Limite("limite")}), ([], {"arXiv": RuntimeError("fora")}))
+        self.assertEqual([c.args[2] for c in self.api.call_args_list], [["OpenAlex", "Crossref", "arXiv"], ["Crossref", "arXiv"]])
+        self.assertEqual([t["faltam"] for t in termos.le_termos()], [["OpenAlex"], ["OpenAlex", "arXiv"]])
+        self.busca(([], {}), ([], {}))
+        self.assertEqual([c.args[2] for c in self.api.call_args_list], [["OpenAlex"], ["OpenAlex", "arXiv"]])
+        self.assertEqual(termos.por_buscar(), [])
+
+    def test_novidades_repete_os_aprovados_so_entre_os_recentes(self):
+        termos.cadastra("um\ndois\nfora")
+        termos.decide(["fora"], termos.RECUSADO)
+        with self.assertRaises(SystemExit):
+            self.busca(([], {"arXiv": RuntimeError("fora")}), ([achado("10.1/k")], {}), acao=busca.busca_novidades)
+        self.assertTrue(all(c.args[1] for c in self.api.call_args_list))
+        self.assertEqual([a["doi"] for a in busca.pendentes()], ["10.1/k"])
+        self.assertEqual([t["recentes"] for t in busca.termos_e_buscas()], [0, 1, None])
+        self.assertEqual(len(termos.por_buscar()), 2)  # os artigos mais antigos ainda nao foram procurados
+        self.busca(([], {}), ([], {}))
+        self.assertEqual([t["recentes"] for t in busca.termos_e_buscas()], [None, None, None])
+
+
+class Grupos(ComPasta):
+    def separa(self, *respostas, **opcoes):
+        self.troca(grupos, POR_CHAMADA=1)
+        with patch.object(temas, "chama_skill", side_effect=[r if isinstance(r, Exception) else dict(structured_output=r) for r in respostas]) as self.skill:
+            grupos.separa(**opcoes)
+
+    def test_falha_na_segunda_chamada_guarda_a_primeira(self):
+        busca.registra("um", [achado("10.1/n"), achado("10.1/m"), achado("10.1/r")])
+        busca.registra("dois", [achado("10.1/m")])
+        busca.decide(["10.1/r"], busca.RECUSAR)
+        with self.assertRaises(RuntimeError):
+            self.separa(dict(temas=[dict(nome="T", descricao="d")], artigos=[dict(numero=1, tema="T")]), RuntimeError("caiu"))
+        self.assertEqual(busca.le_grupos()["artigos"], {"10.1/m": 0})  # o achado por mais termos vai primeiro
+        self.separa(dict(artigos=[dict(numero=1, tema="nenhum")]))
+        self.assertEqual(self.skill.call_count, 1)
+        self.assertEqual(busca.le_grupos()["artigos"], {"10.1/m": 0, "10.1/n": None})
+        with self.assertRaises(SystemExit):
+            self.separa()
+
+    def test_conta_as_chamadas(self):
+        self.assertEqual([grupos.chamadas(n) for n in (0, 1, 60, 61)], [0, 1, 1, 2])
+
+
+class Confronto(ComPasta):
+    VAZIA = dict(visao="v", proximos=[], pressiona=[], ideias=[], tendencias=[], olhar=[], limites="")
+
+    def setUp(self):
+        super().setUp()
+        busca.registra("um", [achado(f"10.1/{n}") | dict(resumo=r) for n, r in (("m", "rm"), ("n", "rn"), ("o", ""), ("p", "rp"))])
+        busca.GRUPOS.write_text(json.dumps(dict(temas=[dict(nome="T", descricao="d")], artigos={"10.1/m": 0, "10.1/n": 0, "10.1/o": 0, "10.1/p": None})))
+        (self.pasta / "resumo.txt").write_text("- Uses the Cholesky\n  decomposition.\n")
+
+    def confronta(self, grupo="0", **partes):
+        with patch.object(confronto, "chama_skill", return_value=dict(structured_output=self.VAZIA | partes)) as self.skill:
+            return confronto.confronta(grupo)
+
+    def test_envia_so_o_grupo_que_espera_e_guarda_pelo_nome(self):
+        busca.decide(["10.1/n"], busca.RECUSAR)
+        nova = self.confronta(proximos=[dict(texto="t", artigos=[2, 1, 2], ponto="the Cholesky decomposition")])
+        enviado = self.skill.call_args.args[1]
+        self.assertIn("Uses the Cholesky", enviado)
+        self.assertEqual([t in enviado for t in ("rm", "rn", "rp", "(sem resumo)")], [True, False, False, True])
+        self.assertEqual((nova["lidos"], nova["sem_resumo"]), (["10.1/m", "10.1/o"], ["10.1/o"]))
+        self.assertEqual(nova["proximos"], [dict(texto="t", artigos=["10.1/o", "10.1/m"], ponto="the Cholesky decomposition")])
+        self.confronta("nenhum")
+        self.assertEqual(list(confronto.le_confrontos()), ["T", "nenhum"])
+
+    def test_compara_so_os_escolhidos_e_guarda_as_anteriores(self):
+        self.confronta()
+        nova = self.confronta("0\n10.1/n\n")
+        self.assertEqual([t in self.skill.call_args.args[1] for t in ("rm", "rn")], [False, True])
+        self.assertEqual((nova["lidos"], nova["fora"]), (["10.1/n"], ["10.1/m", "10.1/o"]))
+        self.assertEqual([len(c["lidos"]) for c in confronto.le_confrontos()["T"]], [1, 3])
+        with self.assertRaises(SystemExit):
+            self.confronta("0\n10.1/p")  # de outro grupo
+        self.skill.assert_not_called()
+
+    def test_le_a_comparacao_guardada_sem_lista(self):
+        confronto.CONFRONTOS.write_text(json.dumps(dict(T=dict(lidos=["10.1/m"]))))
+        self.confronta()
+        self.assertEqual([len(c["lidos"]) for c in confronto.le_confrontos()["T"]], [3, 1])
+
+    def test_ponto_inventado_sai_e_tendencia_precisa_de_tres(self):
+        nova = self.confronta(ideias=[dict(texto="t", artigos=[1], ponto="uses LDL")], tendencias=[dict(texto="a", artigos=[1, 2, 2]), dict(texto="b", artigos=[1, 2, 3])],
+                              olhar=[dict(artigo=1, motivo="x"), dict(artigo=1, motivo="y")])
+        self.assertEqual((nova["ideias"][0]["ponto"], [t["texto"] for t in nova["tendencias"]], nova["olhar"]), ("", ["b"], [dict(artigo="10.1/m", motivo="x")]))
+
+    def test_recusa_artigo_de_fora_ou_item_sem_artigo(self):
+        for partes in (dict(olhar=[dict(artigo=4, motivo="m")]), dict(tendencias=[dict(texto="t", artigos=[0])]), dict(ideias=[dict(texto="t", artigos=[], ponto="")])):
+            with self.assertRaises(RuntimeError):
+                self.confronta(**partes)
+        self.assertEqual(confronto.le_confrontos(), {})
+
+    def test_sem_resumo_da_pesquisa_ou_sem_artigo_nao_gasta(self):
+        for grupo in ("1", "novos"):
+            with self.assertRaises(SystemExit):
+                self.confronta(grupo)
+        (self.pasta / "resumo.txt").unlink()
+        with self.assertRaises(SystemExit):
+            self.confronta()
+        self.skill.assert_not_called()
+
+
+class Consulta(unittest.TestCase):
+    TERMO = 'Cholesky AND "matrix inversion" AND (FPGA OR ASIC)'
+
+    def test_traduz_para_o_arxiv_e_para_palavras(self):
+        self.assertEqual(consulta.para_arxiv(consulta.le(self.TERMO)), '(all:cholesky AND all:"matrix inversion" AND (all:fpga OR all:asic))')
+        self.assertEqual(consulta.para_arxiv(consulta.le("massive O-RAN")), '(all:massive AND all:"o ran")')
+        self.assertEqual(consulta.le("a OR b AND c"), ("OR", ["a", ("AND", ["b", "c"])]))
+        self.assertEqual(consulta.em_palavras(consulta.le(self.TERMO)), "cholesky matrix inversion fpga asic")
+
+    def test_casa_com_palavras_inteiras(self):
+        casa = lambda texto: consulta.casa(consulta.le(self.TERMO), texto)
+        self.assertTrue(casa("Cholesky-based matrix inversions on FPGAs"))
+        self.assertFalse(casa("Cholesky matrix inversion: basic ideas"))
+        self.assertFalse(casa("Cholesky inversion of a matrix on FPGA"))
+
+    def test_recusa_termo_mal_escrito(self):
+        for termo in ('"a', "(a", "a)", "a AND", "OR a", "a AND NOT b", "()", '""', ""):
+            with self.assertRaises(ValueError, msg=termo):
+                consulta.le(termo)
 
 
 class Bases(unittest.TestCase):
@@ -321,11 +492,24 @@ class Bases(unittest.TestCase):
         def cai(*_):
             raise RuntimeError("erro HTTP 500")
         with patch.dict(bases.BASES, {"OpenAlex": lambda *_: [a, sem_doi], "Crossref": lambda *_: [b], "arXiv": cai}):
-            artigos, avisos = bases.busca_artigos("x")
+            artigos, falhas = bases.busca_artigos("x")
         self.assertEqual([(x["doi"], x["bases"]) for x in artigos], [("10.1/b", ["OpenAlex", "Crossref"]), ("10.1/a", ["OpenAlex"])])
-        self.assertEqual(avisos, ["arXiv: erro HTTP 500"])
-        with patch.dict(bases.BASES, dict.fromkeys(bases.BASES, cai)), self.assertRaises(RuntimeError):
-            bases.busca_artigos("x")
+        self.assertEqual({b: str(e) for b, e in falhas.items()}, {"arXiv": "erro HTTP 500"})
+
+    def test_crossref_so_fica_com_o_que_cumpre_o_termo(self):
+        obras = [{"DOI": f"10.1/{i}", "title": [t]} for i, t in enumerate(("Massive MIMO on FPGA", "Massive MIMO basics"))]
+        with patch.object(bases, "consulta") as api:
+            api.return_value.json.return_value = {"message": {"items": obras}}
+            self.assertEqual([a["doi"] for a in bases.busca_crossref('"massive MIMO" AND FPGA', None)], ["10.1/0"])
+            self.assertEqual(len(bases.busca_crossref("massive mimo", None)), 2)
+
+    def test_espera_o_tempo_pedido_e_depois_desiste(self):
+        cheia, boa = (SimpleNamespace(status_code=c, ok=c == 200, headers={"Retry-After": "7"}) for c in (429, 200))
+        with patch.object(bases.time, "sleep") as pausa, patch.object(bases.requests, "get", side_effect=[cheia, boa, cheia, cheia]):
+            self.assertIs(bases.consulta("u", {}), boa)
+            pausa.assert_called_once_with(8)
+            with self.assertRaises(bases.Limite):
+                bases.consulta("u", {})
 
 
 if __name__ == "__main__":

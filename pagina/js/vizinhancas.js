@@ -57,6 +57,6 @@ function atualizaVizinhancas() {
     visiveis += !b.hidden;
   });
   $("#egos > p").textContent = `${visiveis} de ${comLigacao.size} artigos com citações nesta pesquisa, dos mais ligados aos menos. `
-    + `Os outros ${nos.length - comLigacao.size} não citam nem são citados aqui. Cada artigo ocupa o mesmo lugar em todos os quadros, `
-    + "com os mais antigos em cima e uma coluna por grupo de cor. Linha escura: citação do artigo do quadro; clara: citação entre os vizinhos dele.";
+    + `Os outros ${nos.length - comLigacao.size} não citam nem são citados aqui.`;
+  $("#nota").textContent = "Cada artigo ocupa o mesmo lugar em todos os quadros, com os mais antigos em cima e uma coluna por grupo de cor. Linha escura: citação do artigo do quadro; clara: citação entre os vizinhos dele.";
 }

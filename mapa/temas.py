@@ -6,7 +6,7 @@ so refazer cria outra divisao.
 import json
 from collections import Counter
 from mapa.classificacao import chama_skill, chave_artigo, le_nos, texto_do_resumo
-from mapa.config import MODELO_TEMAS, PAGINA, TEMAS
+from mapa.config import MODELO_TEMAS, GERADOS, TEMAS
 from mapa.marcas import em_uso
 from mapa.saida import grava, grava_js, para_json
 
@@ -63,7 +63,7 @@ def le_divisao():
 
 def grava_temas(nos, divisao):
     """Passa a divisao salva para a pagina; nunca chama o Claude."""
-    grava_js(PAGINA / "temas.js", DIVISAO=divisao)
+    grava_js(GERADOS / "temas.js", DIVISAO=divisao)
     total = Counter(divisao["artigos"].get(chave_artigo(n)) for n in nos)
     for i, t in enumerate(divisao["temas"]):
         print(f"tema: {t['nome']} ({total[i]})")

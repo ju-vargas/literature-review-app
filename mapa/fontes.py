@@ -81,8 +81,15 @@ def referencias_openalex(ids, executor):
 
 
 def obras_semantic(dois):
+    if not dois:
+        return {}
     obras = baixar(nome_do_lote("s2_artigos", dois), SEMANTIC, "post", True, params={"fields": CAMPOS_S2}, json={"ids": ["DOI:" + d for d in dois]})
     return dict(zip(dois, obras or []))
+
+
+def contextos_semantic(doi):
+    r = baixar("s2_contextos_" + doi, SEMANTIC.replace("/batch", f"/DOI:{doi}/references"), opcional=True, params={"fields": "contexts,title,externalIds", "limit": 1000})
+    return (r or {}).get("data") or []
 
 
 def obras_crossref(dois, executor):

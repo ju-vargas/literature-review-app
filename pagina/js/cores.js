@@ -39,3 +39,17 @@ const GRUPOS = {
 const grupoDe = (n, criterio = estado.cores) => GRUPOS[criterio].find(g => g.artigos.has(n.id));
 const estaOculto = n => estado.gruposOcultos.has(grupoDe(n));
 const simbolo = (grupo, r) => svg("path", { d: grupo.forma(r), fill: grupo.cor });
+
+/** O simbolo do grupo em um icone solto, para botoes, titulos e listas. O nome vem escrito ao lado ou em dica. */
+function iconeDoGrupo(grupo, lado = 16) {
+  const icone = svg("svg", { width: lado, height: lado, viewBox: "-9 -9 18 18", "aria-hidden": true });
+  icone.append(simbolo(grupo, 6));
+  return icone;
+}
+
+/** Um grupo escrito em uma linha: o simbolo e o nome. */
+function nomeComSimbolo(grupo, classe) {
+  const linha = html("div", null, "com-simbolo " + classe);
+  linha.append(iconeDoGrupo(grupo), html("span", grupo.nome));
+  return linha;
+}

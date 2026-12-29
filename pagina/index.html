@@ -6,64 +6,92 @@
 <link rel="stylesheet" href="estilo.css"></head><body>
 <div id="aviso" role="status" hidden></div>
 <div id="lateral">
-  <h1>Pesquisa bibliográfica</h1>
+  <div id="alto-do-menu"><h1 id="nome-do-projeto"></h1><button id="fecha-menu" class="do-menu" title="Fechar o menu" aria-label="Fechar o menu" aria-expanded="true" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <div id="do-projeto"><button id="mj" class="renomear" type="button">Projeto</button><a id="trocar" href="projetos.html" hidden>Trocar de projeto</a></div>
   <nav aria-label="Vistas">
     <button id="mi">Início</button>
+    <h2>Buscar</h2>
+    <button id="mb">Buscar artigos</button>
+    <button id="mp">PRISMA</button>
+    <h2>Ler</h2>
+    <button id="mf">Próximas leituras</button>
     <button id="ma">Artigos</button>
+    <button id="mt">Matriz</button>
+    <h2>Analisar</h2>
     <button id="mc">Citações</button>
     <button id="mr">Referências em comum</button>
     <button id="me">Linha do tempo</button>
     <button id="mv">Vizinhanças</button>
-    <button id="mt">Matriz</button>
+    <button id="mn">Tendências</button>
+    <button id="mq">Equipes de autores</button>
   </nav>
   <p id="desligado" class="s"></p>
 </div>
 <main>
   <header>
-    <h2 id="titulo"></h2>
+    <div class="topo"><button id="abre-menu" class="do-menu" title="Abrir o menu" aria-label="Abrir o menu" aria-expanded="false" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><h2 id="titulo"></h2><div id="acoes-vista" class="acoes"></div></div>
     <div class="controles">
+      <div class="filtros">
       <input id="q" type="search" placeholder="Filtrar por título, autor ou resumo" aria-label="Filtrar artigos da pesquisa">
-      <label id="la">Agrupar por <select id="cores"><option value="temas">Assunto</option><option value="linhas">Fontes em comum</option></select></label>
+      <label id="la">Agrupar por <select id="cores"><option value="temas">Assunto (pelo Claude)</option><option value="linhas">Fontes em comum (cálculo)</option></select></label>
       <label id="lg" hidden><input id="separar" type="checkbox" checked> Separar os grupos</label>
       <label id="lm" hidden>Mínimo em comum <input id="min" type="range" min="1" max="20" value="6"> <b id="vm">6</b></label>
       <label id="lt" hidden><input id="todas" type="checkbox"> Mostrar todas as citações</label>
-      <div id="acoes-vista" class="acoes"></div>
+      </div>
+      <div id="temas" role="group" aria-label="Grupos visíveis"></div>
     </div>
-    <p id="explica" class="s"></p>
-    <div id="temas" aria-label="Grupos visíveis"></div>
   </header>
   <div id="vista">
     <div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
     <div id="capa" class="painel" hidden></div>
+    <div id="projeto" class="painel" hidden></div>
+    <div id="busca" class="painel" hidden></div>
+    <div id="prisma" class="painel" hidden></div>
+    <div id="fila" class="painel" hidden></div>
     <div id="lista" class="painel" hidden></div>
     <div id="tempo" class="painel" hidden></div>
     <div id="egos" class="painel" hidden></div>
     <div id="matriz" class="painel" hidden></div>
-    <div id="dica"></div>
+    <div id="tendencias" class="painel" hidden></div>
+    <div id="equipes" class="painel" hidden></div>
   </div>
   <p id="nota"></p>
 </main>
 <aside id="ficha" aria-label="Ficha"></aside>
 <div id="divisa-esquerda" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
 <div id="divisa-direita" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura da ficha" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
+<div id="trecho" role="tooltip" hidden></div>
+<div id="dica"></div>
 <dialog id="dialogo"></dialog>
-<script src="dados.js"></script><script src="matriz.js"></script><script src="temas.js"></script><script src="respostas.js"></script><script src="marcas.js"></script><script src="pesquisas.js"></script>
+<script src="projeto/projeto.js"></script><script src="projeto/dados.js"></script><script src="projeto/matriz.js"></script><script src="projeto/temas.js"></script><script src="projeto/respostas.js"></script><script src="projeto/contextos.js"></script><script src="projeto/comparacoes.js"></script><script src="projeto/benchmarks.js"></script><script src="projeto/tendencias.js"></script><script src="projeto/comunidades.js"></script><script src="projeto/leituras.js"></script><script src="projeto/marcas.js"></script><script src="projeto/candidatos.js"></script><script src="projeto/confrontos.js"></script>
+<script src="js/base.js"></script>
 <script src="js/estado.js"></script>
+<script src="js/pecas.js"></script>
 <script src="js/marcas.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/grafo.js"></script>
 <script src="js/tempo.js"></script>
 <script src="js/vizinhancas.js"></script>
+<script src="js/contextos.js"></script>
 <script src="js/ficha.js"></script>
 <script src="js/tabela.js"></script>
 <script src="js/respostas.js"></script>
 <script src="js/servidor.js"></script>
 <script src="js/acoes.js"></script>
+<script src="js/formulario.js"></script>
 <script src="js/duvida.js"></script>
+<script src="js/versoes.js"></script>
+<script src="js/alertas.js"></script>
 <script src="js/busca.js"></script>
+<script src="js/confronto.js"></script>
+<script src="js/prisma.js"></script>
 <script src="js/capa.js"></script>
+<script src="js/projeto.js"></script>
 <script src="js/planilha.js"></script>
 <script src="js/lista.js"></script>
+<script src="js/fila.js"></script>
+<script src="js/tendencias.js"></script>
+<script src="js/equipes.js"></script>
 <script src="js/colunas.js"></script>
 <script src="js/divisas.js"></script>
 <script src="js/inicio.js"></script></body></html>

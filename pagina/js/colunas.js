@@ -22,7 +22,7 @@ function abreColunas() {
 
 /** So limpa os campos quando a coluna foi aceita. */
 function formularioDaColuna(muda) {
-  const form = html("form", null, "nova-coluna"), nome = html("input"), texto = html("textarea"), adicionar = html("button", "Adicionar coluna", "sem-claude");
+  const form = html("form", null, "nova-coluna"), nome = html("input"), texto = html("textarea"), adicionar = html("button", "Adicionar coluna", "principal");
   nome.maxLength = situacao.limites.nome_da_coluna;
   nome.placeholder = "Ex.: Código aberto";
   texto.maxLength = situacao.limites.pergunta_da_coluna;
@@ -51,8 +51,14 @@ function linhasDasColunas(ativa, titulo, verbo, acao, muda) {
   return [html("h3", titulo), ...daqui.map(c => {
     const linha = html("div", null, "achado"), dados = html("div"), b = botao(verbo, "", () => muda({ acao, id: c.id }));
     b.setAttribute("aria-label", `${verbo}: ${c.nome}`);
-    dados.append(html("b", c.nome), html("div", c.texto, "s"));
+    dados.append(html("b", c.nome), html("div", c.texto, "s"), ...(ativa ? [contagemDaColuna(c.id)] : [])); // as respostas das retiradas nao vem para a pagina
     linha.append(dados, b);
     return linha;
   })];
+}
+
+function contagemDaColuna(id) {
+  const caixa = html("div", null, "contagem"), quantos = qual => nos.filter(n => resposta(n, id) === qual).length;
+  caixa.append(pilula(`${quantos("sim")} sim`, "bom"), pilula(`${quantos("nao")} não`), pilula(`${quantos("nao_informado")} não informa`, "medio"), ...(quantos("falta") ? [html("span", `${quantos("falta")} sem resposta`, "s")] : []));
+  return caixa;
 }

@@ -1,0 +1,153 @@
+import json, os, sys, tarfile, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from mapa import classificacao, cli, copia, fontes, projetos, servidor
+from testes.test_servidor import ComServidor
+
+
+class ComProjetos(unittest.TestCase):
+    def setUp(self):
+        temporaria = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaria.cleanup)
+        self.raiz = Path(temporaria.name)
+        (self.raiz / "pagina").mkdir()
+        (self.raiz / "projetos").mkdir()
+        trocas = dict(RAIZ=self.raiz, PROJETOS=self.raiz / "projetos", ATALHO=self.raiz / "pagina/projeto", ANTIGOS=self.raiz / "dados",
+                      RESUMO_ANTIGO=self.raiz / "resumo_tcc.txt", ACERVO_ANTIGO=self.raiz / "pdfs")
+        for p in (patch.multiple(projetos, **trocas), patch.dict(os.environ)):
+            p.start()
+            self.addCleanup(p.stop)
+        for nome in (projetos.VARIAVEL, "MAPA_ACERVO"):
+            os.environ.pop(nome, None)
+
+
+class Projetos(ComProjetos):
+    def test_cria_um_projeto_vazio_que_a_pagina_consegue_abrir(self):
+        id = projetos.cria(" Visão  computacional ", "Meu resumo")
+        pasta = projetos.pasta(id)
+        self.assertEqual((id, projetos.le(id)["nome"], projetos.acervo(id)), ("visao-computacional", "Visão computacional", pasta / "referencias"))
+        self.assertTrue(projetos.acervo(id).is_dir())
+        self.assertEqual(json.loads((pasta / "dados/perguntas.json").read_text()), [])
+        self.assertEqual({a.name for a in (pasta / "pagina").iterdir()}, {"dados.js", "matriz.js", "projeto.js"})
+        self.assertEqual(projetos.conta(id), dict(id=id, nome="Visão computacional", resumo="Meu resumo\n", artigos=0, lidos=0))
+
+    def test_recusa_nome_repetido_e_caminho_que_nao_existe(self):
+        projetos.cria("A")
+        for campos in (dict(nome=" "), dict(nome="a"), dict(nome="B", pdfs="/nao/existe"), dict(nome="B", pdfs="relativo"), dict(nome="B", bib=str(self.raiz))):
+            with self.assertRaises(ValueError, msg=campos):
+                projetos.cria(**campos)
+        self.assertEqual(projetos.lista(), ["a"])
+
+    def test_nomes_diferentes_com_o_mesmo_id_nao_se_misturam(self):
+        self.assertEqual([projetos.cria(nome) for nome in ("C++", "C--", "???")], ["c", "c-2", "projeto"])
+
+    def test_editar_mantem_o_que_o_formulario_nao_mostra(self):
+        id = projetos.cria("A")
+        projetos.guarda(id, dict(titulos={"x.pdf": "X"}), "")
+        projetos.edita(id, "A", "novo", str(self.raiz), "")
+        self.assertEqual((projetos.le(id)["titulos"], projetos.le_resumo(id), projetos.acervo(id)), ({"x.pdf": "X"}, "novo\n", self.raiz))
+
+    def test_escolhe_o_da_variavel_depois_o_ultimo_aberto(self):
+        self.assertEqual(projetos.atual(), projetos.SEM_PROJETO)
+        for nome in ("A", "B", "C"):
+            projetos.cria(nome)
+        self.assertEqual(projetos.atual(), "a")
+        projetos.marca_atual("b")
+        self.assertEqual(projetos.atual(), "b")
+        self.assertEqual(projetos.ATALHO.resolve(), (projetos.pasta("b") / "pagina").resolve())
+        projetos.marca_atual("c")
+        self.assertEqual(projetos.ATALHO.resolve(), (projetos.pasta("c") / "pagina").resolve())
+        os.environ[projetos.VARIAVEL] = "a"
+        self.assertEqual(projetos.atual(), "a")
+        os.environ[projetos.VARIAVEL] = "../fora"
+        with self.assertRaises(SystemExit):
+            projetos.atual()
+
+    def test_sem_projeto_nenhum_comando_chega_ao_claude(self):
+        with patch.object(classificacao.subprocess, "run") as claude, patch.object(sys, "argv", ["mapa", "sugerir", "uma duvida"]):
+            with self.assertRaisesRegex(SystemExit, "Nenhum projeto ainda"):
+                cli.main()
+        claude.assert_not_called()
+
+    def test_copia_todos_os_projetos_sem_os_pdfs(self):
+        projetos.cria("A")
+        projetos.cria("B")
+        (projetos.pasta("a") / "referencias/x.pdf").write_text("pdf")
+        destino = copia.copia_dados(projetos.PROJETOS, self.raiz / "copias")
+        with tarfile.open(destino) as tar:
+            nomes = tar.getnames()
+        self.assertIn("projetos/b/projeto.json", nomes)
+        self.assertFalse([n for n in nomes if "referencias" in n])
+
+
+class Migracao(ComProjetos):
+    def setUp(self):
+        super().setUp()
+        (projetos.ANTIGOS / "classificacao").mkdir(parents=True)
+        (projetos.ANTIGOS / "grafo.json").write_text(json.dumps(dict(nos=[dict(titulo="A")])))
+        (projetos.ANTIGOS / "classificacao/a.json").write_text("{}")
+        (self.raiz / "pagina/dados.js").write_text("const DADOS = 1;")
+        projetos.RESUMO_ANTIGO.write_text("resumo")
+
+    def test_a_pesquisa_de_antes_vira_o_tcc_e_os_originais_ficam(self):
+        projetos.migra()
+        pasta = projetos.pasta("tcc")
+        self.assertEqual((projetos.atual(), projetos.conta("tcc")["artigos"], projetos.le_resumo("tcc")), ("tcc", 1, "resumo"))
+        self.assertTrue((pasta / "dados/classificacao/a.json").exists() and (pasta / "nomes_linhas.json").exists())
+        self.assertEqual((self.raiz / "pagina/projeto/dados.js").read_text(), "const DADOS = 1;")
+        self.assertTrue((projetos.ANTIGOS / "grafo.json").exists())
+
+    def test_so_acontece_uma_vez(self):
+        projetos.migra()
+        projetos.edita("tcc", "Outro nome", "", "", "")
+        projetos.migra()
+        self.assertEqual((projetos.lista(), projetos.le("tcc")["nome"]), (["tcc"], "Outro nome"))
+
+
+class TrocaDeProjeto(ComServidor):
+    """Herda o servidor de teste; os projetos ficam em outra pasta temporaria."""
+    def setUp(self):
+        super().setUp()
+        ComProjetos.setUp(self)
+        projetos.cria("A")
+        projetos.cria("B")
+        self.troca(servidor, PROJETO="a", GERADOS=projetos.pasta("a") / "pagina")
+
+    def test_abrir_outro_encerra_este_servidor_depois_de_responder(self):
+        codigo, texto = self.pede("/api/projeto", dict(acao="abrir", id="b"))
+        self.assertEqual((codigo, json.loads(texto), self.servidor.proximo), (200, dict(id="b", reinicia=True), "b"))
+
+    def test_renomear_mantem_a_pasta_e_o_resto_do_projeto(self):
+        projetos.guarda("b", dict(titulos={"x.pdf": "X"}), "resumo")
+        codigo, texto = self.pede("/api/projeto", dict(acao="renomear", id="b", nome=" Novo  nome "))
+        self.assertEqual((codigo, [p["nome"] for p in json.loads(texto)["projetos"]]), (200, ["A", "Novo nome"]))
+        self.assertEqual((projetos.lista(), projetos.le("b")["titulos"], projetos.le_resumo("b")), (["a", "b"], {"x.pdf": "X"}, "resumo\n"))
+        self.assertIn("Novo nome", (projetos.pasta("b") / "pagina/projeto.js").read_text())
+        for id, nome in (("b", "a"), ("b", " "), ("../a", "C"), ("b", "x" * 61)):
+            self.assertEqual(self.pede("/api/projeto", dict(acao="renomear", id=id, nome=nome))[0], 400, (id, nome))
+        self.assertIsNone(self.servidor.proximo)
+
+    def test_abrir_o_mesmo_nao_reinicia(self):
+        self.assertEqual(json.loads(self.pede("/api/projeto", dict(acao="abrir", id="a"))[1]), dict(id="a", reinicia=False))
+        self.assertIsNone(self.servidor.proximo)
+
+    def test_nao_troca_durante_uma_tarefa_nem_para_projeto_desconhecido(self):
+        self.assertEqual(self.pede("/api/projeto", dict(acao="abrir", id="../a"))[0], 400)
+        self.assertEqual(self.pede("/api/projeto", dict(acao="criar", nome="x" * 61))[0], 400)
+        self.servidor.tarefas.atual = dict(estado="rodando")
+        self.assertEqual(self.pede("/api/projeto", dict(acao="abrir", id="b"))[0], 409)
+        self.servidor.tarefas.atual = None
+        self.assertIsNone(self.servidor.proximo)
+
+    def test_serve_os_dados_do_proprio_projeto_e_nada_alem_deles(self):
+        projetos.marca_atual("b")
+        self.assertIn('"id": "a"', self.pede("/projeto/projeto.js")[1])
+        for rota in ("/projeto/../projeto.json", "/projeto/%2e%2e/resumo.txt", "/projeto//etc/passwd"):
+            self.assertEqual(self.pede(rota)[0], 404, rota)
+
+
+class ProjetoVazio(unittest.TestCase):
+    def test_coletar_sem_artigos_nao_usa_a_internet(self):
+        with patch.object(fontes.requests, "request") as rede:
+            fontes.coleta_fontes([])
+        rede.assert_not_called()

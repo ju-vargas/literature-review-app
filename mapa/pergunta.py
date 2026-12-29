@@ -2,7 +2,7 @@
 import json
 from datetime import datetime
 from mapa.classificacao import chama_skill, chave_artigo, le_nos, texto_do_resumo
-from mapa.config import MODELO_PERGUNTAR, PAGINA, RESPOSTAS
+from mapa.config import MODELO_PERGUNTAR, GERADOS, RESPOSTAS
 from mapa.marcas import em_uso
 from mapa.saida import grava, grava_js, para_json
 from mapa.temas import objeto
@@ -44,5 +44,5 @@ def responde(pergunta):
                 leituras=[dict(artigo=chave_artigo(nos[l["artigo"] - 1]), motivo=l["motivo"]) for l in r["leituras"]], limites=r["limites"])
     respostas = [nova, *le_respostas()]
     grava(RESPOSTAS, para_json(respostas))
-    grava_js(PAGINA / "respostas.js", RESPOSTAS=respostas)
+    grava_js(GERADOS / "respostas.js", RESPOSTAS=respostas)
     return nova

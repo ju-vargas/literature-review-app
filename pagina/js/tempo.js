@@ -47,9 +47,8 @@ function montaTempo() {
 const ordemNoAno = n => noCaminho.has(n.id) ? evolucao.principal.indexOf(n.id) : nos.length + n.id;
 
 function tituloDaColuna(g) {
-  const titulo = html("div", null, "coluna"), icone = svg("svg", { width: 18, height: 18, viewBox: "-9 -9 18 18", "aria-hidden": true });
-  icone.append(simbolo(g, 6));
-  titulo.append(icone, g.nome);
+  const titulo = html("div", null, "coluna");
+  titulo.append(iconeDoGrupo(g, 18), g.nome);
   return titulo;
 }
 

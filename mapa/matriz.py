@@ -2,7 +2,7 @@
 from collections import Counter
 from mapa.classificacao import Leitura, chave_artigo, classifica_varios, le_nos, le_salvo, texto_do_resumo, tokens, versao
 from mapa.colunas import ativas, le_colunas
-from mapa.config import MODELO, PAGINA
+from mapa.config import MODELO, GERADOS
 from mapa.marcas import em_uso
 from mapa.saida import grava_js
 
@@ -44,7 +44,7 @@ def publica_matriz():
         linha = junta(le_salvo(chave, "resumo", MODELO) if n["resumo"] else None, le_salvo(chave, "completo", MODELO), perguntas)
         if linha:
             matriz[chave] = linha
-    grava_js(PAGINA / "matriz.js", MATRIZ=matriz, PERGUNTAS=perguntas, COLUNAS=le_colunas())
+    grava_js(GERADOS / "matriz.js", MATRIZ=matriz, PERGUNTAS=perguntas, COLUNAS=le_colunas())
     return matriz, perguntas
 
 

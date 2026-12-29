@@ -21,13 +21,15 @@ function botao(texto, classe, aoClicar) {
   return b;
 }
 
-/** Abre a janela com o conteudo dado. Os botoes ficam no pe, depois do de fechar. */
-function abreDialogo(titulo, conteudo, botoes = [], { larga = false, fechar = "Fechar" } = {}) {
-  const d = $("#dialogo"), pe = html("div", null, "pe"), cabeca = html("h2", titulo);
-  cabeca.id = "titulo-dialogo";
-  d.setAttribute("aria-labelledby", cabeca.id);
-  d.className = larga ? "larga" : "";
+/** Abre a janela com o conteudo dado. So o meio rola; o titulo e os botoes, depois do de fechar, ficam sempre a vista. */
+function abreDialogo(titulo, conteudo, botoes = [], { larga = false, fechar = "Fechar", claude = false } = {}) {
+  const d = $("#dialogo"), pe = html("div", null, "pe"), cabeca = html("div", null, "cabeca"), corpo = html("div", null, "corpo"), nome = html("h2", titulo);
+  nome.id = "titulo-dialogo";
+  d.setAttribute("aria-labelledby", nome.id);
+  cabeca.append(nome, ...(claude ? [html("span", "Claude", "selo")] : []));
+  corpo.append(...conteudo);
+  d.className = [larga && "larga", claude && "claude"].filter(Boolean).join(" ");
   pe.append(botao(fechar, "", () => d.close()), ...botoes);
-  d.replaceChildren(cabeca, ...conteudo, pe);
+  d.replaceChildren(cabeca, corpo, pe);
   if (!d.open) d.showModal();
 }

@@ -12,12 +12,23 @@ COM_CLAUDE = {
     "avaliar": [["avaliar"]],
     "texto": [["classificar-texto", "--", None, "-"]],  # None: o DOI, ja conferido
     "perguntar": [["perguntar", "-"]],
-    "pesquisar": [["pesquisar", "-"]],
+    "sugerir": [["sugerir", "-"]],
+    "consultar": [["consultar", "-"]],
+    "consultarLidos": [["consultar", "--lidos", "-"]],
+    "intencoes": [["intencoes"]],
+    "comparar": [["comparar"]],
+    "benchmarks": [["benchmarks"]],
+    "separar": [["separar"]],
+    "reseparar": [["separar", "--refazer"]],
+    "confrontar": [["confrontar", "-"]],
 }
 SEM_USAR_CLAUDE = {
     "atualizar": [["identificar"], ["coletar"]],
     "coletar": [["coletar"]],
-    "novidades": [["novidades"]],
+    "buscar": [["buscar"]],
+    "novidades": [["buscar", "--novidades"]],
+    "tendencias": [["tendencias"]],
+    "vigiar": [["vigiar"]],
     "copiar": [["copiar"]],
 }
 LINHAS_GUARDADAS = 400

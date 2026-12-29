@@ -59,6 +59,20 @@ for (const lado in PAINEIS) {
   };
 }
 
+/** O menu fica como a pessoa deixou, tambem depois de recarregar. */
+const mostraMenu = aberto => document.body.classList.toggle("sem-menu", !aberto);
+
+function mudaMenu(aberto) {
+  mostraMenu(aberto);
+  $(aberto ? "#fecha-menu" : "#abre-menu").focus(); // o botao usado some
+  localStorage.setItem("menu", aberto ? "aberto" : "fechado");
+  dispatchEvent(new Event("resize"));
+}
+
+$("#fecha-menu").onclick = () => mudaMenu(false);
+$("#abre-menu").onclick = () => mudaMenu(true);
+mostraMenu(localStorage.getItem("menu") !== "fechado");
+
 const aplicaSalvas = () => Object.keys(PAINEIS).forEach(lado => aplicaLargura(lado, larguras()[lado]));
 aplicaSalvas();
 addEventListener("resize", aplicaSalvas); // em janela menor, o meio continua com espaco

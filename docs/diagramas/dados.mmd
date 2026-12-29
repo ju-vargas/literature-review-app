@@ -12,27 +12,71 @@ classDiagram
     +str doi
     +str titulo
     +int ano
+    +str[] autores
+    +str veiculo
+    +int citado
+    +str resumo
   }
-  class Buscas {
-    <<buscas.json>>
-    +str dia
-    +dict[] termos
-    +str[] vistos
-    +dict[] novos
-  }
-  class Pesquisa {
-    <<pesquisas.json>>
+  class Termo {
+    <<termos.json>>
+    +str termo
+    +str estado
+    +str origem
+    +str motivo
     +str duvida
+    +str[] faltam
+    +str buscado
+    +int achados
+  }
+  class Candidato {
+    <<candidatos.json>>
+    +str doi
+    +str titulo
+    +str resumo
+    +str[] bases
+    +str[] termos
+    +str desde
+  }
+  class Recusados {
+    <<recusados.json>>
+    +str doi
+    +str motivo
     +str quando
-    +str modelo
-    +dict[] termos
-    +dict[] artigos
-    +str[] avisos
+  }
+  class Versoes {
+    <<versoes.json>>
+    +par[] mesma
+    +par[] diferentes
+    +dict[] duvidas
+  }
+  class Busca {
+    <<buscas.json>>
+    +str termo
+    +str quando
+    +dict bases
+    +int novos
+    +int duplicados
+    +int ja_na_base
+    +int sem_doi
+  }
+  class Leitura {
+    <<leituras.json>>
+    +str origem
+    +str arquivo
+    +str fichamento
+  }
+  class Grupos {
+    <<grupos.json>>
+    +Tema[] temas
+    +dict artigos
   }
   class Marcas {
     <<marcas.json>>
     +str[] fora
     +str[] lido
+    +str[] essencial
+    +str[] fichado
+    +dict motivos
   }
   class RespostaDoAcervo {
     <<respostas.json>>
@@ -134,8 +178,13 @@ classDiagram
   }
   Artigo "1" --> "1" No : vira
   Incluido "1" --> "0..1" No : vira, sem PDF
-  Buscas "1" ..> "*" Incluido : novos podem virar
-  Pesquisa "*" ..> "*" Incluido : artigos podem virar
+  Termo "1..*" --> "*" Candidato : achou
+  Candidato "1" --> "0..1" Incluido : aceito
+  Recusados "1" --> "*" Candidato : chave = DOI
+  Grupos "1" --> "*" Candidato : chave = DOI
+  Leitura "1" --> "1" No : chave = DOI
+  Versoes "1" --> "*" Candidato : une preprints
+  Busca "*" --> "*" Candidato : conta
   Marcas "1" --> "*" No : chave = DOI
   RespostaDoAcervo "*" --> "*" No : chave = DOI
   Divisao "1" *-- "*" Tema
