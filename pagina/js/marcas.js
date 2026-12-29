@@ -1,5 +1,5 @@
 // marcas.js, ao lado do index, so existe depois da primeira marca
-let marcas = typeof MARCAS === "undefined" ? { fora: [], lido: [], essencial: [], fichado: [] } : { essencial: [], fichado: [], ...MARCAS };
+let marcas = typeof MARCAS === "undefined" ? { fora: [], lido: [], essencial: [], fichado: [], etiquetas: [] } : { essencial: [], fichado: [], etiquetas: [], ...MARCAS };
 const leituras = typeof LEITURAS === "undefined" ? {} : LEITURAS;
 const temMarca = (n, qual) => marcas[qual].includes(chave(n));
 const foraDeUso = n => temMarca(n, "fora");

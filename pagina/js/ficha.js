@@ -43,7 +43,7 @@ function mostraArtigo(ficha, n) {
   ficha.append(voltar, html("h2", n.titulo), html("p", n.autores.join(", "), "dado"),
     html("p", `${n.veiculo || "Venue not given"}, ${n.ano ?? "no year"}`, "dado"),
     html("p", `Topic: ${grupoDe(n, "temas").nome}. Cited ${plural(n.citado, "time", "times")} in total.`, "s"),
-    html("p", `Shared sources group: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores, ...(foraDeUso(n) ? [motivoDeSair(n)] : []),
+    html("p", `Shared sources group: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores, caixaDasEtiquetas(n), ...(foraDeUso(n) ? [motivoDeSair(n)] : []),
     ...(n.outros_dois ? [html("p", `Also covers the preprint ${n.outros_dois.join(", ")}.`, "s")] : []),
     ...avisoDeRedundancia(n), html("h3", "Abstract"), html("p", n.resumo || "The open databases do not have this article's abstract.", n.resumo ? "" : "s"));
   mostraPerguntas(ficha, n);

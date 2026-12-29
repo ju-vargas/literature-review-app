@@ -112,7 +112,7 @@ def leva_o_que_ja_foi_feito(trocas):
     for de, para in trocas.items():
         if MARCAS.exists():
             marcas = json.loads(MARCAS.read_text())
-            for lista in (v for v in marcas.values() if isinstance(v, list)):
+            for lista in [*(v for v in marcas.values() if isinstance(v, list)), *(e["artigos"] for e in marcas.get("etiquetas", []))]:
                 if de in lista and para not in lista:
                     lista.append(para)
             motivos = marcas.get("motivos", {})

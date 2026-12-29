@@ -266,8 +266,26 @@ aside{background:var(--papel)}
 /* a selecao e so contorno: o fundo da celula ja diz a resposta */
 :is(#matriz,#lista) tr.sel{--topo-e-pe:inset 0 2px var(--t1),inset 0 -2px var(--t1)}:is(#matriz,#lista) tr.sel>td{box-shadow:var(--topo-e-pe)}
 :is(#matriz,#lista) tr.sel>td:first-child{box-shadow:inset 4px 0 var(--t1),var(--topo-e-pe)}:is(#matriz,#lista) tr.sel>td:last-child{box-shadow:inset -2px 0 var(--t1),var(--topo-e-pe)}
-#lista th select{min-width:92px}#lista td:nth-child(2){min-width:220px}#lista td:nth-child(3){min-width:110px}
-@container vista (max-width:800px){#lista :is(th,td){padding-inline:8px}#lista td:nth-child(2){min-width:160px}#lista th select{min-width:80px}}
+/* lista: o cabecalho e uma linha so, mais quieta que os titulos dos artigos; cada nome que filtra e o proprio controle */
+#lista thead th{height:44px;padding:0 12px;vertical-align:middle;font-size:var(--f-nota);font-weight:600;color:var(--t2);white-space:nowrap;border-bottom-color:var(--controle)}
+#lista td:nth-child(2){min-width:220px}#lista td:nth-child(3){min-width:110px}#lista td:nth-child(4){min-width:130px}#lista .para-escolher{width:40px}
+.filtro-da-coluna{position:relative;display:inline-flex;align-items:center;gap:8px;margin-left:-8px;padding:4px 8px;border-radius:8px;cursor:pointer}
+.filtro-da-coluna::after{content:"";width:6px;height:6px;margin-top:-3px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.filtro-da-coluna:hover{background:var(--papel);color:var(--t1)}.filtro-da-coluna.ligado{background:var(--t1);color:var(--papel)}.filtro-da-coluna:focus-within:has(:focus-visible){outline:2px solid var(--t1);outline-offset:2px}
+#lista .filtro-da-coluna select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}.filtro-da-coluna option{color:var(--t1);background:var(--papel)}
+#lista>.faixa-de-situacao{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:34px;margin:16px 0 12px}#lista .faixa-de-situacao b{margin:0}.filtro-ligado{padding:2px 12px;font-size:var(--f-nota)}
+#lista td:last-child .marca{color:var(--t2)}#lista td:last-child .marca:has(:checked){color:var(--t1)}
+.etiquetas{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.etiqueta{max-width:100%;padding:0 8px;border-radius:6px;background:var(--grifo);font-size:var(--f-nota);overflow-wrap:anywhere}
+.etiquetar,.etiquetar:disabled{padding:0 4px;margin-left:-4px;border:0;border-radius:6px;background:none;font-size:var(--f-nota);color:var(--t2);white-space:nowrap}.etiquetar:hover:enabled{background:var(--painel);color:var(--t1)}
+.etiqueta~.etiquetar{min-width:24px;margin-left:0}.etiqueta~.etiquetar span{display:none}
+.etiquetas-suspensas{inset:auto;margin:0;width:300px;max-height:min(380px,calc(100vh - 16px));padding:8px;overflow:auto;border:1px solid var(--controle);border-radius:12px;background:var(--papel);color:var(--t1);box-shadow:var(--sombra)}
+.etiquetas-suspensas input:not([type]){width:100%;padding:4px 12px}.etiquetas-suspensas .erro{margin:8px 4px 0}.etiquetas-suspensas .erro:empty{display:none}
+.etiquetas-suspensas ul{list-style:none;margin:8px 0 0;padding:0}.etiquetas-suspensas li{display:flex;align-items:center;gap:8px;padding:0 4px 0 8px;border-radius:8px}.etiquetas-suspensas li:hover{background:var(--painel)}.etiquetas-suspensas li.s{padding:4px 8px;background:none}
+.etiquetas-suspensas .marca{flex:1;min-width:0;padding:6px 0;white-space:normal}.etiquetas-suspensas .discreto{padding:2px 8px;font-size:var(--f-nota)}.criar-etiqueta{flex:1;padding:4px 0;border:0;background:none;text-align:left;overflow-wrap:anywhere}
+.edicao-da-etiqueta{display:grid;gap:12px;padding:4px}.edicao-da-etiqueta .discreto{justify-self:start;margin-left:-8px}
+@container vista (max-width:960px){#lista :is(thead th,td){padding-inline:8px}#lista td:nth-child(2){min-width:160px}#lista td:nth-child(4){min-width:112px}}
+/* sem espaco, o assunto sai: ele continua na ficha e nos botoes dos grupos */
+@container vista (max-width:780px){#lista :is(th,td):nth-child(3){display:none}}
 #matriz thead th{min-width:132px}#matriz thead th:first-child{min-width:230px}#matriz thead th.mais-colunas,#matriz .mais-colunas{min-width:0;width:44px;padding:8px}.mais-colunas button{padding:1px 8px;font-size:var(--f-parte)}
 #matriz td:first-child{position:sticky;left:calc(-1*var(--margem));z-index:1;background:var(--papel)}#matriz thead th:first-child{left:calc(-1*var(--margem));z-index:3}
 /* a primeira coluna fica por cima das outras: so o conteudo esmaece */

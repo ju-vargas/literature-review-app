@@ -1,6 +1,6 @@
 import json, unittest
 from unittest.mock import patch
-from mapa import bases, busca, classificacao, grafo, marcas, prisma, servidor, versoes
+from mapa import bases, busca, classificacao, etiquetas, grafo, marcas, prisma, servidor, versoes
 from testes.test_servidor import NOS, ComPasta, ComServidor, achado
 
 TITULO = "Decentralized Baseband Processing for Massive MIMO"
@@ -45,12 +45,14 @@ class Une(ComPasta):
 
     def test_marcas_assunto_e_matriz_passam_para_a_publicacao_e_os_originais_ficam(self):
         marcas.marca(ARXIV, marcas.LIDO, True)
+        etiquetas.cria("Core", "azul", ARXIV)
         versoes.TEMAS.write_text(json.dumps(dict(temas=[], artigos={ARXIV: 2})))
         versoes.CLASSIFICACOES.mkdir()
         self.troca(classificacao, CLASSIFICACOES=versoes.CLASSIFICACOES)
         classificacao.arquivo(ARXIV, "resumo", "haiku").write_text(json.dumps(dict(chave=ARXIV, tipo="resumo", modelo="haiku", versoes={}, respostas={"a": 1})))
         versoes.leva_o_que_ja_foi_feito({ARXIV: REVISTA})
         self.assertEqual(marcas.le_marcas()["lido"], [ARXIV, REVISTA])
+        self.assertEqual(marcas.le_marcas()["etiquetas"][0]["artigos"], [ARXIV, REVISTA])
         self.assertEqual(json.loads(versoes.TEMAS.read_text())["artigos"], {ARXIV: 2, REVISTA: 2})
         self.assertEqual([classificacao.le_salvo(d, "resumo", "haiku")["respostas"] for d in (ARXIV, REVISTA)], [{"a": 1}] * 2)
 

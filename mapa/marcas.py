@@ -8,7 +8,7 @@ FORA, LIDO, ESSENCIAL, FICHADO = TODAS = "fora", "lido", "essencial", "fichado"
 
 
 def le_marcas():
-    return dict({m: [] for m in TODAS}, motivos={}) | (json.loads(MARCAS.read_text()) if MARCAS.exists() else {})
+    return dict({m: [] for m in TODAS}, motivos={}, etiquetas=[]) | (json.loads(MARCAS.read_text()) if MARCAS.exists() else {})
 
 
 def marca(chave, qual, ligada):
