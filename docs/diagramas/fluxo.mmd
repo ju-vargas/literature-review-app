@@ -1,11 +1,16 @@
 flowchart LR
   botoes["Botões da página"] --> servidor(["abrir<br/>servidor.py e tarefas.py"])
-  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar & sugerir & buscar & separar & confrontar
+  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar & sugerir & sugerirColunas & buscar & separar & confrontar
   servidor <-->|"cadastrar e aprovar"| termos[("dados/termos.json")]
   tela["Tela de projetos"] -->|"abrir ou criar reinicia"| servidor
   resumo[/"resumo.txt"/] --> sugerir(["sugerir<br/>sugestao.py e termos.py"])
   sugerir <--> claude4{{"Claude Code<br/>skill /sugerir-termos"}}
   sugerir -->|"esperam aprovação"| termos
+  resumo & grafo --> sugerirColunas(["sugerir-colunas<br/>sugestao.py e colunas.py"])
+  sugerirColunas <--> claude12{{"Claude Code<br/>skill /sugerir-colunas"}}
+  sugerirColunas <-->|"esperam aprovação"| perguntasjson[("dados/perguntas.json")]
+  servidor <-->|"adicionar, aceitar e tirar"| perguntasjson
+  perguntasjson -->|"só as ativas"| classificar
   termos -->|"só os aprovados"| buscar(["buscar<br/>busca.py e bases.py"])
   buscar <--> abertas{{"OpenAlex, Crossref<br/>e arXiv"}}
   buscar <--> candidatos[("dados/candidatos.json")]
@@ -22,7 +27,7 @@ flowchart LR
   servidor -->|"aceitar"| incluidos[("dados/incluidos.json")]
   servidor -->|"recusar"| recusados[("dados/recusados.json")]
   servidor <--> marcas[("dados/marcas.json")]
-  marcas -->|"só os em uso"| classificar & agrupar & perguntar & sugerir
+  marcas -->|"só os em uso"| classificar & agrupar & perguntar & sugerir & sugerirColunas
   incluidos --> coletar
   pdfs[/"PDFs e .bib do projeto"/] --> identificar(["identificar<br/>acervo.py"])
   identificar <--> crossref{{"Crossref"}}

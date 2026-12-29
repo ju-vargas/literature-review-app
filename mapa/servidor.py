@@ -22,7 +22,7 @@ from mapa.trava import EmUso, travado
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 PERGUNTAS = ("perguntar", "consultar", "consultarLidos")
 MAIOR_PEDIDO = 5_000_000
-LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=40, pergunta_da_coluna=500, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000, etiqueta=etiquetas.NOME, titulo_do_grupo=anotacoes.TITULO, rotulo=anotacoes.ROTULO, anotacao=anotacoes.TEXTO)  # em caracteres; a pagina recebe em /api/estado
+LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=colunas.NOME, pergunta_da_coluna=colunas.TEXTO, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000, etiqueta=etiquetas.NOME, titulo_do_grupo=anotacoes.TITULO, rotulo=anotacoes.ROTULO, anotacao=anotacoes.TEXTO)  # em caracteres; a pagina recebe em /api/estado
 
 
 def falta(chave, tipo, modelo, perguntas, refazer=False):
@@ -43,7 +43,7 @@ def previas(nos):
     varias = lambda artigos: dict(modelo=MODELO_TEMAS, artigos=artigos, chamadas=grupos.chamadas(artigos))
     contas = dict(classificar=dict(modelo=MODELO, artigos=novos, chamadas=novos), reclassificar=dict(modelo=MODELO, artigos=antigos, chamadas=antigos),
                 agrupar=uma(MODELO_TEMAS, sem_tema), reagrupar=uma(MODELO_TEMAS, len(nos)), texto=uma(MODELO, 1),
-                perguntar=uma(MODELO_PERGUNTAR, len(nos)), sugerir=dict(modelo=MODELO_PERGUNTAR, artigos=len(nos), chamadas=1),
+                perguntar=uma(MODELO_PERGUNTAR, len(nos)), sugerir=dict(modelo=MODELO_PERGUNTAR, artigos=len(nos), chamadas=1), sugerirColunas=uma(MODELO_PERGUNTAR, len(nos)),
                 separar=varias(len(grupos.sem_grupo())), reseparar=varias(len(busca.pendentes())))
     contas["confrontar"] = uma(MODELO_PERGUNTAR, len(busca.pendentes()))  # a pagina mostra so os escolhidos
     if {c for c, _ in GABARITO} <= {chave_artigo(n) for n in todos}:  # o gabarito e do TCC

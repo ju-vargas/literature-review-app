@@ -33,7 +33,7 @@ The opening screen, outside the projects, has two tabs: **Projects** and **APIs 
 - **Reading queue**: what is left to read, in order, with the reason.
 - **Articles**: the full list, with your own labels, the use and reading marks and the selected articles as a `.bib` file or as a CSV with citation and BibTeX. Click a column name to filter by it.
 - **My excerpts**: highlights, notes and saved answers, in groups.
-- **Matrix**: yes or no questions, answered for each article.
+- **Matrix**: yes or no questions, answered for each article. Write them yourself or ask Claude to suggest some and add the ones you want.
 - **Citations** and **Shared references**: graphs of the articles.
 - **Timeline**: the articles by year, with the most traveled citation route (*main path*, SPC weight). It only sees what is in the project.
 - **Neighborhoods**: who each article cites and who cites it.
@@ -73,6 +73,7 @@ All of them also run in the terminal, after `python3 -m mapa`.
 | Ask only what I have read | `consultar "..." --lidos` | 2, Sonnet |
 | Ask, in the PDF reader | `explicar` | 1, Sonnet |
 | Suggest terms | `sugerir "..."` | 1, Sonnet |
+| Suggest columns for the matrix | `sugerir-colunas` | 1, Sonnet |
 | Sort into groups the articles to screen | `separar` | 1 per 60 articles, Sonnet |
 | Compare with my research | `confrontar <group>` | 1, Sonnet |
 | Compare with what I have read | `comparar` | 1 per pair, Sonnet |
@@ -110,6 +111,7 @@ Everything the program asks Claude is a skill, in `.claude/skills/`, and comes w
 - `responder-com-trechos`: answers with literal excerpts.
 - `explicar-trecho`: answers a question about the article open in the reader.
 - `sugerir-termos`: suggests search terms.
+- `sugerir-colunas`: suggests yes or no questions for the matrix.
 - `agrupar-artigos`: sorts articles by topic.
 - `classificar-artigo`: fills in the matrix. Changing this one marks the current answers as old.
 - `classificar-citacoes`: tells the intention of each citation.

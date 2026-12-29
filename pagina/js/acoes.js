@@ -13,6 +13,8 @@ const ACOES = {
     explica: "Lists platforms (FPGA, GPU, ASIC), test scenarios and algorithms used for comparison." },
   sugerir: { nome: "Suggest terms", envia: "your research summary (the text on the Project screen), your question, if any, the titles of the articles in use and the terms already added",
     explica: "Claude suggests 3 to 8 terms. None is searched before you approve it." },
+  sugerirColunas: { nome: "Suggest columns", envia: `your research summary (the text on the Project screen), the current, removed and suggested columns and, for the articles in use, ${RESUMOS}`,
+    explica: "Claude suggests up to 6 yes or no questions to compare the articles. None enters the matrix before you add it, in Edit columns." },
   separar: { nome: "Sort into groups", conta: true, envia: `for the articles waiting to be screened that have no group yet, ${RESUMOS}`, nada: "All the articles already have a group." },
   reseparar: { nome: "Redo the groups", conta: true, envia: `for the articles waiting to be screened, ${RESUMOS}`, nada: "No article is waiting to be screened.", explica: "Creates a new set of groups. The current groups are replaced, and comparisons with your research no longer appear in groups whose name changes." },
   confrontar: { nome: "Compare with my research", envia: `your research summary (the text on the Project screen) and, for the selected articles, ${RESUMOS}`,
@@ -44,7 +46,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Acoes de cada vista. As de "novas" so aparecem quando ha algo a fazer; as de "mais" ficam no menu. */
 const DA_DIVISAO = { novas: ["agrupar"], mais: ["reagrupar"] };
-const ACOES_DA_VISTA = { ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, lei: {}, tre: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["classificar"], mais: ["reclassificar", "avaliar"] } };
+const ACOES_DA_VISTA = { ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, lei: {}, tre: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["sugerirColunas", "classificar"], mais: ["reclassificar", "avaliar"] } };
 const VISTAS_COM_GRUPO = ["cit", "ref", "tem", "ego"];
 const pendentes = acao => situacao.previas?.[acao]?.chamadas || 0;
 
@@ -53,7 +55,8 @@ const aDecidir = () => situacao.pendentes.length + (situacao.versoes?.duvidas.le
 function mostraAcoes() {
   const daVista = ACOES_DA_VISTA[estado.modo] || {}, daDivisao = VISTAS_COM_GRUPO.includes(estado.modo) && estado.cores === "temas" ? DA_DIVISAO : {};
   const novas = [...(daVista.novas || []), ...(daDivisao.novas || [])], mais = [...(daVista.mais || []), ...(daDivisao.mais || [])];
-  const editar = botao("Edit columns", "", abreColunas);
+  const editar = botao("Edit columns", "", abreColunas), porAprovar = colunas.filter(c => c.sugerida).length;
+  if (porAprovar) editar.append(" ", html("span", `${porAprovar} to review`, "selo"));
   editar.disabled = !podeAgir();
   $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoBib(), botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
   $("#mt").replaceChildren("Matrix", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} to fill in`, "selo")] : []));
@@ -190,7 +193,7 @@ function terminou({ acao, estado: fim }) {
     mostraSituacao();
     return;
   }
-  let [modo, onde] = { perguntar: ["ini", "respostas"], consultar: ["ini", "respostas"], consultarLidos: ["ini", "respostas"], comparar: ["fil", "fila"], tendencias: ["ten", "tendencias"], benchmarks: ["ten", "tendencias"], sugerir: ["bus", "termos"], ...Object.fromEntries(["buscar", "novidades", "separar", "reseparar", "vigiar"].map(a => [a, ["bus", "candidatos"]])) }[acao] || [];
+  let [modo, onde] = { perguntar: ["ini", "respostas"], consultar: ["ini", "respostas"], consultarLidos: ["ini", "respostas"], comparar: ["fil", "fila"], tendencias: ["ten", "tendencias"], benchmarks: ["ten", "tendencias"], sugerir: ["bus", "termos"], sugerirColunas: ["mat", "matriz"], ...Object.fromEntries(["buscar", "novidades", "separar", "reseparar", "vigiar"].map(a => [a, ["bus", "candidatos"]])) }[acao] || [];
   if (acao === "confrontar") [modo, onde] = ["bus", sessionStorage.getItem("grupoComparado") || "candidatos"];
   if (acao === "sugerir") estado.abas.termos = "sugeridos";
   if (onde && fim !== "cancelada") {

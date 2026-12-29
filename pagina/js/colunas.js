@@ -13,10 +13,13 @@ function abreColunas() {
     mostra();
     return !aviso.textContent;
   };
-  const mostra = () => lista.replaceChildren(...linhasDasColunas(true, "In the matrix", "Remove", "retirar", muda), ...linhasDasColunas(false, "Removed", "Put back", "repor", muda));
+  const mostra = () => lista.replaceChildren(
+    ...linhasDasColunas(c => c.sugerida, "Claude's suggestions", [["Add", "repor"], ["Reject", "retirar"]], muda),
+    ...linhasDasColunas(c => c.ativa, "In the matrix", [["Remove", "retirar"]], muda),
+    ...linhasDasColunas(c => !c.ativa && !c.sugerida, "Removed", [["Put back", "repor"]], muda));
   mostra();
   abreDialogo("Matrix columns", [html("p", "Changing the columns does not use Claude. A new column starts empty; to answer it, use \"Fill in the matrix\". A removed column keeps its answers.", "s"),
-    formularioDaColuna(muda), aviso, lista], [], { larga: true });
+    aviso, ...(colunas.some(c => c.sugerida) ? [lista, formularioDaColuna(muda)] : [formularioDaColuna(muda), lista])], [], { larga: true });
   $("#dialogo").addEventListener("close", () => { if (mudou && !rodando()) { guardaEstado(); location.reload(); } }, { once: true });
 }
 
@@ -45,14 +48,18 @@ function campo(nome, controle) {
   return l;
 }
 
-function linhasDasColunas(ativa, titulo, verbo, acao, muda) {
-  const daqui = colunas.filter(c => c.ativa === ativa);
+function linhasDasColunas(quais, titulo, acoes, muda) {
+  const daqui = colunas.filter(quais);
   if (!daqui.length) return [];
   return [html("h3", titulo), ...daqui.map(c => {
-    const linha = html("div", null, "achado"), dados = html("div"), b = botao(verbo, "", () => muda({ acao, id: c.id }));
-    b.setAttribute("aria-label", `${verbo}: ${c.nome}`);
-    dados.append(html("b", c.nome), html("div", c.texto, "s"), ...(ativa ? [contagemDaColuna(c.id)] : [])); // as respostas das retiradas nao vem para a pagina
-    linha.append(dados, b);
+    const linha = html("div", null, "achado"), dados = html("div"), botoes = html("div", null, "acoes");
+    botoes.append(...acoes.map(([verbo, acao]) => {
+      const b = botao(verbo, "", () => muda({ acao, id: c.id }));
+      b.setAttribute("aria-label", `${verbo}: ${c.nome}`);
+      return b;
+    }));
+    dados.append(html("b", c.nome), html("div", c.texto, "s"), ...(c.sugerida ? [html("div", "Why: " + c.motivo, "s")] : []), ...(c.ativa ? [contagemDaColuna(c.id)] : [])); // as respostas das retiradas nao vem para a pagina
+    linha.append(dados, botoes);
     return linha;
   })];
 }

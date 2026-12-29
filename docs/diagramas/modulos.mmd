@@ -150,6 +150,7 @@ classDiagram
   class sugestao {
     <<módulo>>
     +sugere(duvida)
+    +sugere_colunas()
   }
   class consulta {
     <<módulo>>
@@ -202,6 +203,7 @@ classDiagram
     <<módulo>>
     +ativas()
     +adiciona(nome, texto)
+    +sugere(sugestoes)
     +muda(id, ativa)
   }
   class anotacoes {
@@ -263,10 +265,12 @@ classDiagram
   bases ..> fontes
   servidor ..> termos
   servidor ..> grupos
-  cli ..> sugestao : sugerir
+  cli ..> sugestao : sugerir e sugerir-colunas
   cli ..> busca : buscar
   cli ..> grupos : separar
   sugestao ..> termos
+  sugestao ..> colunas
+  sugestao ..> matriz
   sugestao ..> classificacao
   sugestao ..> marcas
   busca ..> termos

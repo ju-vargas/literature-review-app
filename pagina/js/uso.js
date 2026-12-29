@@ -1,4 +1,4 @@
-const NOME_DA_SKILL = { "perguntar-acervo": "Ask my articles", "buscar-nos-textos": "Ask the full texts: search words", "responder-com-trechos": "Ask the full texts: answer", "explicar-trecho": "Ask, in the PDF reader", "sugerir-termos": "Suggest terms",
+const NOME_DA_SKILL = { "perguntar-acervo": "Ask my articles", "buscar-nos-textos": "Ask the full texts: search words", "responder-com-trechos": "Ask the full texts: answer", "explicar-trecho": "Ask, in the PDF reader", "sugerir-termos": "Suggest terms", "sugerir-colunas": "Suggest columns",
   "agrupar-artigos": "Sort into topics or groups", "classificar-artigo": "Fill in the matrix", "classificar-citacoes": "See why articles are cited", "extrair-benchmarks": "See how articles are evaluated", "comparar-artigos": "Compare with what I have read", "comparar-com-pesquisa": "Compare with my research" };
 const SOBRE_AS_BASES = {
   OpenAlex: { site: "https://openalex.org", serve: "Searches, abstracts, references, works per year and followed authors", recebe: "Terms, titles, DOIs and author codes" },
