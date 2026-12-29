@@ -13,6 +13,7 @@ COM_CLAUDE = {
     "texto": [["classificar-texto", "--", None, "-"]],  # None: o DOI, ja conferido
     "perguntar": [["perguntar", "-"]],
     "sugerir": [["sugerir", "-"]],
+    "sugerirColunas": [["sugerir-colunas"]],
     "consultar": [["consultar", "-"]],
     "consultarLidos": [["consultar", "--lidos", "-"]],
     "intencoes": [["intencoes"]],

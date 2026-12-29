@@ -145,7 +145,7 @@ dialog.claude section{margin:16px 0}dialog.claude section h3{margin:0 0 4px;font
 .pe{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .periodo{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;margin-bottom:16px}.periodo label{display:grid;gap:4px}.periodo input{width:112px}.periodo p{margin:0;padding:4px 0}
 .nova-coluna{display:grid;gap:8px}.nova-coluna label{display:grid;gap:4px}.nova-coluna button{justify-self:start}
-.erro{color:#8a2720;font-weight:600}
+.erro{color:#8a2720;font-weight:600}#erro-das-colunas:empty{display:none}#colunas>.abas{margin-top:32px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--f-nota);background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:8px;max-height:50vh;overflow:auto}
 body.sem-menu{--esquerda:0px!important}.sem-menu :is(#lateral,#divisa-esquerda){display:none}body:not(.sem-menu) #abre-menu{display:none}.do-menu{flex:none;display:flex;padding:6px;border-color:transparent;background:none}.do-menu:hover{background:var(--painel)}#alto-do-menu{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#alto-do-menu h1{min-width:0;overflow-wrap:anywhere}#abre-menu{margin:0 -12px 0 -7px}#abre-menu+h2{margin-right:auto}
 .divisa{z-index:5;width:11px;cursor:col-resize;touch-action:none}

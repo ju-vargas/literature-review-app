@@ -350,6 +350,46 @@ class Sugestao(ComPasta):
         self.assertNotIn("ra", self.skill.call_args.args[1].split("<artigos>")[1].split())
 
 
+class SugestaoDeColunas(ComServidor):
+    def setUp(self):
+        super().setUp()
+        self.troca(classificacao, CLASSIFICACOES=self.pasta)
+        self.troca(matriz, GERADOS=self.pasta, le_nos=lambda: NOS)
+
+    def sugere(self, *nomes):
+        resposta = dict(structured_output=dict(colunas=[dict(nome=n, texto=f"{n}?", motivo="m") for n in nomes]))
+        with patch.object(sugestao, "chama_skill", return_value=resposta) as self.skill:
+            sugestao.sugere_colunas()
+
+    def test_so_entra_na_matriz_depois_de_aceita(self):
+        antes = json.loads(self.pede("/api/estado")[1])["previas"]["classificar"]
+        self.sugere("Open  source", "open source", "x" * 41, " ", colunas.INICIAIS[0]["nome"].upper())
+        nova = dict(id="open_source", nome="Open source", texto="Open source?")
+        self.assertEqual(colunas.le_colunas()[len(colunas.INICIAIS):], [nova | dict(ativa=False, sugerida=True, motivo="m")])
+        self.assertEqual(colunas.ativas(), [c | dict(ativa=True) for c in colunas.INICIAIS])
+        self.assertEqual(json.loads(self.pede("/api/estado")[1])["previas"]["classificar"], antes)
+        self.assertIn('"sugerida": true', (self.pasta / "matriz.js").read_text())
+        self.assertEqual(json.loads(self.pede("/api/coluna", dict(acao="repor", id="open_source"))[1])[-1], nova | dict(ativa=True))
+
+    def test_recusada_vai_no_pedido_e_nao_volta(self):
+        self.sugere("Open source")
+        self.assertEqual(json.loads(self.pede("/api/coluna", dict(acao="retirar", id="open_source"))[1])[-1], dict(id="open_source", nome="Open source", texto="Open source?", ativa=False))
+        with self.assertRaises(SystemExit):
+            self.sugere("OPEN source")
+        self.assertIn("- Open source (removed): Open source?", self.skill.call_args.args[1])
+
+    def test_nao_aceita_nome_que_ja_esta_na_matriz(self):
+        self.sugere("Open source")
+        colunas.adiciona("open source", "Outra?")
+        self.assertEqual(self.pede("/api/coluna", dict(acao="repor", id="open_source"))[0], 400)
+
+    def test_sem_artigos_em_uso_nada_vai_ao_claude(self):
+        self.troca(sugestao, le_nos=lambda: [])
+        with self.assertRaisesRegex(SystemExit, "Nothing was sent"):
+            self.sugere("Open source")
+        self.skill.assert_not_called()
+
+
 class Busca(ComPasta):
     def busca(self, *respostas, acao=busca.busca_pendentes):
         with patch.object(busca, "busca_artigos", side_effect=respostas) as self.api:

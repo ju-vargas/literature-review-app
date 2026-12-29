@@ -35,6 +35,7 @@ def cria_leitor():
     c.add_argument("--avisar", action="store_true", help="shows a desktop notification")
     c = comandos.add_parser("sugerir", help="suggests search terms, which wait for your approval (uses your Claude plan)")
     c.add_argument("duvida", nargs="?", default="", help="a question in quotes, or - to read from standard input; without it, uses only the research summary")
+    comandos.add_parser("sugerir-colunas", help="suggests matrix columns, which wait for your approval (uses your Claude plan)")
     c = comandos.add_parser("buscar", help="searches the databases for the approved terms still missing")
     c = c.add_mutually_exclusive_group()
     c.add_argument("--periodo", default="", help="repeats all the approved terms, only among articles from these years: 2018-2022, 2018- or, with an equals sign, --periodo=-2022; - reads from standard input, and an empty one searches all years")
@@ -147,6 +148,9 @@ def roda(a):
     elif a.comando == "sugerir":
         from mapa.sugestao import sugere
         sugere(sys.stdin.read() if a.duvida == "-" else a.duvida)
+    elif a.comando == "sugerir-colunas":
+        from mapa.sugestao import sugere_colunas
+        sugere_colunas()
     elif a.comando == "buscar":
         from mapa.busca import busca_no_periodo, busca_novidades
         try:
