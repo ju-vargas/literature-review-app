@@ -174,6 +174,7 @@ def une_versoes(artigos, fontes):
 
 
 def coleta():
+    """Devolve o aviso do que faltou baixar, ou vazio."""
     artigos = json.loads(ARTIGOS.read_text()) if ARTIGOS.exists() else []  # sem PDFs, so ha os aceitos na busca
     completa_sem_doi(artigos)
     artigos = junta_incluidos(artigos, le_incluidos())
@@ -186,3 +187,4 @@ def coleta():
     grava_js(GERADOS / "dados.js", DADOS=grafo)
     confere_versoes()
     mostra_resumo(grafo)
+    return fontes["aviso"]

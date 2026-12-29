@@ -171,6 +171,13 @@ classDiagram
     +busca_artigos(termo, desde, so, ate)
     +junta(por_base)
   }
+  class uso {
+    <<módulo>>
+    +registra_resposta(url, resposta)
+    +registra_claude(skill, modelo, resposta)
+    +resumo()
+    +le_plano()
+  }
   class grupos {
     <<módulo>>
     +separa(refazer)

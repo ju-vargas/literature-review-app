@@ -1,5 +1,7 @@
 import json, os, sys, tarfile, tempfile, unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from mapa import classificacao, cli, copia, fontes, grafo, projetos, servidor
 from testes.test_servidor import ComServidor
@@ -151,6 +153,27 @@ class ProjetoVazio(unittest.TestCase):
         with patch.object(fontes.requests, "request") as rede:
             fontes.coleta_fontes([])
         rede.assert_not_called()
+
+    def test_limite_da_openalex_para_na_hora_com_uma_explicacao(self):
+        cheia = SimpleNamespace(status_code=429, ok=False, headers={"Retry-After": "22334"})
+        with tempfile.TemporaryDirectory() as pasta, patch.object(fontes, "BRUTO", Path(pasta)), patch.object(fontes.time, "sleep") as pausa, \
+                patch.dict(os.environ), patch.object(fontes.requests, "request", return_value=cheia) as rede:
+            os.environ.pop(fontes.CHAVE_OPENALEX, None)
+            with self.assertRaisesRegex(SystemExit, "api.openalex.org .* 6 h 13 min.*" + fontes.CHAVE_OPENALEX):
+                fontes.coleta_fontes(["10.1/a"])
+            self.assertEqual(rede.call_args.kwargs["headers"], {})
+            os.environ[fontes.CHAVE_OPENALEX] = "segredo"
+            with self.assertRaises(SystemExit) as erro:
+                fontes.coleta_fontes(["10.1/a"])
+            self.assertEqual(rede.call_args.kwargs["headers"], {"Authorization": "Bearer segredo"})
+            self.assertNotIn("segredo", str(rede.call_args.kwargs["params"]))
+            self.assertNotIn("segredo", str(erro.exception))
+            with ThreadPoolExecutor(2) as ex:
+                refs, aviso = fontes.referencias_openalex(["W1"], ex)
+            self.assertEqual(refs, {})
+            self.assertIn("6 h 13 min", aviso)
+        pausa.assert_not_called()
+        self.assertEqual(rede.call_count, 3)
 
     def test_coleta_os_aceitos_na_busca_mesmo_sem_nenhum_pdf_identificado(self):
         with tempfile.TemporaryDirectory() as pasta, patch.object(grafo, "ARTIGOS", Path(pasta) / "artigos.json"), \

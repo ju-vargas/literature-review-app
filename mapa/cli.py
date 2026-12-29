@@ -94,12 +94,14 @@ def roda(a):
         from mapa.grafo import coleta
         from mapa.matriz import grava_matriz
         from mapa.temas import grava_temas, le_divisao
-        coleta()
+        aviso = coleta()
         grava_matriz()
         grava_temas(le_nos(), le_divisao())
         leitura.mostra(leitura.atualiza())
         citacoes.atualiza()
         comunidades.publica(json.loads(GRAFO.read_text()), le_divisao())
+        if aviso:
+            raise SystemExit(f"The articles are on the map, but some cited references are missing. To complete them, use Add PDFs from the folder later. {aviso}")
     elif a.comando == "classificar":
         from mapa.matriz import gera_matriz
         gera_matriz(a.refazer)

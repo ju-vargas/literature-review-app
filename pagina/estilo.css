@@ -165,13 +165,20 @@ body.puxando{user-select:none;cursor:col-resize}
 .formulario{display:grid;gap:12px}.formulario label{display:grid;gap:4px}.formulario input{width:100%}
 body.projetos{display:block;height:auto;min-height:100vh}
 .projetos main{display:block;border:0;max-width:1400px;margin:auto;padding:48px var(--margem)}
-.projetos h1{font-size:var(--f-numero)}.projetos main>p{margin:8px 0 24px;padding-bottom:24px;border-bottom:1px solid var(--linha)}
+.projetos h1{font-size:var(--f-numero)}.projetos #apoio{margin:8px 0 24px;padding-bottom:24px;border-bottom:1px solid var(--linha)}
 #projetos{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
 #projetos .abre{border-color:var(--linha);display:flex;flex-direction:column;gap:8px;text-align:left;border-radius:12px;padding:24px;min-height:190px}#projetos .abre:hover{border-color:var(--t1)}
 #projetos b{font:400 var(--f-secao)/1.15 var(--letra);overflow-wrap:anywhere}#projetos .trecho{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--t2)}
 #projetos .pe-do-cartao{margin-top:auto;display:flex;justify-content:space-between;gap:8px;font-size:var(--f-nota)}#projetos .cartao-do-projeto{grid-template-rows:1fr auto}
 /* novo projeto: uma coluna estreita. 8px entre titulo, campo e explicacao; 32px entre campos; 48px entre partes */
-.projetos main.criando{max-width:calc(720px + 2*var(--margem))}.criando #apoio{margin-bottom:32px;padding-bottom:32px}
+#tela-projetos.criando{max-width:720px;margin:auto}
+.projetos main>.abas{margin:0 0 32px}.projetos [role=tab]{font-size:var(--f-parte)}
+#tela-uso h2{font-size:var(--f-secao);margin:40px 0 4px}#tela-uso h3{margin:0;font-size:var(--f-parte)}#tela-uso p{margin:4px 0}
+.cartoes-de-uso{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px;margin-top:16px}
+.cartao-de-uso{display:grid;align-content:start;gap:16px;border:1px solid var(--linha);border-radius:12px;background:var(--papel);padding:24px;box-shadow:var(--sombra)}.cartao-de-uso .cabeca{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.cartao-de-uso button{justify-self:start}
+.cartao-de-uso dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.cartao-de-uso dt{color:var(--t2)}.cartao-de-uso dd{margin:0;overflow-wrap:anywhere}
+.medidor{height:12px;margin:4px 0;border:1px solid var(--controle);border-radius:999px;background:var(--painel);overflow:hidden}.medidor>div{height:100%;background:var(--t2)}.medidor.claude>div{background:var(--claude)}
+.rolagem{overflow-x:auto}.cartoes-de-uso+.rolagem{margin-top:24px}.tabela-de-uso{width:100%;border-collapse:collapse}.tabela-de-uso :is(th,td){padding:8px 16px 8px 0;text-align:right;border-bottom:1px solid var(--linha);font-variant-numeric:tabular-nums}.tabela-de-uso :is(th,td):first-child{text-align:left}.tabela-de-uso th{font-size:var(--f-nota);color:var(--t2)}.tabela-de-uso tfoot td{font-weight:600;border:0}.criando #apoio{margin-bottom:32px;padding-bottom:32px}
 #criar .formulario{gap:32px}#criar label{gap:8px}#criar .rotulo{font-weight:600}#criar :is(input,textarea){padding:12px 16px}#criar label .s{font-size:var(--f-nota)}
 #criar .parte-dos-arquivos{display:grid;gap:24px;margin-top:16px;padding-top:32px;border-top:1px solid var(--linha)}#criar .parte-dos-arquivos label{align-content:start}#criar h2{font-size:var(--f-secao)}
 @media (min-width:640px){#criar .parte-dos-arquivos{grid-template-columns:1fr 1fr}#criar h2{grid-column:1/-1}}

@@ -1,11 +1,11 @@
 """Busca por palavras nas bases abertas: OpenAlex, Crossref e arXiv. Nao usa o Claude."""
-import html, os, re, time
+import html, re, time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import requests
-from mapa import consulta as consultas
-from mapa.fontes import CAMPOS_OA, CROSSREF, ESPERA, OPENALEX, resumo_openalex
+from mapa import consulta as consultas, uso
+from mapa.fontes import CAMPOS_OA, CROSSREF, ESPERA, OPENALEX, autorizacao, resumo_openalex
 from mapa.textos import limpa_doi, norm
 from mapa.versoes import junta_dois
 
@@ -17,7 +17,6 @@ RESULTADOS = 25  # por termo e por base
 CONFERIDOS_CROSSREF = 100  # a Crossref ignora AND, OR e aspas; destes, ficam so os que cumprem o termo
 INTERVALO_ARXIV = 3  # pedido pelas regras de uso do arXiv
 TENTATIVAS, MAIOR_PAUSA = 2, 60
-CHAVE_OPENALEX = "MAPA_OPENALEX_CHAVE"  # opcional e gratuita, em openalex.org
 
 
 class Limite(RuntimeError):
@@ -31,7 +30,7 @@ def pausa_pedida(resposta):
 
 def consulta(url, params):
     for tentativa in range(TENTATIVAS):
-        r = requests.get(url, params=params, timeout=ESPERA)
+        r = uso.registra_resposta(url, requests.get(url, params=params, headers=autorizacao(url), timeout=ESPERA))
         if r.status_code != 429:
             break
         pausa = pausa_pedida(r)
@@ -80,8 +79,6 @@ def busca_openalex(termo, desde, ate=None):
     params = {"search": termo, "per-page": RESULTADOS, "select": CAMPOS_DA_BUSCA}
     if filtros := [f"{nome}:{dia}" for nome, dia in (("from_publication_date", desde), ("to_publication_date", ate)) if dia]:
         params["filter"] = ",".join(filtros)
-    if os.environ.get(CHAVE_OPENALEX):
-        params["api_key"] = os.environ[CHAVE_OPENALEX]
     return [de_openalex(o) for o in consulta(OPENALEX, params).json()["results"]]
 
 

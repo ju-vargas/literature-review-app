@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys
 from datetime import date, timedelta
 import requests
 from mapa import busca, projetos, termos
-from mapa.bases import BASES, CAMPOS_DA_BUSCA, CHAVE_OPENALEX, Limite, consulta, de_openalex, junta
+from mapa.bases import BASES, CAMPOS_DA_BUSCA, Limite, consulta, de_openalex, junta
 from mapa.classificacao import SEM_CLAUDE, chave_artigo
 from mapa.config import ALERTAS, BRUTO, PROJETO
 from mapa.fontes import OPENALEX
@@ -44,8 +44,6 @@ def segue(id, nos, sim=True):
 
 def busca_autor(id, desde):
     params = {"filter": f"authorships.author.id:{id},from_publication_date:{desde}", "per-page": 50, "sort": "publication_date:desc", "select": CAMPOS_DA_BUSCA}
-    if os.environ.get(CHAVE_OPENALEX):
-        params["api_key"] = os.environ[CHAVE_OPENALEX]
     return junta({"OpenAlex": [de_openalex(o) for o in consulta(OPENALEX, params).json()["results"]]})
 
 
