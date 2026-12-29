@@ -4,6 +4,7 @@ As respostas ficam em dados/bruto; apague um arquivo de la para baixar de novo.
 """
 import hashlib, json, os, re, time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from urllib.parse import urlsplit
 import requests
 from mapa import uso
@@ -23,6 +24,9 @@ ESPERA = 40
 
 class LimiteAtingido(SystemExit):
     """Sem tratamento, encerra o comando com a explicacao."""
+    def __init__(self, explicacao, segundos=0):
+        super().__init__(explicacao)
+        self.volta = (uso.agora() + timedelta(seconds=segundos)).isoformat() if segundos else None
 
 
 def autorizacao(url):
@@ -69,7 +73,7 @@ def baixar(nome, url, metodo="get", opcional=False, **kw):
         print(f"WARNING: {nome} unavailable (HTTP {r.status_code}); run it again later to complete the data")
         return None
     if r.status_code == 429:
-        raise LimiteAtingido(explica_limite(url, segundos_pedidos(r)))
+        raise LimiteAtingido(explica_limite(url, segundos_pedidos(r)), segundos_pedidos(r))
     r.raise_for_status()
     BRUTO.mkdir(parents=True, exist_ok=True)
     grava(arq, r.text)
@@ -111,18 +115,20 @@ def obras_openalex(dois):
 
 
 def referencias_openalex(ids, executor):
-    """Devolve (referencias, aviso). Se o limite acabar no meio, o mapa sai com as que ja vieram: os artigos nao dependem delas."""
-    avisos = []
+    """Devolve (referencias, faltas). Se o limite acabar no meio, o mapa sai com as que ja vieram: os artigos nao dependem delas."""
+    limites, perdidas = [], []
 
     def baixa_lote(lote):
         try:
             return baixar(nome_do_lote("oa_refs", lote), OPENALEX, params={
                 "filter": "openalex:" + "|".join(lote), "per-page": 100, "select": "id,doi,title,publication_year"})["results"]
         except LimiteAtingido as e:
-            avisos.append(str(e))
+            limites.append(e)
+            perdidas.extend(lote)
             return []
 
-    return {w["id"]: w for parte in executor.map(baixa_lote, lotes(ids, 50)) for w in parte}, avisos[0] if avisos else ""
+    refs = {w["id"]: w for parte in executor.map(baixa_lote, lotes(ids, 50)) for w in parte}
+    return refs, dict(faltam=len(perdidas), total=len(ids), volta=limites[0].volta if limites else None, aviso=str(limites[0]) if limites else "")
 
 
 def obras_semantic(dois):
@@ -148,6 +154,6 @@ def coleta_fontes(dois):
     with ThreadPoolExecutor(4) as ex:
         semantic = ex.submit(obras_semantic, dois)
         crossref = obras_crossref(dois, ex)
-        refs, aviso = referencias_openalex(ids, ex)
+        refs, faltas = referencias_openalex(ids, ex)
         print(f"distinct references on OpenAlex: {len(ids)}, resolved: {len(refs)}")
-        return dict(openalex=openalex, semantic=semantic.result(), crossref=crossref, refs_openalex=refs, aviso=aviso)
+        return dict(openalex=openalex, semantic=semantic.result(), crossref=crossref, refs_openalex=refs, faltas=faltas)

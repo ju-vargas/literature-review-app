@@ -12,7 +12,7 @@ from urllib.request import url2pathname
 from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, etiquetas, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, uso, versoes
 from mapa.avaliacao import GABARITO
 from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
-from mapa.config import CONTEXTOS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
+from mapa.config import CONTEXTOS, FALTAS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
 from mapa.fontes import CHAVE_OPENALEX, confere_openalex
 from mapa.matriz import publica_matriz
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
@@ -175,7 +175,7 @@ class Pedido(BaseHTTPRequestHandler):
         no_mapa = {c for n in nos for c in busca.chaves(n)}
         com_pdf = {c for n in nos if n["pdf"] for c in busca.chaves(n)}
         incluidos = [dict(doi=i["doi"], titulo=i["titulo"], pdf_aberto=i.get("pdf_aberto"), no_mapa=not no_mapa.isdisjoint(busca.chaves(i)), tem_pdf=not com_pdf.isdisjoint(busca.chaves(i))) for i in busca.le_incluidos()]
-        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, pdfs_novos=len(acervo.pdfs_novos()),
+        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, faltas=busca.le_json(FALTAS, None), pdfs_novos=len(acervo.pdfs_novos()),
                     termos=busca.termos_e_buscas(), pendentes=[a["doi"] for a in busca.pendentes()], recusados=[r["doi"] for r in recusados], motivos={r["doi"]: r["motivo"] for r in recusados},
                     versoes=self.versoes(nos), parecidos=redundancia.do_projeto(), alertas=alertas.le_alertas() | dict(ligados=bool(projetos.le(PROJETO).get("alertas"))), marcas=marcas.le_marcas(), limites=LIMITES)
 

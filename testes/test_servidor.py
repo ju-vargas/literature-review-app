@@ -103,7 +103,7 @@ class ComServidor(ComPasta):
     def setUp(self):
         super().setUp()
         (self.pasta / "bruto").mkdir()
-        self.troca(servidor, GRAFO=self.pasta, le_nos=lambda: NOS, le_divisao=lambda: dict(temas=[], artigos={}))
+        self.troca(servidor, GRAFO=self.pasta, FALTAS=self.pasta / "faltas.json", le_nos=lambda: NOS, le_divisao=lambda: dict(temas=[], artigos={}))
         self.servidor = servidor.Servidor(0, Tarefas(programa("print('feito')")))
         threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
         self.addCleanup(self.servidor.server_close)
@@ -158,6 +158,12 @@ class ServePagina(ComServidor):
         self.assertEqual(estado["tarefa"]["mensagens"], ["feito"])
         self.assertEqual(estado["limites"], servidor.LIMITES)
         self.assertEqual({a: p["artigos"] for a, p in estado["previas"].items() if a in ("classificar", "agrupar")}, dict(classificar=1, agrupar=2))
+
+    def test_mostra_as_referencias_que_a_ultima_coleta_nao_baixou(self):
+        self.assertIsNone(json.loads(self.pede("/api/estado")[1])["faltas"])
+        faltas = dict(faltam=50, total=120, volta=None, aviso="limite")
+        (self.pasta / "faltas.json").write_text(json.dumps(faltas))
+        self.assertEqual(json.loads(self.pede("/api/estado")[1])["faltas"], faltas)
 
     def test_aceita_recusa_e_reabre_so_o_que_veio_da_busca(self):
         self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="aceitar"))[0], 400)

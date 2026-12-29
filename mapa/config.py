@@ -22,6 +22,7 @@ BUSCAS = DADOS / "buscas.json"  # contagens de cada busca, para o PRISMA
 MARCAS = DADOS / "marcas.json"
 COLUNAS = DADOS / "perguntas.json"
 RESPOSTAS = DADOS / "respostas.json"
+FALTAS = DADOS / "faltas.json"  # referencias citadas que a ultima coleta nao conseguiu baixar
 LEITURAS = DADOS / "leituras.json"  # onde esta o texto de cada artigo
 TEXTOS = DADOS / "textos"  # extraidos dos PDFs sem .md
 INDICE = DADOS / "indice.sqlite"  # busca nos textos; pode ser apagado, e refeito sozinho

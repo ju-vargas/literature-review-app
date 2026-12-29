@@ -89,7 +89,7 @@ function formularioDeSugestao() {
 }
 
 function atualizaBusca() {
-  const rolagem = $("#busca").scrollTop, sugerir = botaoDaAcao("sugerir");
+  const rolagem = $("#busca").scrollTop, listas = rolagemDasListas(), sugerir = botaoDaAcao("sugerir");
   sugerir.onclick = () => confirma("sugerir", { texto: estado.duvida.trim() });
   $("#acao-sugerir").replaceChildren(sugerir);
   mostraPassos();
@@ -98,7 +98,8 @@ function atualizaBusca() {
     { id: "recusados", nome: "Rejected", quantos: termosEm("recusado").length, conteudo: termosRecusados() }]) : [html("p", "No terms added yet.", "s")]));
   $("#nas-bases").replaceChildren(...buscaNasBases());
   $("#candidatos").replaceChildren(...versoesParaConferir(), ...listaDeCandidatos());
-  $("#decididos").replaceChildren(...esperaDoMapa(), ...abas("decididos", [{ id: "aceitos", nome: "Accepted", quantos: situacao.incluidos.length, conteudo: listaIncluidos() },
+  $("#decididos").replaceChildren(...caminhoDosAceitos(), ...abas("decididos", [{ id: "fora", nome: "Not in the bibliography yet", quantos: foraDaBibliografia().length, conteudo: listaIncluidos("fora", foraDaBibliografia()) },
+    { id: "dentro", nome: "In the bibliography", quantos: naBibliografia().length, conteudo: listaIncluidos("dentro", naBibliografia()) },
     { id: "recusados", nome: "Rejected", quantos: situacao.recusados.length, conteudo: listaRecusados() }]));
   $("#pdfs").replaceChildren(...pdfsParaBaixar());
   $("#alertas").replaceChildren(...secaoDosAlertas());
@@ -106,8 +107,20 @@ function atualizaBusca() {
   $("#busca").querySelectorAll("#termos button:not([role=tab]), form button").forEach(b => { b.disabled = !podeAgir(); });
   $("#busca").querySelectorAll(".decide-versao").forEach(b => { b.disabled = !podeAgir(); });
   $("#busca").querySelectorAll(".decide").forEach(b => { b.disabled = !podeDecidir(); });
+  document.querySelectorAll("#busca .lista-de-artigos").forEach(l => { l.scrollTop = listas.get(l.dataset.lista) || 0; });
   $("#busca").scrollTop = rolagem;
 }
+
+/** Decidir sobre um artigo redesenha as listas; cada uma volta para onde estava. */
+const rolagemDasListas = () => new Map([...document.querySelectorAll("#busca .lista-de-artigos")].map(l => [l.dataset.lista, l.scrollTop]));
+
+function listaDeArtigos(id, linhas) {
+  const lista = bloco("lista-de-artigos", ...linhas);
+  lista.dataset.lista = id;
+  return lista;
+}
+
+const cartaoDoQueFalta = (acao, titulo, ...textos) => bloco("cartao-de-acao o-que-falta", bloco("", html("h4", titulo), ...textos.map(t => typeof t === "string" ? html("p", t) : t)), acao);
 
 /** Passou por um periodo, por Buscar novidades ou pelos alertas, mas nao pela busca em todos os anos. */
 const soParte = t => !t.buscado && t.recentes != null;
@@ -115,12 +128,12 @@ const soParte = t => !t.buscado && t.recentes != null;
 /** Uma linha por passo, com o que ja foi feito. O sinal fica cheio quando nao falta nada; a busca so em parte dos anos tambem conta. */
 function mostraPassos() {
   const aprovados = termosEm("aprovado"), porBuscar = aprovados.filter(t => t.faltam.length), faltam = porBuscar.length, sugeridos = termosEm("sugerido").length;
-  const decidir = aDecidir(), decididos = situacao.incluidos.length + situacao.recusados.length, foraDoMapa = situacao.incluidos.filter(i => !i.no_mapa).length;
+  const decidir = aDecidir(), decididos = situacao.incluidos.length + situacao.recusados.length;
   const passos = {
     termos: [aprovados.length && !sugeridos, `${plural(aprovados.length, "approved", "approved")}${sugeridos ? `, ${plural(sugeridos, "suggestion", "suggestions")} to review` : ""}`],
     "nas-bases": [aprovados.length && porBuscar.every(soParte), !aprovados.length ? "needs an approved term" : faltam ? porBuscar.every(soParte) ? `${plural(faltam, "term searched", "terms searched")} only in some years` : plural(faltam, "term to search", "terms to search") : "all the terms have been searched"],
     candidatos: [candidatos.length && !decidir, decidir ? `${decidir} to screen` : candidatos.length ? "all screened" : "nothing found yet"],
-    decididos: [decididos && !foraDoMapa, decididos ? `${plural(situacao.incluidos.length, "accepted", "accepted")}, ${plural(situacao.recusados.length, "rejected", "rejected")}` : "none yet"],
+    decididos: [decididos && !foraDaBibliografia().length && !situacao.faltas?.faltam, decididos ? `${situacao.incluidos.length} accepted${situacao.incluidos.length ? ` (${naBibliografia().length} in the bibliography${foraDaBibliografia().length ? `, ${foraDaBibliografia().length} not yet` : ""})` : ""}, ${plural(situacao.recusados.length, "rejected", "rejected")}${situacao.faltas?.faltam ? ", citation data incomplete" : ""}` : "none yet"],
     pdfs: [situacao.incluidos.length && !semPdf().length && !situacao.pdfs_novos, situacaoDosPdfs()],
     alertas: [situacao.alertas?.ligados, situacao.alertas?.ligados ? "searches every week" : "off"],
   };
@@ -290,16 +303,19 @@ function linhaDoCandidato(a) {
 }
 
 function linhaDecidida(doi, titulo, detalhe, nome) {
-  const linha = html("div", null, "achado"), texto = html("div", titulo);
-  if (detalhe) texto.append(html("div", detalhe, "s"));
-  linha.append(texto, botaoDeDecisao(nome, "reabrir", [doi], titulo));
+  const linha = html("div", null, "achado"), desfazer = botaoDeDecisao(nome, "reabrir", [doi], titulo);
+  desfazer.classList.add("discreto");
+  linha.append(html("div", titulo), ...(detalhe ? [detalhe] : []), desfazer);
   return linha;
 }
 
-function listaIncluidos() {
-  const { incluidos } = situacao;
-  return incluidos.length ? [...incluidos.map(i => linhaDecidida(i.doi, i.titulo, i.tem_pdf ? "on the map, with PDF" : i.no_mapa ? "on the map, without PDF" : "not on the map yet", "Remove")),
-    html("p", "Removed articles leave the map when you use Add to the map or Add PDFs from the folder.", "s")] : [];
+const naBibliografia = () => situacao.incluidos.filter(i => i.no_mapa);
+const foraDaBibliografia = () => situacao.incluidos.filter(i => !i.no_mapa);
+
+function listaIncluidos(id, artigos) {
+  const situacaoDoPdf = i => i.no_mapa && pilula(i.tem_pdf ? "With PDF" : "Without PDF", i.tem_pdf ? "bom" : "neutro");
+  return artigos.length ? [listaDeArtigos(id, artigos.map(i => linhaDecidida(i.doi, i.titulo, situacaoDoPdf(i), "Remove"))),
+    html("p", "Removed articles leave the bibliography when you use Add to the bibliography or Add PDFs from the folder.", "s")] : [];
 }
 
 const semPdf = () => situacao.incluidos.filter(i => !i.tem_pdf);
@@ -318,34 +334,64 @@ function linkExterno(nome, endereco, descricao) {
   return a;
 }
 
-/** Os aceitos sem PDF, com os links, e a pasta onde guardar o que for baixado. */
-function pdfsParaBaixar() {
-  const pasta = html("p", "Download them from the links and save them in this folder, in any subfolder: ");
-  pasta.append(html("b", PROJETO.pasta), ". Then use the button below.");
-  const linhas = semPdf().map(({ doi, titulo, pdf_aberto }) => {
-    const linha = html("div", null, "achado"), links = html("div", null, "acoes");
-    links.append(...(pdf_aberto ? [linkExterno("Free PDF", pdf_aberto, titulo)] : []), linkExterno("Article page", "https://doi.org/" + encodeURI(doi), titulo));
-    linha.append(html("div", titulo), links);
-    return linha;
-  });
-  const acao = bloco("manutencao", bloco("cartao-de-acao", botaoDaAcao("atualizar"), html("p", ACOES.atualizar.explica, "s")));
-  return [pasta, ...(linhas.length ? linhas : [html("p", "The articles you accept appear here, with links to download them.", "s")]), acao];
+function linhaParaBaixar({ doi, titulo, pdf_aberto }) {
+  const linha = html("div", null, "achado");
+  linha.append(html("div", titulo), ...(pdf_aberto ? [linkExterno("Free PDF", pdf_aberto, titulo)] : []), linkExterno("Article page", "https://doi.org/" + encodeURI(doi), titulo));
+  return linha;
 }
 
-function esperaDoMapa() {
-  const { incluidos, recusados } = situacao, faltam = incluidos.filter(i => !i.no_mapa).length;
-  if (!incluidos.length && !recusados.length) return [html("p", "The articles you accept or reject appear here.", "s")];
-  if (!faltam) return [];
-  const p = html("p", `${plural(faltam, "accepted article is", "accepted articles are")} waiting to be added to the map. `);
-  p.append(botaoDaAcao("coletar"));
-  return [p];
+/** Os aceitos sem PDF, com os links, e a pasta onde guardar o que for baixado. */
+function pdfsParaBaixar() {
+  if (!situacao.incluidos.length && !situacao.pdfs_novos) return [html("p", "The articles you accept appear here, with links to download them.", "s")];
+  const livres = semPdf().filter(i => i.pdf_aberto), outros = semPdf().filter(i => !i.pdf_aberto), adicionar = botaoDaAcao("atualizar");
+  adicionar.classList.toggle("principal", !!situacao.pdfs_novos);
+  const parte = (id, nome, artigos) => ({ id, nome, quantos: artigos.length, conteudo: artigos.length ? [listaDeArtigos(id, artigos.map(linhaParaBaixar))] : [] });
+  return [cartaoDoQueFalta(adicionar, "Save the PDFs in this folder", html("p", PROJETO.pasta, "caminho"), html("p", "Any subfolder works. Then add them: the program identifies each PDF. Does not use Claude.", "s")),
+    ...abas("pdfs", [parte("livres", "Free PDF", livres), parte("so-pagina", "Only on the article page", outros)])];
+}
+
+/** Hora do dia, com a data so quando nao e hoje. */
+function quandoVolta(iso) {
+  const volta = new Date(iso), hora = volta.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return volta.toDateString() === new Date().toDateString() ? hora : `${hora} on ${volta.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}
+
+function topoDaEtapa(nome, situacaoDaEtapa, tom) {
+  const topo = html("span", null, "topo-da-etapa");
+  topo.append(nome, pilula(situacaoDaEtapa, tom));
+  return topo;
+}
+
+const comMilhar = n => n.toLocaleString("en-US");
+
+function etapaDasCitacoes({ faltas }) {
+  if (!faltas) return [topoDaEtapa("Citation data", "Not checked yet", "neutro"), "–", "cited references", "checked the next time you add articles or PDFs"];
+  const { faltam, total } = faltas;
+  return [topoDaEtapa("Citation data", ...(faltam ? ["Incomplete", "medio"] : ["Complete", "bom"])), comMilhar(total - faltam), "cited references", faltam ? `${comMilhar(faltam)} of ${comMilhar(total)} missing` : "none missing"];
+}
+
+function avisoDasCitacoes(volta, destaque) {
+  const espera = volta && new Date(volta) > new Date(), completar = botaoDaAcao("coletar");
+  completar.textContent = "Download the missing data";
+  completar.classList.toggle("principal", destaque && !espera);
+  return cartaoDoQueFalta(completar, espera ? `Download the rest after ${quandoVolta(volta)}` : "Download the rest of the citation data",
+    `OpenAlex reached its request limit${espera ? ", which resets at that time" : ""}. No article was left out, but Citations and Shared references may lack some links. What is already here is kept.`);
+}
+
+function caminhoDosAceitos() {
+  const { incluidos, recusados, faltas } = situacao, faltam = foraDaBibliografia().length, dentro = naBibliografia().length;
+  if (!incluidos.length && !recusados.length && !faltas?.faltam) return [html("p", "The articles you accept or reject appear here.", "s")];
+  const numeros = incluidos.length ? [cascata([
+    [topoDaEtapa("Accepted", "Done", "bom"), incluidos.length, incluidos.length === 1 ? "article" : "articles", `${recusados.length} rejected`],
+    [topoDaEtapa("Bibliography", ...(faltam ? ["Waiting for you", "medio"] : ["Done", "bom"])), dentro, "in the bibliography", faltam ? `${faltam} not yet` : "none left out"],
+    etapaDasCitacoes(situacao)])] : [];
+  return [...numeros,
+    ...(faltam ? [cartaoDoQueFalta(botaoDaAcao("coletar"), `Add ${plural(faltam, "accepted article", "accepted articles")}`, "Downloads their abstracts and references. Does not use Claude.")] : []),
+    ...(faltas?.faltam ? [avisoDasCitacoes(faltas.volta, !faltam)] : [])];
 }
 
 function listaRecusados() {
   const recusados = new Set(situacao.recusados), artigos = candidatos.filter(a => recusados.has(a.doi));
-  return artigos.map(a => {
-    const linha = linhaDecidida(a.doi, a.titulo, "", "Decide again");
-    linha.firstChild.append(html("br"), campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)));
-    return linha;
-  });
+  return artigos.length ? [listaDeArtigos("recusados", artigos.map(a => linhaDecidida(a.doi, a.titulo,
+    campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)), "Decide again")))] : [];
 }

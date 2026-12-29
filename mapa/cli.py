@@ -101,7 +101,7 @@ def roda(a):
         citacoes.atualiza()
         comunidades.publica(json.loads(GRAFO.read_text()), le_divisao())
         if aviso:
-            raise SystemExit(f"The articles are on the map, but some cited references are missing. To complete them, use Add PDFs from the folder later. {aviso}")
+            raise SystemExit(f"The articles are in the bibliography, but some cited references are missing. To complete them later, use Download the missing data, in Search articles, Decisions. {aviso}")
     elif a.comando == "classificar":
         from mapa.matriz import gera_matriz
         gera_matriz(a.refazer)

@@ -51,12 +51,12 @@ Unchecking **Use** does not delete an article: it just stops being sent to Claud
 1. **Search terms.** Add your own, with AND, OR, quotes and parentheses, or ask for suggestions. Only approved terms are searched.
 2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one. Fill in **From year** and **To year** to search only that period, or leave them blank for all years. A period repeats all the approved terms and does not count as the search of all years.
 3. **Articles to screen.** Accept or reject them one by one or a whole group. The reason for rejecting appears in PRISMA.
-4. **Decisions.** **Add to the map** takes the accepted articles into the collection. You can undo it.
+4. **Decisions.** **Add to the bibliography** takes the accepted articles into the collection, and each accepted article shows whether it is already there. If OpenAlex reaches its limit, a notice shows how many cited references are missing and when you can download the rest. You can undo it.
 5. **Download the PDFs.** Lists the accepted articles without a PDF, with the links.
 
 Articles without a DOI are left out. Crossref misses the ones that have no abstract. A preprint and the published version of the same work become a single article, and you can separate them later.
 
-OpenAlex has a daily limit for requests without a key, shared by everyone on your network, which searching and adding articles to the map can use up. A free key from [openalex.org](https://openalex.org) has its own limit: set `MAPA_OPENALEX_CHAVE` before opening the app.
+OpenAlex has a daily limit for requests without a key, shared by everyone on your network, which searching and adding articles to the bibliography can use up. A free key from [openalex.org](https://openalex.org) has its own limit: set `MAPA_OPENALEX_CHAVE` before opening the app.
 
 **Search every week** repeats the search on Mondays at 9 am, even with the page closed, and includes the authors you follow. It uses your user's systemd, which does not see the terminal variables: for it, set the key in `~/.config/environment.d/`. If you move the program folder, uncheck it and check it again.
 
