@@ -13,13 +13,13 @@ const FILTROS_DA_LISTA = [
 
 function montaLista() {
   const tabela = html("table"), cabecalho = html("thead"), linha = html("tr"), escolher = html("th", null, "para-escolher");
-  const todos = caixaDeMarcar("", "Select every article shown, for the CSV", marcada => {
+  const todos = caixaDeMarcar("", "Select every article shown, to download", marcada => {
     artigosDaLista().forEach(n => poeNoCsv(n, marcada));
     atualizaLista();
     mostraAcoes();
   });
   todos.caixa.id = "marca-todos";
-  todos.rotulo.title = "Select every article shown, for the CSV";
+  todos.rotulo.title = "Select every article shown, to download";
   escolher.append(todos.rotulo);
   linha.append(escolher, html("th", "Article"), html("th", "Topic"), ...FILTROS_DA_LISTA.map(f => cabecalhoComFiltro(f, atualizaLista)));
   cabecalho.append(linha);
@@ -97,7 +97,7 @@ function linkDoDoi(n) {
 }
 
 function caixaDoCsv(n) {
-  const { rotulo, caixa } = caixaDeMarcar("", "Add to CSV: " + n.curto, marcada => {
+  const { rotulo, caixa } = caixaDeMarcar("", "Select to download: " + n.curto, marcada => {
     poeNoCsv(n, marcada);
     atualizaMarcaTodos(artigosDaLista());
     mostraAcoes();
@@ -110,8 +110,19 @@ function apagaForaDeUso() {
   document.querySelectorAll("#lista tbody tr").forEach(tr => tr.classList.toggle("fora", foraDeUso(tr.artigo)));
 }
 
+function marcadosParaBaixar() {
+  return porAno(nos).filter(n => estado.paraBaixar.has(n.id));
+}
+
+function botaoDoBib() {
+  const comBibtex = marcadosParaBaixar().filter(n => n.latex?.bibtex), b = botao(`Download .bib (${comBibtex.length})`, "", () => baixaBib(comBibtex));
+  b.disabled = !comBibtex.length;
+  b.title = comBibtex.length ? "One BibTeX entry per article, ready for LaTeX. Articles already in your .bib keep their citation key." : "Select the articles you want to download, in the first column.";
+  return b;
+}
+
 function botaoDoCsv() {
-  const marcados = porAno(nos).filter(n => estado.paraBaixar.has(n.id)), b = botao(`Download CSV (${marcados.length})`, "", () => baixaCsv(marcados));
+  const marcados = marcadosParaBaixar(), b = botao(`Download CSV (${marcados.length})`, "", () => baixaCsv(marcados));
   b.disabled = !marcados.length;
   b.title = marcados.length ? "Title, LaTeX citation, BibTeX, topic, marks and matrix answers." : "Select the articles you want to download, in the first column.";
   return b;

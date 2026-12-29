@@ -55,7 +55,7 @@ function mostraAcoes() {
   const novas = [...(daVista.novas || []), ...(daDivisao.novas || [])], mais = [...(daVista.mais || []), ...(daDivisao.mais || [])];
   const editar = botao("Edit columns", "", abreColunas);
   editar.disabled = !podeAgir();
-  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
+  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoBib(), botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
   $("#mt").replaceChildren("Matrix", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} to fill in`, "selo")] : []));
   $("#mb").replaceChildren("Search articles", ...(aDecidir() ? [html("span", `${aDecidir()} left`, "selo")] : []));
   $("#desligado").textContent = !temServidor ? "Buttons are off: the page was opened straight from disk. To use them, run python3 -m mapa abrir."

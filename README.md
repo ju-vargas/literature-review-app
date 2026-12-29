@@ -31,7 +31,7 @@ The opening screen, outside the projects, has two tabs: **Projects** and **APIs 
 - **Search articles**: from search terms to the articles that enter the collection.
 - **PRISMA**: the PRISMA 2020 diagram, counted from your searches and decisions.
 - **Reading queue**: what is left to read, in order, with the reason.
-- **Articles**: the full list, with your own labels, the use and reading marks and the CSV with citation and BibTeX. Click a column name to filter by it.
+- **Articles**: the full list, with your own labels, the use and reading marks and the selected articles as a `.bib` file or as a CSV with citation and BibTeX. Click a column name to filter by it.
 - **My excerpts**: highlights, notes and saved answers, in groups.
 - **Matrix**: yes or no questions, answered for each article.
 - **Citations** and **Shared references**: graphs of the articles.

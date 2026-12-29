@@ -18,10 +18,22 @@ function montaCsv(artigos) {
   return linhas.map(l => l.map(celulaCsv).join(",")).join("\r\n") + "\r\n";
 }
 
+function montaBib(artigos) {
+  return artigos.map(n => n.latex.bibtex + "\n").join("\n");
+}
+
 function baixaCsv(artigos) {
+  baixaArquivo("\ufeff" + montaCsv(artigos), "csv", "text/csv"); // \ufeff: o Excel le os acentos
+}
+
+function baixaBib(artigos) {
+  baixaArquivo(montaBib(artigos), "bib", "application/x-bibtex");
+}
+
+function baixaArquivo(texto, extensao, tipo) {
   const a = html("a"), hoje = new Date().toLocaleDateString("sv"); // sv: AAAA-MM-DD
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + montaCsv(artigos)], { type: "text/csv" })); // \ufeff: o Excel le os acentos
-  a.download = `articles-${hoje}.csv`;
+  a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  a.download = `articles-${hoje}.${extensao}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
