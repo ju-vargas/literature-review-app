@@ -55,10 +55,11 @@ const aDecidir = () => situacao.pendentes.length + (situacao.versoes?.duvidas.le
 function mostraAcoes() {
   const daVista = ACOES_DA_VISTA[estado.modo] || {}, daDivisao = VISTAS_COM_GRUPO.includes(estado.modo) && estado.cores === "temas" ? DA_DIVISAO : {};
   const novas = [...(daVista.novas || []), ...(daDivisao.novas || [])], mais = [...(daVista.mais || []), ...(daDivisao.mais || [])];
-  const editar = botao("Edit columns", "", abreColunas), porAprovar = colunas.filter(c => c.sugerida).length;
+  const editar = botao("Edit columns", "", () => editaColunas(true)), porAprovar = colunas.filter(c => c.sugerida).length;
   if (porAprovar) editar.append(" ", html("span", `${porAprovar} to review`, "selo"));
   editar.disabled = !podeAgir();
-  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoBib(), botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
+  if (estado.modo === "mat" && estado.editandoColunas) $("#acoes-vista").replaceChildren(botao("Back to the matrix", "", () => editaColunas(false)));
+  else $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoBib(), botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
   $("#mt").replaceChildren("Matrix", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} to fill in`, "selo")] : []));
   $("#mb").replaceChildren("Search articles", ...(aDecidir() ? [html("span", `${aDecidir()} left`, "selo")] : []));
   $("#desligado").textContent = !temServidor ? "Buttons are off: the page was opened straight from disk. To use them, run python3 -m mapa abrir."
@@ -196,6 +197,10 @@ function terminou({ acao, estado: fim }) {
   let [modo, onde] = { perguntar: ["ini", "respostas"], consultar: ["ini", "respostas"], consultarLidos: ["ini", "respostas"], comparar: ["fil", "fila"], tendencias: ["ten", "tendencias"], benchmarks: ["ten", "tendencias"], sugerir: ["bus", "termos"], sugerirColunas: ["mat", "matriz"], ...Object.fromEntries(["buscar", "novidades", "separar", "reseparar", "vigiar"].map(a => [a, ["bus", "candidatos"]])) }[acao] || [];
   if (acao === "confrontar") [modo, onde] = ["bus", sessionStorage.getItem("grupoComparado") || "candidatos"];
   if (acao === "sugerir") estado.abas.termos = "sugeridos";
+  if (acao === "sugerirColunas" && fim === "pronta") {
+    estado.editandoColunas = true;
+    estado.abas.colunas = "sugeridas";
+  }
   if (onde && fim !== "cancelada") {
     trocaModo(modo); // monta a tela antes de mostraSituacao mexer nela
     sessionStorage.setItem("rolarPara", onde);
@@ -224,6 +229,7 @@ function mostraSituacao() {
   if (estado.modo === "pri") montaPrisma();
   if (estado.modo === "fil") montaFila();
   if (estado.modo === "ten") montaTendencias();
+  if (estado.modo === "mat" && estado.editandoColunas) atualizaColunas();
   if (estado.selecionado != null || estado.modo === "lei") mostraFicha();
 }
 
