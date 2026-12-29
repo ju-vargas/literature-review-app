@@ -6,7 +6,7 @@ const foraDeUso = n => temMarca(n, "fora");
 const jaLido = n => temMarca(n, "lido");
 const essencial = n => temMarca(n, "essencial");
 const fichamento = n => leituras[chave(n)]?.fichamento;
-const jaFichado = n => temMarca(n, "fichado") || !!fichamento(n);
+const jaFichado = n => temMarca(n, "fichado");
 
 const TEXTO_DISPONIVEL = {
   md: { nome: ".md", explica: "The full text is available as .md." },
@@ -54,7 +54,7 @@ function controleDeMarca(n, qual) {
   const { nome, ligado } = CONTROLES[qual];
   const { rotulo, caixa } = caixaDeMarcar(nome, `${nome}: ${n.curto}`, marcada => marcaArtigo(n, qual, qual === "fora" ? !marcada : marcada));
   caixa.checked = ligado(n);
-  caixa.disabled = !temServidor || (qual === "fichado" && !!fichamento(n));
+  caixa.disabled = !temServidor;
   if (qual === "fichado" && fichamento(n)) rotulo.title = "Reading notes found: " + fichamento(n);
   caixa.artigo = n;
   caixa.qual = qual;
