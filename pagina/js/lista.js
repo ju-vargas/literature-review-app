@@ -3,12 +3,12 @@ const OPCOES_LEITURA = [["", "all"], ["sim", "read"], ["nao", "to read"], ["esse
 const OPCOES_TEXTO = [["", "all"], ["md", ".md"], ["pdf", "PDF only"], ["falta", "missing"]];
 
 const SEM_ETIQUETA = "nenhuma";
-/** As colunas que filtram: o campo do estado, o nome, a explicacao e as opcoes. */
+/** As colunas que filtram: onde fica o valor escolhido, o nome, a explicacao e as opcoes. */
 const FILTROS_DA_LISTA = [
-  { campo: "filtroEtiqueta", nome: "Labels", explica: "", opcoes: () => [["", "all"], ...marcas.etiquetas.map(e => [e.id, e.nome]), [SEM_ETIQUETA, "no label"]] },
-  { campo: "filtroTexto", nome: "Text", explica: "What is in the project folder", opcoes: () => OPCOES_TEXTO },
-  { campo: "filtroUso", nome: "Use", explica: "Uncheck the ones that do not interest you: nothing is deleted, they are just dimmed and are not sent to Claude.", opcoes: () => OPCOES_USO },
-  { campo: "filtroLeitura", nome: "Reading", explica: "", opcoes: () => OPCOES_LEITURA },
+  { onde: estado, campo: "filtroEtiqueta", nome: "Labels", explica: "", opcoes: () => [["", "all"], ...marcas.etiquetas.map(e => [e.id, e.nome]), [SEM_ETIQUETA, "no label"]] },
+  { onde: estado, campo: "filtroTexto", nome: "Text", explica: "What is in the project folder", opcoes: () => OPCOES_TEXTO },
+  { onde: estado, campo: "filtroUso", nome: "Use", explica: "Uncheck the ones that do not interest you: nothing is deleted, they are just dimmed and are not sent to Claude.", opcoes: () => OPCOES_USO },
+  { onde: estado, campo: "filtroLeitura", nome: "Reading", explica: "", opcoes: () => OPCOES_LEITURA },
 ];
 
 function montaLista() {
@@ -21,32 +21,11 @@ function montaLista() {
   todos.caixa.id = "marca-todos";
   todos.rotulo.title = "Select every article shown, for the CSV";
   escolher.append(todos.rotulo);
-  linha.append(escolher, html("th", "Article"), html("th", "Topic"), ...FILTROS_DA_LISTA.map(cabecalhoComFiltro));
+  linha.append(escolher, html("th", "Article"), html("th", "Topic"), ...FILTROS_DA_LISTA.map(f => cabecalhoComFiltro(f, atualizaLista)));
   cabecalho.append(linha);
   tabela.append(cabecalho, html("tbody"));
   $("#lista").replaceChildren(html("div", null, "faixa-de-situacao"), tabela);
   atualizaLista();
-}
-
-/** O nome da coluna e o proprio filtro: a lista de opcoes fica transparente, por cima dele. */
-function cabecalhoComFiltro({ campo, nome, explica }) {
-  const th = html("th"), caixa = html("label", nome, "filtro-da-coluna"), lista = html("select");
-  caixa.title = explica;
-  lista.dataset.campo = campo;
-  lista.setAttribute("aria-label", "Filter: " + nome);
-  lista.onchange = () => { estado[campo] = lista.value; atualizaLista(); };
-  caixa.append(lista);
-  th.append(caixa);
-  return th;
-}
-
-function atualizaFiltros() {
-  for (const { campo, opcoes } of FILTROS_DA_LISTA) {
-    const lista = $(`#lista select[data-campo=${campo}]`);
-    lista.replaceChildren(...opcoes().map(([valor, rotulo]) => new Option(rotulo, valor)));
-    lista.value = estado[campo];
-    lista.parentElement.classList.toggle("ligado", !!estado[campo]);
-  }
 }
 
 /** As linhas ficam como estao enquanto a pessoa etiqueta; so um filtro que deixou de existir refaz a lista. */
@@ -58,14 +37,9 @@ function atualizaFiltroDeEtiqueta() {
 
 /** Quantos aparecem e, para tirar com um clique, os filtros ligados. */
 function atualizaSituacaoDaLista(visiveis) {
-  atualizaFiltros();
-  const ligados = FILTROS_DA_LISTA.filter(f => estado[f.campo]).map(({ campo, nome, opcoes }) => {
-    const rotulo = opcoes().find(([valor]) => valor === estado[campo])[1], b = botao(`${nome}: ${rotulo} ×`, "filtro-ligado", () => { estado[campo] = ""; atualizaLista(); });
-    b.setAttribute("aria-label", `Remove the filter ${nome}: ${rotulo}`);
-    return b;
-  });
+  atualizaFiltros("#lista", FILTROS_DA_LISTA);
   preencheFaixa($("#lista > .faixa-de-situacao"), plural(visiveis.length, "article", "articles"), visiveis.length < nos.length ? `of ${nos.length}, newest first` : "newest first");
-  $("#lista > .faixa-de-situacao").append(...ligados);
+  $("#lista > .faixa-de-situacao").append(...botoesDosFiltros(FILTROS_DA_LISTA, atualizaLista));
 }
 
 const poeNoCsv = (n, marcada) => estado.paraBaixar[marcada ? "add" : "delete"](n.id);

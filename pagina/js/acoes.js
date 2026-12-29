@@ -220,7 +220,6 @@ function mostraSituacao() {
   if (estado.modo === "bus") atualizaBusca();
   if (estado.modo === "pri") montaPrisma();
   if (estado.modo === "fil") montaFila();
-  if (estado.modo === "mat") $(".mais-colunas button").disabled = !podeAgir();
   if (estado.modo === "ten") montaTendencias();
   if (estado.selecionado != null || estado.modo === "lei") mostraFicha();
 }
