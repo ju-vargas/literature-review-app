@@ -36,6 +36,7 @@ class ComPasta(unittest.TestCase):
         self.troca(anotacoes, ANOTACOES=self.pasta / "anotacoes.json", GERADOS=self.pasta)
         self.troca(benchmarks, BENCHMARKS=self.pasta / "benchmarks.json")
         self.troca(prisma, BUSCAS=self.pasta / "buscas.json")
+        self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
         self.troca(grupos, GRUPOS=self.pasta / "grupos.json")
         self.troca(confronto, RESUMO=self.pasta / "resumo.txt", CONFRONTOS=self.pasta / "confrontos.json", GERADOS=self.pasta)
         self.troca(sugestao, RESUMO=self.pasta / "resumo.txt", GRAFO=self.pasta, le_nos=lambda: NOS)
@@ -220,7 +221,6 @@ class ServePagina(ComServidor):
         self.assertEqual(muda(acao="excluir", id=nova["id"])[1]["marcas"]["etiquetas"], [])
 
     def test_adiciona_tira_e_repoe_colunas_sem_usar_o_claude(self):
-        self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
         self.troca(classificacao, CLASSIFICACOES=self.pasta)
         self.troca(matriz, GERADOS=self.pasta, le_nos=lambda: NOS)
         muda = lambda **pedido: self.pede("/api/coluna", pedido)
