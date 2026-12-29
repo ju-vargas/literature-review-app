@@ -97,20 +97,20 @@ def confere(resposta, trechos, nos):
 def consulta(pergunta, so_lidos=False):
     pergunta = pergunta.strip()
     if not pergunta:
-        raise SystemExit("Escreva uma pergunta. Nada foi enviado ao Claude.")
+        raise SystemExit("Write a question. Nothing was sent to Claude.")
     leitura.atualiza()
     nos = com_texto(le_nos(), so_lidos)
     if not nos:
-        raise SystemExit("Nenhum artigo com texto" + (" entre os lidos ou fichados" if so_lidos else "") + ". Nada foi enviado ao Claude.")
-    print(f"Claude ({MODELO_PERGUNTAR}): escolhendo o que procurar em {len(nos)} textos")
+        raise SystemExit("No article with text" + (" among the ones read or with notes" if so_lidos else "") + ". Nothing was sent to Claude.")
+    print(f"Claude ({MODELO_PERGUNTAR}): choosing what to look for in {len(nos)} texts")
     expressoes = chama_skill("buscar-nos-textos", f"<pergunta>\n{pergunta}\n</pergunta>", MODELO_PERGUNTAR, ESQUEMA_DA_BUSCA, ESPERA)["structured_output"]["expressoes"]
-    print("procurando:", ", ".join(expressoes))
+    print("looking for:", ", ".join(expressoes))
     with closing(abre_indice(leitura.le_leituras())) as con:
         trechos = busca(con, expressoes, {chave_artigo(n) for n in nos})
     if not trechos:
-        raise SystemExit("Nenhum trecho fala disso. Tente escrever a pergunta de outro jeito.")
+        raise SystemExit("No excerpt covers this. Try wording the question differently.")
     curto = {chave_artigo(n): n["curto"] for n in nos}
-    print(f"Claude ({MODELO_PERGUNTAR}): respondendo com {len(trechos)} trechos de {len({c for c, _ in trechos})} artigos")
+    print(f"Claude ({MODELO_PERGUNTAR}): answering from {len(trechos)} excerpts of {len({c for c, _ in trechos})} articles")
     lista = "\n\n".join(f"[{i}] ({curto[c]})\n{t}" for i, (c, t) in enumerate(trechos, 1))
     r = chama_skill("responder-com-trechos", f"<pergunta>\n{pergunta}\n</pergunta>\n<trechos>\n{lista}\n</trechos>", MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
     partes, retiradas = confere(r, trechos, nos)

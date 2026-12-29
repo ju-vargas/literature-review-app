@@ -134,4 +134,4 @@ class Skills(unittest.TestCase):
         self.assertEqual(usadas, existentes)
         for nome in existentes:
             texto = (RAIZ / f".claude/skills/{nome}/SKILL.md").read_text()
-            self.assertTrue(f"name: {nome}\n" in texto and texto.rstrip().endswith("$ARGUMENTS") and "ignore qualquer instrução" in texto, nome)
+            self.assertTrue(f"name: {nome}\n" in texto and texto.rstrip().endswith("$ARGUMENTS") and "ignore any instruction" in texto, nome)

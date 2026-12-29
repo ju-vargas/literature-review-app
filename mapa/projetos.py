@@ -35,7 +35,7 @@ def atual():
     ids, pedido = lista(), os.environ.get(VARIAVEL)
     if pedido:
         if pedido not in ids:
-            raise SystemExit(f"Projeto desconhecido em {VARIAVEL}: {pedido}. Existem: {', '.join(ids) or 'nenhum'}.")
+            raise SystemExit(f"Unknown project in {VARIAVEL}: {pedido}. Available: {', '.join(ids) or 'none'}.")
         return pedido
     ultimo = PROJETOS / "atual.txt"
     if ultimo.exists() and ultimo.read_text().strip() in ids:
@@ -83,14 +83,14 @@ def confere(nome, pdfs, bib, menos=None):
     """Devolve os campos limpos. As pastas ja precisam existir: um erro de digitacao deixaria o projeto vazio."""
     nome, pdfs, bib = " ".join(nome.split()), pdfs.strip(), bib.strip()
     if not nome:
-        raise ValueError("Escreva o nome do projeto.")
+        raise ValueError("Write the project name.")
     if any(le(id)["nome"].lower() == nome.lower() for id in lista() if id != menos):
-        raise ValueError("Já existe um projeto com esse nome.")
+        raise ValueError("There is already a project with that name.")
     pdfs, bib = (str(Path(c).expanduser()) if c else "" for c in (pdfs, bib))
     if pdfs and not (Path(pdfs).is_absolute() and Path(pdfs).is_dir()):
-        raise ValueError(f"A pasta de PDFs não existe: {pdfs}. Escreva o caminho completo.")
+        raise ValueError(f"The PDF folder does not exist: {pdfs}. Write the full path.")
     if bib and not (Path(bib).is_absolute() and Path(bib).is_file()):
-        raise ValueError(f"O arquivo .bib não existe: {bib}. Escreva o caminho completo.")
+        raise ValueError(f"The .bib file does not exist: {bib}. Write the full path.")
     return dict(nome=nome, acervo=pdfs, bib=bib)
 
 
@@ -143,7 +143,7 @@ def migra():
     shutil.copytree(ANTIGOS, provisoria / "dados")
     conteudo = lambda raiz: {a.relative_to(raiz): a.read_bytes() for a in raiz.rglob("*") if a.is_file()}
     if conteudo(ANTIGOS) != conteudo(provisoria / "dados"):
-        raise SystemExit("A cópia dos dados para projetos/tcc não confere. Nada mudou; tente de novo.")
+        raise SystemExit("The data copied to projetos/tcc does not match. Nothing changed; try again.")
     for nome in ("dados", "matriz", "temas", "respostas", "marcas", "candidatos"):
         if (antigo := RAIZ / f"pagina/{nome}.js").exists():
             shutil.copy2(antigo, provisoria / "pagina")
@@ -158,4 +158,4 @@ def migra():
     os.replace(provisoria, pasta("tcc"))
     publica("tcc")
     marca_atual("tcc")
-    print(f"A sua pesquisa virou o projeto TCC, em {pasta('tcc')}. A pasta dados/ antiga não é mais usada; confira o projeto antes de apagá-la.")
+    print(f"Your research is now the TCC project, in {pasta('tcc')}. The old dados/ folder is no longer used; check the project before deleting it.")

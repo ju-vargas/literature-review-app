@@ -2,16 +2,16 @@ const LINHA_CHEIA = 55, TITULO_CURTO = 70;
 
 function montaProjeto() {
   const resumo = PROJETO.resumo.trim(), painel = $("#projeto"), rolagem = painel.scrollTop;
-  const texto = resumo ? resumoEmSecoes(resumo) : html("p", "Este projeto ainda não tem resumo. Escreva em Editar projeto: o Claude usa esse texto quando sugere termos de pesquisa.", "s");
-  painel.replaceChildren(arquivosDoProjeto(), html("h3", "Resumo da pesquisa"), texto);
+  const texto = resumo ? resumoEmSecoes(resumo) : html("p", "This project has no summary yet. Write one in Edit project: Claude uses this text when it suggests search terms.", "s");
+  painel.replaceChildren(arquivosDoProjeto(), html("h3", "Research summary"), texto);
   painel.scrollTop = rolagem;
 }
 
 function arquivosDoProjeto() {
   const cartao = (titulo, ...conteudo) => bloco("cartao-de-acao", html("b", titulo), ...conteudo);
-  return bloco("arquivos", cartao("Pasta dos PDFs", html("p", PROJETO.pasta), html("p", "Ponha aqui os PDFs que baixar, em qualquer subpasta, e use o botão. Se o artigo não veio da busca, dê ao arquivo o nome do título.", "s"), botaoDaAcao("atualizar")),
-    cartao("Arquivo .bib", html("p", PROJETO.bib || "Nenhum escolhido."), html("p", "Mantém as suas chaves de citação.", "s")),
-    cartao("Cópia de segurança", html("p", ACOES.copiar.explica, "s"), botaoDaAcao("copiar")));
+  return bloco("arquivos", cartao("PDF folder", html("p", PROJETO.pasta), html("p", "Put the PDFs you download here, in any subfolder, and use the button. If the article did not come from the search, name the file after its title.", "s"), botaoDaAcao("atualizar")),
+    cartao(".bib file", html("p", PROJETO.bib || "None chosen."), html("p", "Keeps your citation keys.", "s")),
+    cartao("Backup", html("p", ACOES.copiar.explica, "s"), botaoDaAcao("copiar")));
 }
 
 /** So muda a exibicao: o texto guardado, que vai ao Claude, continua como a pessoa escreveu. */
@@ -50,14 +50,14 @@ function leSecoes(resumo) {
 }
 
 function botaoDeEditarProjeto() {
-  const editar = botao("Editar projeto", "", editaProjeto);
+  const editar = botao("Edit project", "", editaProjeto);
   editar.disabled = !temServidor;
   return editar;
 }
 
 function editaProjeto() {
   const { nome, resumo, acervo: pdfs, bib } = PROJETO;
-  abreFormulario("Editar projeto", "Guardar", { nome, resumo, pdfs, bib }, async campos => {
+  abreFormulario("Edit project", "Save", { nome, resumo, pdfs, bib }, async campos => {
     await pede("projeto", { acao: "editar", ...campos });
     guardaEstado();
     location.reload();

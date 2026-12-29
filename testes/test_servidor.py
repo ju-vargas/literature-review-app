@@ -417,7 +417,7 @@ class Confronto(ComPasta):
         nova = self.confronta(proximos=[dict(texto="t", artigos=[2, 1, 2], ponto="the Cholesky decomposition")])
         enviado = self.skill.call_args.args[1]
         self.assertIn("Uses the Cholesky", enviado)
-        self.assertEqual([t in enviado for t in ("rm", "rn", "rp", "(sem resumo)")], [True, False, False, True])
+        self.assertEqual([t in enviado for t in ("rm", "rn", "rp", "(no abstract)")], [True, False, False, True])
         self.assertEqual((nova["lidos"], nova["sem_resumo"]), (["10.1/m", "10.1/o"], ["10.1/o"]))
         self.assertEqual(nova["proximos"], [dict(texto="t", artigos=["10.1/o", "10.1/m"], ponto="the Cholesky decomposition")])
         self.confronta("nenhum")

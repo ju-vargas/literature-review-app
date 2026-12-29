@@ -124,7 +124,7 @@ class Linhas(unittest.TestCase):
     def test_nome_segue_o_artigo_de_referencia(self):
         nos = [dict(doi=d, curto=d, citado=c) for d, c in (("n", 1), ("a", 0), ("b", 5), ("c", 9))]
         nomes = [dict(artigo="b", nome="Linha B"), dict(artigo="sumiu", nome="X")]
-        self.assertEqual(da_nomes([[0, 1], [2], [3]], nos, nomes), [("Linha B", [2]), ("Linha de n", [0, 1]), ("Linha de c", [3])])
+        self.assertEqual(da_nomes([[0, 1], [2], [3]], nos, nomes), [("Linha B", [2]), ("Line of n", [0, 1]), ("Line of c", [3])])
 
     def test_autores_frequentes_junta_nome_abreviado(self):
         nos = [dict(autores=["C. Studer", "Ana Sá"]), dict(autores=["Christoph Studer"]), dict(autores=["Bo Li"])]
@@ -204,7 +204,7 @@ class Classificacao(unittest.TestCase):
         self.skill.return_value = dict(structured_output=dict(codigo=item), usage={}, duration_ms=1)
         r = classificar(LEITURA, perguntas=[*INICIAIS, nova])
         self.assertEqual(list(r["respostas"]), [*IDS, "codigo"])
-        self.assertEqual(r["problemas"], ["codigo: trecho nao existe no texto"])
+        self.assertEqual(r["problemas"], ["codigo: excerpt is not in the text"])
         self.assertIn("ha codigo aberto?", self.skill.call_args.args[1])
         self.assertNotIn(INICIAIS[0]["texto"], self.skill.call_args.args[1])
         self.assertEqual(self.skill.call_args.args[3]["required"], ["codigo"])

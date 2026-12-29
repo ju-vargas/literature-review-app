@@ -1,5 +1,5 @@
 const MINIMO_EM_COMUM = 3, MARGEM_TRILHO = 14, ALTURA_ESTACAO = 19, FAIXAS_DO_TRILHO = 5;
-const SEM_ANO = "Sem ano";
+const SEM_ANO = "No year";
 const { evolucao } = DADOS;
 const comLigacao = new Set(evolucao.ligacoes.flatMap(l => [l.de, l.para]));
 const noCaminho = new Set(evolucao.principal);
@@ -58,7 +58,7 @@ function cartao(n, g) {
   b.style.setProperty("--cor", g.cor);
   b.artigo = n;
   b.append(html("b", n.curto), html("span", n.titulo, "titulo"), html("span", "", "papel"));
-  b.title = n.titulo + (comLigacao.has(n.id) ? "" : " (sem citação de ou para outro artigo da pesquisa)");
+  b.title = n.titulo + (comLigacao.has(n.id) ? "" : " (no citation to or from another article in the project)");
   b.onclick = () => seleciona(n.id);
   return b;
 }
@@ -76,13 +76,13 @@ function atualizaTempo() {
     b.classList.toggle("cita", papel === "cita");
     b.classList.toggle("apaga", !casaComBusca(b.artigo, busca) || (sel != null && !busca && id !== sel && !papel));
     b.setAttribute("aria-pressed", id === sel);
-    b.lastChild.textContent = papel && `${papel} ${papel === "citado" ? "por " : ""}${nos[sel].curto}`;
+    b.lastChild.textContent = papel && `${papel === "citado" ? "cited by" : "cites"} ${nos[sel].curto}`;
   });
   desenhaTrilhos();
   painel.querySelector(".cartao.sel")?.scrollIntoView({ block: "nearest" });
   $("#nota").textContent = sel == null
-    ? "Linha preta: caminho principal, na ordem dos números (letras: ramos paralelos). Contorno tracejado: sem citação nesta pesquisa. Clique em um artigo para ver as citações dele."
-    : `Azul, linha cheia: artigos que ${nos[sel].curto} cita. Vermelho, linha tracejada: artigos que citam ${nos[sel].curto}.`;
+    ? "Black line: main path, following the numbers (letters: parallel branches). Dashed outline: no citations in this project. Click an article to see its citations."
+    : `Blue, solid line: articles that ${nos[sel].curto} cites. Red, dashed line: articles that cite ${nos[sel].curto}.`;
 }
 
 /** Ponto do cartao no trilho a esquerda dele, com os vaos livres acima e abaixo da linha do ano. */
@@ -122,19 +122,19 @@ function desenhaTrilhos() {
 }
 
 function mostraCaminho(ficha) {
-  ficha.append(html("h2", "Caminho principal"));
+  ficha.append(html("h2", "Main path"));
   if (!evolucao.principal.length) {
-    ficha.append(html("p", "Nenhum artigo da pesquisa cita outro.", "s"));
+    ficha.append(html("p", "No article in the project cites another.", "s"));
     return;
   }
-  ficha.append(html("p", "A rota de citações mais percorrida entre os artigos desta pesquisa. É uma ordem de leitura sugerida: "
-    + "ela não mede qualidade e não vê artigos que você ainda não incluiu.", "s"));
+  ficha.append(html("p", "The most traveled citation route among the articles in this project. It is a suggested reading order: "
+    + "it does not measure quality and cannot see articles you have not included yet.", "s"));
   if (evolucao.retiradas.length)
-    ficha.append(html("p", `Citações em círculo: ${evolucao.retiradas.length} ficaram fora da linha do tempo.`));
-  listaArtigos(ficha, "Ordem de leitura", evolucao.principal.map(id => ({ id, antes: etapas.get(id) })));
-  listaArtigos(ficha, "Fora do caminho, com base parecida", parecidosComOCaminho().slice(0, MAIS_PROXIMOS).map(({ id, par, peso, parte }) => ({
-    id, extra: ` (${Math.round(parte * 100)}% das referências em comum com ${nos[par].curto})`, dica: `${peso} de ${nos[id].nrefs} referências` })));
-  ficha.append(html("p", "Citar as mesmas fontes sugere assunto próximo, não que o artigo seja dispensável. Leia o resumo antes de descartar.", "s"));
+    ficha.append(html("p", `Circular citations: ${evolucao.retiradas.length} left out of the timeline.`));
+  listaArtigos(ficha, "Reading order", evolucao.principal.map(id => ({ id, antes: etapas.get(id) })));
+  listaArtigos(ficha, "Off the path, with a similar basis", parecidosComOCaminho().slice(0, MAIS_PROXIMOS).map(({ id, par, peso, parte }) => ({
+    id, extra: ` (${Math.round(parte * 100)}% of references shared with ${nos[par].curto})`, dica: `${peso} of ${nos[id].nrefs} references` })));
+  ficha.append(html("p", "Citing the same sources suggests a close topic, not that the article can be skipped. Read the abstract before discarding it.", "s"));
 }
 
 function parecidosComOCaminho() {

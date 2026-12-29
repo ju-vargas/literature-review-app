@@ -51,7 +51,7 @@ def completa_sem_doi(artigos):
         obra = busca_openalex(a["titulo"])
         if obra:
             a["doi"], a["titulo"] = limpa_doi(obra["doi"]), obra["title"]
-        print("sem DOI na Crossref:", a["titulo"][:60], "->", a["doi"], obra and obra["id"])
+        print("no DOI on Crossref:", a["titulo"][:60], "->", a["doi"], obra and obra["id"])
 
 
 def listas_de_referencias(oa, s2, cr, refs_openalex):
@@ -91,7 +91,7 @@ def junta_titulos_parecidos(uniao, nomes):
         falta_doi = k1[0] == "t" or k2[0] == "t"
         if falta_doi and uniao.raiz(k1) != uniao.raiz(k2) and parecido(t1, t2) >= MESMA_REFERENCIA:
             uniao.junta(k1, k2)
-            print("  juntei:", t1[:60], "|", t2[:60])
+            print("  merged:", t1[:60], "|", t2[:60])
 
 
 def distingue_repetidos(rotulos):
@@ -148,11 +148,11 @@ def referencias_em_comum(refs, titulos):
 def mostra_resumo(grafo):
     for n in grafo["nos"]:
         arestas = sum(n["id"] in (e["de"], e["para"]) for e in grafo["citacoes"])
-        print(f"{n['id']:2} {n['curto'][:22]:22} refs {n['contagem']} uniao {n['nrefs']:3} resumo {bool(n['resumo'])!s:5} arestas {arestas}")
-    print("citacoes", len(grafo["citacoes"]), "| pares com ref. comum", len(grafo["comuns"]))
+        print(f"{n['id']:2} {n['curto'][:22]:22} refs {n['contagem']} union {n['nrefs']:3} abstract {bool(n['resumo'])!s:5} edges {arestas}")
+    print("citations", len(grafo["citacoes"]), "| pairs with shared refs", len(grafo["comuns"]))
     for linha in grafo["linhas"]["grupos"]:
-        print(f"linha de pesquisa: {linha['nome']} ({len(linha['artigos'])})")
-    print("caminho principal:", " -> ".join(grafo["nos"][i]["curto"] for i in grafo["evolucao"]["principal"]))
+        print(f"research line: {linha['nome']} ({len(linha['artigos'])})")
+    print("main path:", " -> ".join(grafo["nos"][i]["curto"] for i in grafo["evolucao"]["principal"]))
 
 
 def junta_incluidos(artigos, incluidos):
@@ -168,7 +168,7 @@ def une_versoes(artigos, fontes):
     dados = [a | {c: v for c, v in metadados(*(fontes[b].get(a["doi"]) or {} for b in ("openalex", "semantic", "crossref")), a.get("da_busca") or {}).items() if c in ("autores", "ano")} for a in artigos]
     unidos, trocas = versoes.une(dados)
     for de, para in trocas.items():
-        print("versoes do mesmo trabalho:", de, "->", para)
+        print("versions of the same work:", de, "->", para)
     versoes.leva_o_que_ja_foi_feito(trocas)
     return unidos
 

@@ -122,7 +122,7 @@ def atualiza():
     grava(CONTEXTOS, para_json(contextos))
     publica()
     locais = sum(c["fonte"] == "texto" for c in contextos.values())
-    print(f"frases de citacao: {len(contextos)} de {len(grafo['citacoes'])} achadas, {locais} nos textos e {len(contextos) - locais} no Semantic Scholar")
+    print(f"citation sentences: {len(contextos)} of {len(grafo['citacoes'])} found, {locais} in the texts and {len(contextos) - locais} on Semantic Scholar")
 
 
 def sem_intencao():
@@ -136,26 +136,26 @@ def pedido(pares, contextos, titulos):
     for i, p in enumerate(pares, 1):
         de, para = p.split(" -> ")
         lista = "\n".join(f"({j}) {f}" for j, f in enumerate(contextos[p]["frases"], 1))
-        blocos.append(f"[{i}] Quem cita: {titulos.get(de, de)}\nCitado: {titulos.get(para, para)}\n{lista}")
+        blocos.append(f"[{i}] Citing: {titulos.get(de, de)}\nCited: {titulos.get(para, para)}\n{lista}")
     return "<citacoes>\n" + "\n\n".join(blocos) + "\n</citacoes>"
 
 
 def confere(resposta, pares, contextos):
     if sorted(c["numero"] for c in resposta["citacoes"]) != list(range(1, len(pares) + 1)):
-        raise RuntimeError("A resposta repetiu ou esqueceu citacoes. As anteriores foram salvas; rode de novo.")
+        raise RuntimeError("The answer repeated or missed citations. The earlier ones were saved; run it again.")
     for c in resposta["citacoes"]:
         if not 1 <= c["frase"] <= len(contextos[pares[c["numero"] - 1]]["frases"]):
-            raise RuntimeError("A resposta apontou uma frase que nao existe. As anteriores foram salvas; rode de novo.")
+            raise RuntimeError("The answer pointed to a sentence that does not exist. The earlier ones were saved; run it again.")
 
 
 def classifica():
     fila, contextos = sem_intencao(), le(CONTEXTOS)
     if not fila:
-        raise SystemExit("Nenhuma citacao espera classificacao. Nada foi enviado ao Claude.")
+        raise SystemExit("No citation is waiting to be classified. Nothing was sent to Claude.")
     titulos, intencoes = {chave_artigo(n): n["titulo"] for n in le_nos()}, validas(contextos, le(INTENCOES))
     for i in range(0, len(fila), POR_CHAMADA):
         pares = fila[i:i + POR_CHAMADA]
-        print(f"Claude ({MODELO_PERGUNTAR}): lendo {len(pares)} citacoes")
+        print(f"Claude ({MODELO_PERGUNTAR}): reading {len(pares)} citations")
         r = chama_skill("classificar-citacoes", pedido(pares, contextos, titulos), MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
         confere(r, pares, contextos)
         intencoes |= {pares[c["numero"] - 1]: dict(intencao=c["intencao"], frase=c["frase"], motivo=c["motivo"], frases=contextos[pares[c["numero"] - 1]]["frases"]) for c in r["citacoes"]}

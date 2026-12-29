@@ -4,10 +4,10 @@ let arrastado = null;
 function montaTrechos() {
   const painel = $("#trechos"), { scrollTop: topo } = painel;
   if (!anotacoes.itens.length && !anotacoes.grupos.length) {
-    painel.replaceChildren(html("p", "Ainda não há trechos. Clique em Ler o PDF na ficha de um artigo, selecione um texto e escolha uma cor.", "s"));
+    painel.replaceChildren(html("p", "No excerpts yet. Click Read the PDF in an article's details, select some text and choose a color.", "s"));
     return;
   }
-  const grupos = [{ id: "", titulo: "Sem grupo" }, ...anotacoes.grupos];
+  const grupos = [{ id: "", titulo: "No group" }, ...anotacoes.grupos];
   painel.replaceChildren(bloco("lista-de-trechos", ...grupos.map(parteDoGrupo)));
   painel.scrollTop = topo;
 }
@@ -16,8 +16,8 @@ function parteDoGrupo(grupo) {
   const parte = html("section", null, "grupo-de-trechos"), itens = itensDoGrupo(grupo.id), cabeca = bloco("cabeca", html("h3", grupo.titulo), html("span", String(itens.length), "selo")), lista = html("ul");
   parte.setAttribute("aria-label", grupo.titulo);
   if (grupo.id && temServidor) {
-    const editar = botao("Editar", "discreto", () => abreGrupo(grupo.id));
-    editar.setAttribute("aria-label", "Editar o grupo " + grupo.titulo);
+    const editar = botao("Edit", "discreto", () => abreGrupo(grupo.id));
+    editar.setAttribute("aria-label", "Edit the group " + grupo.titulo);
     cabeca.append(editar);
   }
   const aoSeguir = outro => mostraCartao($("#trechos"), outro.id);
@@ -32,7 +32,7 @@ function parteDoGrupo(grupo) {
     return cartao;
   }));
   parte.append(cabeca, lista);
-  if (!itens.length) parte.append(html("p", temServidor ? "Arraste trechos para cá." : "Nenhum trecho.", "s"));
+  if (!itens.length) parte.append(html("p", temServidor ? "Drag excerpts here." : "No excerpts.", "s"));
   if (temServidor) recebeArrasto(parte, lista, grupo.id);
   return parte;
 }
@@ -41,7 +41,7 @@ function parteDoGrupo(grupo) {
 function alca(cartao, id) {
   const a = html("span", "⠿", "alca");
   a.draggable = true;
-  a.title = "Arraste para mudar a ordem ou o grupo";
+  a.title = "Drag to change the order or the group";
   a.setAttribute("aria-hidden", true);
   a.ondragstart = ev => {
     arrastado = id;
@@ -88,16 +88,16 @@ function recebeArrasto(parte, lista, grupo) {
 function abreGrupo(id) {
   const { grupos } = anotacoes, posicao = grupos.findIndex(g => g.id === id), grupo = grupos[posicao], quantos = itensDoGrupo(id).length;
   const move = async antes => { if (await mudaAnotacoes("mover_grupo", { id, antes })) abreGrupo(id); };
-  const subir = botao("Subir", "", () => move(grupos[posicao - 1].id)), descer = botao("Descer", "", () => move(grupos[posicao + 2]?.id || ""));
+  const subir = botao("Move up", "", () => move(grupos[posicao - 1].id)), descer = botao("Move down", "", () => move(grupos[posicao + 2]?.id || ""));
   subir.disabled = posicao === 0;
   descer.disabled = posicao === grupos.length - 1;
-  const renomear = botao("Renomear", "", () => pedeTexto("Renomear grupo", "Título", "Renomear", grupo.titulo, situacao.limites?.titulo_do_grupo || 80, titulo => mudaAnotacoes("renomear_grupo", { id, titulo })));
-  const excluir = botao("Excluir grupo", "discreto", () => confirmaExclusao("Excluir grupo", `O grupo "${grupo.titulo}" será apagado.${quantos ? ` ${plural(quantos, "trecho volta", "trechos voltam")} para Sem grupo.` : ""}`, "excluir_grupo", id));
-  abreDialogo(grupo.titulo, [html("p", `${plural(quantos, "trecho", "trechos")}. Grupo ${posicao + 1} de ${grupos.length}.`, "s"), bloco("acoes", subir, descer)], [excluir, renomear]);
+  const renomear = botao("Rename", "", () => pedeTexto("Rename group", "Title", "Rename", grupo.titulo, situacao.limites?.titulo_do_grupo || 80, titulo => mudaAnotacoes("renomear_grupo", { id, titulo })));
+  const excluir = botao("Delete group", "discreto", () => confirmaExclusao("Delete group", `The group "${grupo.titulo}" will be deleted.${quantos ? ` ${plural(quantos, "excerpt goes", "excerpts go")} back to No group.` : ""}`, "excluir_grupo", id));
+  abreDialogo(grupo.titulo, [html("p", `${plural(quantos, "excerpt", "excerpts")}. Group ${posicao + 1} of ${grupos.length}.`, "s"), bloco("acoes", subir, descer)], [excluir, renomear]);
 }
 
 function botaoDoNovoGrupo() {
-  const b = botao("Novo grupo", "principal", () => abreNovoGrupo());
+  const b = botao("New group", "principal", () => abreNovoGrupo());
   b.disabled = !temServidor;
   return b;
 }

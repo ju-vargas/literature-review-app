@@ -65,7 +65,7 @@ class Projetos(ComProjetos):
 
     def test_sem_projeto_nenhum_comando_chega_ao_claude(self):
         with patch.object(classificacao.subprocess, "run") as claude, patch.object(sys, "argv", ["mapa", "sugerir", "uma duvida"]):
-            with self.assertRaisesRegex(SystemExit, "Nenhum projeto ainda"):
+            with self.assertRaisesRegex(SystemExit, "No projects yet"):
                 cli.main()
         claude.assert_not_called()
 

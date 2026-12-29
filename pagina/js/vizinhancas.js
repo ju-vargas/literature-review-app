@@ -34,7 +34,7 @@ function quadro({ n, vizinhos }, p) {
   [...vizinhos].forEach(id => g.append(marcaDoQuadro(nos[id], p.get(id), 4.5, "vizinho")));
   g.append(marcaDoQuadro(n, p.get(n.id), 8, "centro"));
   b.artigo = n;
-  b.append(html("b", n.curto), html("span", `cita ${cita}, citado por ${vizinhos.size - cita}`, "s"), g);
+  b.append(html("b", n.curto), html("span", `cites ${cita}, cited by ${vizinhos.size - cita}`, "s"), g);
   b.onclick = () => seleciona(n.id);
   return b;
 }
@@ -56,7 +56,7 @@ function atualizaVizinhancas() {
     b.classList.toggle("sel", b.artigo.id === estado.selecionado);
     visiveis += !b.hidden;
   });
-  $("#egos > p").textContent = `${visiveis} de ${comLigacao.size} artigos com citações nesta pesquisa, dos mais ligados aos menos. `
-    + `Os outros ${nos.length - comLigacao.size} não citam nem são citados aqui.`;
-  $("#nota").textContent = "Cada artigo ocupa o mesmo lugar em todos os quadros, com os mais antigos em cima e uma coluna por grupo de cor. Linha escura: citação do artigo do quadro; clara: citação entre os vizinhos dele.";
+  $("#egos > p").textContent = `${visiveis} of ${comLigacao.size} articles with citations in this project, most connected first. `
+    + `The other ${nos.length - comLigacao.size} neither cite nor are cited here.`;
+  $("#nota").textContent = "Each article keeps the same place in every frame, oldest at the top and one column per color group. Dark line: citation of the frame's article; light line: citation between its neighbors.";
 }

@@ -1,6 +1,6 @@
 // anotacoes.js, na pasta do projeto, so existe depois do primeiro grifo ou grupo
 let anotacoes = typeof ANOTACOES === "undefined" ? { itens: [], grupos: [], ligacoes: [] } : ANOTACOES;
-const CORES_DO_GRIFO = { amarelo: "Amarelo", laranja: "Laranja", rosa: "Rosa", lilas: "Lilás", azul: "Azul" };
+const CORES_DO_GRIFO = { amarelo: "Yellow", laranja: "Orange", rosa: "Pink", lilas: "Lilac", azul: "Blue" };
 const NOVO_GRUPO = "+novo", LETRAS_NO_SELO = 60;
 
 const itemDaAnotacao = id => anotacoes.itens.find(i => i.id === id);
@@ -14,7 +14,7 @@ function artigoDaAnotacao(c) {
 const respostasDe = id => anotacoes.itens.filter(i => i.resposta_de === id);
 const itensDoArtigo = n => anotacoes.itens.filter(i => artigoDaAnotacao(i.artigo) === n);
 
-const avisaQueNaoGuardou = mensagem => abreDialogo("Não foi possível guardar", [html("p", mensagem)]);
+const avisaQueNaoGuardou = mensagem => abreDialogo("Could not save", [html("p", mensagem)]);
 
 /** Devolve se deu certo. O erro aparece em uma janela, a menos que quem chamou o mostre. */
 async function mudaAnotacoes(acao, dados, aoFalhar = avisaQueNaoGuardou) {
@@ -40,15 +40,15 @@ function botoesDeCor(atual, aoEscolher) {
     return b;
   }));
   caixa.setAttribute("role", "group");
-  caixa.setAttribute("aria-label", "Cor do grifo");
+  caixa.setAttribute("aria-label", "Highlight color");
   return caixa;
 }
 
 /** Lista dos grupos, com a opcao de criar um na hora. */
 function escolhaDeGrupo(atual, aoEscolher) {
   const lista = html("select");
-  lista.setAttribute("aria-label", "Grupo");
-  const opcoes = [["", "Sem grupo"], ...anotacoes.grupos.map(g => [g.id, g.titulo]), [NOVO_GRUPO, "Novo grupo…"]];
+  lista.setAttribute("aria-label", "Group");
+  const opcoes = [["", "No group"], ...anotacoes.grupos.map(g => [g.id, g.titulo]), [NOVO_GRUPO, "New group…"]];
   lista.append(...opcoes.map(([valor, nome]) => new Option(nome, valor)));
   lista.value = atual;
   lista.onchange = () => {
@@ -74,13 +74,13 @@ function pedeTexto(titulo, rotulo, verbo, valor, limite, aoGuardar) {
     guardar.disabled = true;
     if (await aoGuardar(campo.value)) $("#dialogo").close();
   };
-  abreDialogo(titulo, [formulario], [guardar], { fechar: "Cancelar" });
+  abreDialogo(titulo, [formulario], [guardar], { fechar: "Cancel" });
   campo.focus();
   campo.select();
 }
 
 function abreNovoGrupo(depois) {
-  pedeTexto("Novo grupo", "Título", "Criar", "", situacao.limites?.titulo_do_grupo || 80, async titulo => {
+  pedeTexto("New group", "Title", "Create", "", situacao.limites?.titulo_do_grupo || 80, async titulo => {
     const guardou = await mudaAnotacoes("criar_grupo", { titulo });
     if (guardou) depois?.(anotacoes.grupos.at(-1).id);
     return guardou;
@@ -88,9 +88,9 @@ function abreNovoGrupo(depois) {
 }
 
 function confirmaExclusao(titulo, texto, acao, id) {
-  abreDialogo(titulo, [html("p", texto)], [botao("Excluir", "principal", async () => {
+  abreDialogo(titulo, [html("p", texto)], [botao("Delete", "principal", async () => {
     if (await mudaAnotacoes(acao, { id })) $("#dialogo").close();
-  })], { fechar: "Cancelar" });
+  })], { fechar: "Cancel" });
 }
 
 const anotacoesAbertas = new Map(); // id do cartao e o texto ainda nao guardado, para nao se perder quando os cartoes sao refeitos
@@ -113,16 +113,16 @@ function fechaAnotacao(id) {
 }
 
 function anotacaoGuardada({ id, anotacao }) {
-  const editar = botao("Editar", "discreto anotar", () => abreAnotacao(id));
-  editar.setAttribute("aria-label", "Editar a minha anotação");
-  return bloco("minha-anotacao", bloco("cabeca", html("span", "Minha anotação"), ...(temServidor ? [editar] : [])), html("p", anotacao));
+  const editar = botao("Edit", "discreto anotar", () => abreAnotacao(id));
+  editar.setAttribute("aria-label", "Edit my note");
+  return bloco("minha-anotacao", bloco("cabeca", html("span", "My note"), ...(temServidor ? [editar] : [])), html("p", anotacao));
 }
 
 /** Tem as mesmas medidas da anotacao guardada: o texto nao muda de lugar ao editar. */
 function campoDaAnotacao({ id }) {
-  const formulario = html("form", null, "minha-anotacao escrevendo"), rotulo = html("label"), campo = html("textarea"), erro = html("p", "", "erro"), guardar = html("button", "Guardar", "principal"), cancelar = botao("Cancelar", "", () => fechaAnotacao(id));
+  const formulario = html("form", null, "minha-anotacao escrevendo"), rotulo = html("label"), campo = html("textarea"), erro = html("p", "", "erro"), guardar = html("button", "Save", "principal"), cancelar = botao("Cancel", "", () => fechaAnotacao(id));
   campo.rows = 3;
-  campo.placeholder = "O que este trecho diz para a sua pesquisa?";
+  campo.placeholder = "What does this excerpt mean for your research?";
   campo.maxLength = situacao.limites?.anotacao || 10000;
   campo.value = anotacoesAbertas.get(id);
   campo.oninput = () => anotacoesAbertas.set(id, campo.value);
@@ -134,8 +134,8 @@ function campoDaAnotacao({ id }) {
   guardar.type = "submit";
   erro.hidden = true;
   erro.setAttribute("role", "alert");
-  rotulo.append(bloco("cabeca", html("span", "Minha anotação")), campo);
-  formulario.append(rotulo, erro, bloco("pe", html("span", "Ctrl+Enter guarda", "s"), cancelar, guardar));
+  rotulo.append(bloco("cabeca", html("span", "My note")), campo);
+  formulario.append(rotulo, erro, bloco("pe", html("span", "Ctrl+Enter saves", "s"), cancelar, guardar));
   const trava = sim => { campo.readOnly = guardar.disabled = cancelar.disabled = sim; };
   formulario.onsubmit = async ev => {
     ev.preventDefault();
@@ -152,8 +152,8 @@ function campoDaAnotacao({ id }) {
 function controlesDoItem(item, noLeitor) {
   const { id } = item, cores = item.tipo === "citation" ? [botoesDeCor(item.cor, cor => mudaNoCartao(id, "pintar", { cor }))] : [];
   const grupo = item.resposta_de ? [] : [escolhaDeGrupo(item.grupo, escolhido => mudaNoCartao(id, "mover", { grupo: escolhido }))];
-  const excluir = botao("Excluir", "discreto", () => item.anotacao || anotacoesAbertas.get(id)?.trim() ? confirmaExclusao("Excluir trecho", "A sua anotação neste cartão também será apagada.", "excluir", id) : mudaAnotacoes("excluir", { id }));
-  return bloco("acoes", ...cores, ...grupo, ...(noLeitor || item.anotacao || anotacoesAbertas.has(id) ? [] : [botao("Anotar", "anotar", () => abreAnotacao(id))]), ...(noLeitor ? [] : [botao("Ligar a outro trecho", "", () => abreLigacao(id))]), excluir);
+  const excluir = botao("Delete", "discreto", () => item.anotacao || anotacoesAbertas.get(id)?.trim() ? confirmaExclusao("Delete excerpt", "Your note on this card will be deleted too.", "excluir", id) : mudaAnotacoes("excluir", { id }));
+  return bloco("acoes", ...cores, ...grupo, ...(noLeitor || item.anotacao || anotacoesAbertas.has(id) ? [] : [botao("Add note", "anotar", () => abreAnotacao(id))]), ...(noLeitor ? [] : [botao("Link to another excerpt", "", () => abreLigacao(id))]), excluir);
 }
 
 /** Os cartoes sao refeitos a cada mudanca: o foco volta ao mesmo controle, para quem usa o teclado. */
@@ -181,17 +181,17 @@ function abreLigacao(id) {
         if (await mudaAnotacoes("ligar", { origem: id, destino: i.id, rotulo: rotulo.value })) $("#dialogo").close();
       });
       b.style.setProperty("--cor", corDoItem(i));
-      b.append(html("b", artigoDaAnotacao(i.artigo)?.curto || "Artigo retirado da pesquisa"), encurta(i.texto, 160));
+      b.append(html("b", artigoDaAnotacao(i.artigo)?.curto || "Article removed from the project"), encurta(i.texto, 160));
       linha.append(b);
       return linha;
     }));
-    if (!achados.length) lista.append(html("li", "Nenhum outro trecho para ligar.", "s"));
+    if (!achados.length) lista.append(html("li", "No other excerpt to link to.", "s"));
   };
   busca.type = "search";
   busca.oninput = mostra;
   mostra();
-  abreDialogo("Ligar a outro trecho", [html("blockquote", encurta(itemDaAnotacao(id).texto, 200)),
-    bloco("formulario", campo("Rótulo, se quiser (contradiz, confirma, mesmo método…)", rotulo, situacao.limites?.rotulo || 60), campo("Procurar", busca, 200)), html("p", "Clique no trecho que quer ligar.", "s"), lista], [], { larga: true, fechar: "Cancelar" });
+  abreDialogo("Link to another excerpt", [html("blockquote", encurta(itemDaAnotacao(id).texto, 200)),
+    bloco("formulario", campo("Label, optional (contradicts, confirms, same method…)", rotulo, situacao.limites?.rotulo || 60), campo("Search", busca, 200)), html("p", "Click the excerpt you want to link.", "s"), lista], [], { larga: true, fechar: "Cancel" });
   busca.focus();
 }
 
@@ -199,14 +199,14 @@ const corDoItem = item => item.tipo === "citation" ? `var(--g-${item.cor})` : "v
 const ligacoesDe = id => anotacoes.ligacoes.filter(l => l.origem === id || l.destino === id).map(l => ({ ...l, outro: itemDaAnotacao(l.origem === id ? l.destino : l.origem) }));
 
 function seloDeLigacao(item, { rotulo, outro }, aoSeguir) {
-  const nome = artigoDaAnotacao(outro.artigo)?.curto || "Artigo retirado", selo = html("span", null, "ligacao");
+  const nome = artigoDaAnotacao(outro.artigo)?.curto || "Article removed", selo = html("span", null, "ligacao");
   const ir = botao(`↔ ${rotulo ? rotulo + ": " : ""}${nome}`, "", () => aoSeguir(outro));
   ir.title = encurta(outro.texto, 200);
   ir.style.setProperty("--grifo", corDoItem(outro));
   selo.append(ir);
   if (temServidor) {
     const tirar = botao("×", "", () => mudaAnotacoes("desligar", { origem: item.id, destino: outro.id }));
-    tirar.setAttribute("aria-label", `Desfazer a ligação com ${nome}`);
+    tirar.setAttribute("aria-label", `Remove the link with ${nome}`);
     selo.append(tirar);
   }
   return selo;
@@ -229,8 +229,8 @@ function cartaoDoItem(item, { noLeitor = false, aninhado = false, aoSeguir }) {
     if (n) origem.append(nomeComSimbolo(grupoDe(n, "temas"), "s"));
   }
   // com os botoes de cor no cartao, o nome da cor sobra
-  if (noLeitor || !citacao || !temServidor) origem.append(html("span", citacao ? "Grifo " + CORES_DO_GRIFO[item.cor].toLowerCase() : "Resposta do Claude", "s"));
-  if (item.ancora && n?.pdf && !aninhado) alto.append(botao(`Ver no PDF, p. ${item.pagina}`, "", () => abreLeitor(chave(n), { item: item.id })));
+  if (noLeitor || !citacao || !temServidor) origem.append(html("span", citacao ? CORES_DO_GRIFO[item.cor] + " highlight" : "Claude's answer", "s"));
+  if (item.ancora && n?.pdf && !aninhado) alto.append(botao(`See in the PDF, p. ${item.pagina}`, "", () => abreLeitor(chave(n), { item: item.id })));
   cartao.append(alto, bloco("texto", ...textoDoItem(item, aninhado)));
   if (!noLeitor && anotacoesAbertas.has(item.id)) cartao.append(campoDaAnotacao(item));
   else if (item.anotacao && !noLeitor) cartao.append(anotacaoGuardada(item));

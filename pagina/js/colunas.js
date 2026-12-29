@@ -13,23 +13,23 @@ function abreColunas() {
     mostra();
     return !aviso.textContent;
   };
-  const mostra = () => lista.replaceChildren(...linhasDasColunas(true, "Na matriz", "Tirar", "retirar", muda), ...linhasDasColunas(false, "Retiradas", "Pôr de volta", "repor", muda));
+  const mostra = () => lista.replaceChildren(...linhasDasColunas(true, "In the matrix", "Remove", "retirar", muda), ...linhasDasColunas(false, "Removed", "Put back", "repor", muda));
   mostra();
-  abreDialogo("Colunas da matriz", [html("p", "Mudar as colunas não usa o Claude. Uma coluna nova começa vazia; para responder, use \"Preencher a matriz\". Coluna retirada guarda as respostas.", "s"),
+  abreDialogo("Matrix columns", [html("p", "Changing the columns does not use Claude. A new column starts empty; to answer it, use \"Fill in the matrix\". A removed column keeps its answers.", "s"),
     formularioDaColuna(muda), aviso, lista], [], { larga: true });
   $("#dialogo").addEventListener("close", () => { if (mudou && !rodando()) { guardaEstado(); location.reload(); } }, { once: true });
 }
 
 /** So limpa os campos quando a coluna foi aceita. */
 function formularioDaColuna(muda) {
-  const form = html("form", null, "nova-coluna"), nome = html("input"), texto = html("textarea"), adicionar = html("button", "Adicionar coluna", "principal");
+  const form = html("form", null, "nova-coluna"), nome = html("input"), texto = html("textarea"), adicionar = html("button", "Add column", "principal");
   nome.maxLength = situacao.limites.nome_da_coluna;
-  nome.placeholder = "Ex.: Código aberto";
+  nome.placeholder = "E.g.: Open source";
   texto.maxLength = situacao.limites.pergunta_da_coluna;
   texto.rows = 2;
-  texto.placeholder = "Ex.: os autores publicaram o código usado no artigo?";
+  texto.placeholder = "E.g.: did the authors publish the code used in the article?";
   nome.required = texto.required = true;
-  form.append(html("h3", "Nova coluna"), campo("Nome", nome), campo("Pergunta de sim ou não, respondida para cada artigo", texto), adicionar);
+  form.append(html("h3", "New column"), campo("Name", nome), campo("Yes or no question, answered for each article", texto), adicionar);
   form.onsubmit = async ev => {
     ev.preventDefault();
     adicionar.disabled = true;
@@ -59,6 +59,6 @@ function linhasDasColunas(ativa, titulo, verbo, acao, muda) {
 
 function contagemDaColuna(id) {
   const caixa = html("div", null, "contagem"), quantos = qual => nos.filter(n => resposta(n, id) === qual).length;
-  caixa.append(pilula(`${quantos("sim")} sim`, "bom"), pilula(`${quantos("nao")} não`), pilula(`${quantos("nao_informado")} não informa`, "medio"), ...(quantos("falta") ? [html("span", `${quantos("falta")} sem resposta`, "s")] : []));
+  caixa.append(pilula(`${quantos("sim")} yes`, "bom"), pilula(`${quantos("nao")} no`), pilula(`${quantos("nao_informado")} not stated`, "medio"), ...(quantos("falta") ? [html("span", `${quantos("falta")} unanswered`, "s")] : []));
   return caixa;
 }

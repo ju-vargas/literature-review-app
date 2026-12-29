@@ -1,20 +1,20 @@
-const OPCOES_USO = [["", "todos"], ["sim", "em uso"], ["nao", "fora de uso"]];
-const OPCOES_LEITURA = [["", "todos"], ["sim", "já lidos"], ["nao", "por ler"], ["essencial", "essenciais"], ["fichado", "fichados"]];
-const OPCOES_TEXTO = [["", "todos"], ["md", ".md"], ["pdf", "só PDF"], ["falta", "falta buscar"]];
+const OPCOES_USO = [["", "all"], ["sim", "in use"], ["nao", "not in use"]];
+const OPCOES_LEITURA = [["", "all"], ["sim", "read"], ["nao", "to read"], ["essencial", "essential"], ["fichado", "with notes"]];
+const OPCOES_TEXTO = [["", "all"], ["md", ".md"], ["pdf", "PDF only"], ["falta", "missing"]];
 
 function montaLista() {
   const tabela = html("table"), cabecalho = html("thead"), linha = html("tr"), csv = html("th");
-  const todos = caixaDeMarcar("CSV", "Marcar para o CSV todos os que estão aparecendo", marcada => {
+  const todos = caixaDeMarcar("CSV", "Select every article shown for the CSV", marcada => {
     artigosDaLista().forEach(n => poeNoCsv(n, marcada));
     atualizaLista();
     mostraAcoes();
   });
   todos.caixa.id = "marca-todos";
   csv.append(todos.rotulo);
-  linha.append(csv, html("th", "Artigo"), html("th", "Assunto"),
-    colunaComFiltro("Texto", "O que há na pasta do projeto", OPCOES_TEXTO, estado.filtroTexto, valor => { estado.filtroTexto = valor; atualizaLista(); }),
-    colunaComFiltro("Uso", "Tire de Usar os que não interessam: nada é excluído, eles só aparecem apagados e não vão ao Claude.", OPCOES_USO, estado.filtroUso, valor => { estado.filtroUso = valor; atualizaLista(); }),
-    colunaComFiltro("Leitura", "", OPCOES_LEITURA, estado.filtroLeitura, valor => { estado.filtroLeitura = valor; atualizaLista(); }));
+  linha.append(csv, html("th", "Article"), html("th", "Topic"),
+    colunaComFiltro("Text", "What is in the project folder", OPCOES_TEXTO, estado.filtroTexto, valor => { estado.filtroTexto = valor; atualizaLista(); }),
+    colunaComFiltro("Use", "Uncheck Use for the ones that do not interest you: nothing is deleted, they are just dimmed and are not sent to Claude.", OPCOES_USO, estado.filtroUso, valor => { estado.filtroUso = valor; atualizaLista(); }),
+    colunaComFiltro("Reading", "", OPCOES_LEITURA, estado.filtroLeitura, valor => { estado.filtroLeitura = valor; atualizaLista(); }));
   cabecalho.append(linha);
   tabela.append(cabecalho, html("tbody"));
   $("#lista").replaceChildren(html("p", "", "faixa-de-situacao"), tabela);
@@ -36,7 +36,7 @@ const porAno = artigos => [...artigos].sort((a, b) => b.ano - a.ano || a.curto.l
 
 function atualizaLista() {
   const visiveis = artigosDaLista();
-  preencheFaixa($("#lista > p"), plural(visiveis.length, "artigo", "artigos"), `de ${nos.length}, dos mais novos aos mais antigos. Os que você tira de "Usar" não vão ao Claude.`);
+  preencheFaixa($("#lista > p"), plural(visiveis.length, "article", "articles"), `of ${nos.length}, newest first. The ones you uncheck in "Use" are not sent to Claude.`);
   $("#lista tbody").replaceChildren(...visiveis.map(linhaDaLista));
   atualizaMarcaTodos(visiveis);
 }
@@ -63,16 +63,16 @@ function linhaDaLista(n) {
 }
 
 function linkDoDoi(n) {
-  const a = html("a", "falta buscar");
+  const a = html("a", "missing");
   a.href = "https://doi.org/" + encodeURI(n.doi);
   a.target = "_blank";
   a.rel = "noopener";
-  a.title = "Abre a página do artigo. Ponha o PDF ou o .md na pasta do projeto e use Adicionar PDFs da pasta, em Buscar artigos.";
+  a.title = "Opens the article page. Put the PDF or the .md in the project folder and use Add PDFs from the folder, in Search articles.";
   return a;
 }
 
 function caixaDoCsv(n) {
-  const { rotulo, caixa } = caixaDeMarcar("", "Pôr no CSV: " + n.curto, marcada => {
+  const { rotulo, caixa } = caixaDeMarcar("", "Add to CSV: " + n.curto, marcada => {
     poeNoCsv(n, marcada);
     atualizaMarcaTodos(artigosDaLista());
     mostraAcoes();
@@ -86,8 +86,8 @@ function apagaForaDeUso() {
 }
 
 function botaoDoCsv() {
-  const marcados = porAno(nos).filter(n => estado.paraBaixar.has(n.id)), b = botao(`Baixar CSV (${marcados.length})`, "", () => baixaCsv(marcados));
+  const marcados = porAno(nos).filter(n => estado.paraBaixar.has(n.id)), b = botao(`Download CSV (${marcados.length})`, "", () => baixaCsv(marcados));
   b.disabled = !marcados.length;
-  b.title = marcados.length ? "Título, citação em LaTeX, BibTeX, assunto, marcas e respostas da matriz." : "Marque na coluna CSV os artigos que quer baixar.";
+  b.title = marcados.length ? "Title, LaTeX citation, BibTeX, topic, marks and matrix answers." : "In the CSV column, select the articles you want to download.";
   return b;
 }

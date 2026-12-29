@@ -13,7 +13,7 @@ async function entra(corpo) {
       const pagina = await (await fetch("/projetos.html")).text();
       if (!pagina.includes(CHAVE_DA_SESSAO)) break;
     } catch { /* ainda reiniciando */ }
-    if (Date.now() > fim) throw new Error("O programa não voltou. Veja o terminal e rode python3 -m mapa abrir.");
+    if (Date.now() > fim) throw new Error("The program did not come back. Check the terminal and run python3 -m mapa abrir.");
   }
   location.href = "/index.html";
 }
@@ -27,16 +27,16 @@ function cartaoDoProjeto({ id, nome, resumo, artigos, lidos }, atual) {
       document.querySelectorAll("#projetos button").forEach(outro => { outro.disabled = false; });
     }
   });
-  pe.append(html("span", `${artigos} ${artigos === 1 ? "artigo" : "artigos"}, ${lidos} ${lidos === 1 ? "lido" : "lidos"}`), ...(id === atual ? [html("span", "aberto por último", "selo")] : []));
-  b.append(html("b", nome), html("span", resumo.trim() || "Sem resumo ainda.", "trecho"), pe);
-  const renomear = botao("Renomear", "renomear", () => abreRenomear({ id, nome }, async () => { $("#dialogo").close(); await mostraProjetos(); }));
-  renomear.setAttribute("aria-label", "Renomear " + nome);
+  pe.append(html("span", `${artigos} ${artigos === 1 ? "article" : "articles"}, ${lidos} read`), ...(id === atual ? [html("span", "last opened", "selo")] : []));
+  b.append(html("b", nome), html("span", resumo.trim() || "No summary yet.", "trecho"), pe);
+  const renomear = botao("Rename", "renomear", () => abreRenomear({ id, nome }, async () => { $("#dialogo").close(); await mostraProjetos(); }));
+  renomear.setAttribute("aria-label", "Rename " + nome);
   caixa.append(b, renomear);
   return caixa;
 }
 
 async function mostraProjetos() {
-  if (!temServidor) throw new Error("Para escolher um projeto, rode python3 -m mapa abrir.");
+  if (!temServidor) throw new Error("To choose a project, run python3 -m mapa abrir.");
   const { atual, projetos } = await pede("projetos");
   $("#projetos").replaceChildren(...projetos.map(p => cartaoDoProjeto(p, atual)));
   $("#novo-projeto").onclick = () => mostraCriacao(true);
@@ -51,15 +51,15 @@ function mostraLista(visivel) {
   $("#criar").hidden = visivel;
   $("main").classList.toggle("criando", !visivel);
   $("#erro").hidden = true;
-  $("#titulo").textContent = visivel ? "Suas pesquisas" : "Novo projeto";
-  $("#apoio").textContent = visivel ? APOIO_DA_LISTA : "Só o nome é obrigatório. O resto pode ser preenchido depois, em Projeto.";
+  $("#titulo").textContent = visivel ? "Your research projects" : "New project";
+  $("#apoio").textContent = visivel ? APOIO_DA_LISTA : "Only the name is required. The rest can be filled in later, in Project.";
 }
 
 function mostraCriacao(podeVoltar) {
-  const { formulario, erro, guardar, controles } = montaFormulario("Criar e abrir", {}, campos => entra({ acao: "criar", ...campos })), acoes = html("div", null, "acoes");
-  acoes.append(guardar, ...(podeVoltar ? [botao("Cancelar", "", () => { mostraLista(true); $("#novo-projeto").focus(); })] : []));
+  const { formulario, erro, guardar, controles } = montaFormulario("Create and open", {}, campos => entra({ acao: "criar", ...campos })), acoes = html("div", null, "acoes");
+  acoes.append(guardar, ...(podeVoltar ? [botao("Cancel", "", () => { mostraLista(true); $("#novo-projeto").focus(); })] : []));
   const arquivos = html("div", null, "parte-dos-arquivos");
-  arquivos.append(html("h2", "Arquivos"), controles.pdfs.parentElement, controles.bib.parentElement);
+  arquivos.append(html("h2", "Files"), controles.pdfs.parentElement, controles.bib.parentElement);
   formulario.append(arquivos, erro, acoes);
   $("#criar").replaceChildren(formulario);
   mostraLista(false);

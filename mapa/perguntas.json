@@ -1,8 +1,8 @@
 [
- {"id": "ruido_colorido", "nome": "Ruído colorido", "texto": "o método proposto ou avaliado considera ruído ou interferência com covariância não diagonal? Apenas citar o assunto não basta."},
- {"id": "descentralizado", "nome": "Descentralizado", "texto": "o processamento em banda base do método é dividido entre grupos de antenas ou unidades de processamento?"},
- {"id": "inversao_explicita", "nome": "Inversão explícita", "texto": "o método ou circuito proposto calcula a inversa de uma matriz (Cholesky, LDL, QR, LU, inversão direta)? Resolver sem formar a inversa, ou aproximá-la por iterações, é \"nao\". Se só a solução de referência inverte, é \"nao\"."},
- {"id": "fpga_asic", "nome": "FPGA ou ASIC", "texto": "os autores implementaram ou sintetizaram o próprio projeto em FPGA ou ASIC? Só simulação, GPU ou contagem de operações é \"nao\"."},
- {"id": "ponto_fixo_ser", "nome": "Ponto fixo em SER/BER", "texto": "o efeito do ponto fixo ou do número de bits é medido em SER, BER ou BLER?"},
- {"id": "prazo_coerencia", "nome": "Prazo pela coerência", "texto": "o prazo ou a vazão exigida do hardware é calculada a partir do tempo de coerência ou da mobilidade?"}
+ {"id": "ruido_colorido", "nome": "Colored noise", "texto": "does the proposed or evaluated method consider noise or interference with a non-diagonal covariance? Just mentioning the topic is not enough."},
+ {"id": "descentralizado", "nome": "Decentralized", "texto": "is the method's baseband processing split among groups of antennas or processing units?"},
+ {"id": "inversao_explicita", "nome": "Explicit inversion", "texto": "does the proposed method or circuit compute the inverse of a matrix (Cholesky, LDL, QR, LU, direct inversion)? Solving without forming the inverse, or approximating it by iterations, is \"nao\". If only the reference solution inverts, it is \"nao\"."},
+ {"id": "fpga_asic", "nome": "FPGA or ASIC", "texto": "did the authors implement or synthesize their own design on FPGA or ASIC? Simulation, GPU or operation counts alone are \"nao\"."},
+ {"id": "ponto_fixo_ser", "nome": "Fixed point in SER/BER", "texto": "is the effect of fixed point or of the number of bits measured in SER, BER or BLER?"},
+ {"id": "prazo_coerencia", "nome": "Deadline from coherence", "texto": "is the deadline or throughput required of the hardware computed from the coherence time or mobility?"}
 ]

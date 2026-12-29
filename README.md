@@ -1,138 +1,140 @@
-# Pesquisa bibliográfica
+# Literature Review
 
-Organiza os artigos de uma pesquisa: busca, leitura, anotações e análise das citações. A página roda no seu computador.
+Organizes the articles of a research project: search, reading, notes and citation analysis. The page runs on your computer.
 
 ```
 python3 -m mapa abrir
 ```
 
-Requer Python 3.12 ou mais novo, com `requests`. Ctrl+C encerra. As ações com IA usam o Claude Code, com o plano da sua conta.
+Requires Python 3.12 or newer, with `requests`. Ctrl+C stops it. The AI actions use Claude Code, on your own account's plan.
 
-No Linux, `./atalho.sh instalar` põe o ícone do app na área de trabalho. Fechar a janela não desliga o programa; para isso, rode `./atalho.sh encerrar`.
+On Linux, `./atalho.sh instalar` puts the app icon on the desktop. Closing the window does not stop the program; to do that, run `./atalho.sh encerrar`.
 
-Também dá para abrir `pagina/index.html` direto do disco, com os botões desligados.
+You can also open `pagina/index.html` straight from disk, with the buttons disabled.
 
-## Projetos
+Command, folder and skill names are in Portuguese.
 
-Cada projeto tem os próprios artigos, termos, marcas, respostas e pasta de PDFs, em `projetos/<nome>/`. No resto deste texto, `dados/` é a pasta de dados do projeto aberto.
+## Projects
 
-Ponha os PDFs na pasta do projeto e use **Adicionar PDFs da pasta**. O nome do PDF precisa ser o título do artigo, a não ser que ele tenha vindo da busca; exceções ficam em `titulos`, no `projeto.json`. Um `.md` com o título no nome ou no começo vale como texto do artigo e, com a linha `Title:` ou `Título:` preenchida, como fichamento. A subpasta `_duplicatas` é ignorada.
+Each project has its own articles, terms, marks, answers and PDF folder, in `projetos/<name>/`. In the rest of this text, `dados/` is the data folder of the open project.
 
-No terminal, os comandos usam o último projeto aberto. Para usar outro, defina `MAPA_PROJETO` com o nome da pasta dele.
+Put the PDFs in the project folder and use **Add PDFs from the folder**. The PDF must be named after the article title, unless it came from the search; exceptions go in `titulos`, in `projeto.json`. A `.md` file with the title in its name or at the beginning counts as the article text and, with the `Title:` or `Título:` line filled in, as reading notes. The `_duplicatas` subfolder is ignored.
 
-## Telas
+In the terminal, the commands use the last project opened. To use another one, set `MAPA_PROJETO` to the name of its folder.
 
-- **Início**: os números da pesquisa, a caixa da dúvida e as respostas.
-- **Projeto**: o resumo da pesquisa, a pasta dos PDFs, o `.bib` e a cópia dos dados.
-- **Buscar artigos**: dos termos de pesquisa aos artigos que entram na base.
-- **PRISMA**: o diagrama PRISMA 2020, contado a partir das suas buscas e decisões.
-- **Próximas leituras**: o que falta ler, em ordem, com o motivo.
-- **Artigos**: a lista completa, com as marcas de uso e leitura e o CSV com citação e BibTeX.
-- **Meus trechos**: os grifos, as anotações e as respostas salvas, em grupos.
-- **Matriz**: perguntas de sim ou não, respondidas para cada artigo.
-- **Citações** e **Referências em comum**: grafos dos artigos.
-- **Linha do tempo**: os artigos por ano, com a rota de citações mais percorrida (*main path*, peso SPC). Ela só vê o que está na pesquisa.
-- **Vizinhanças**: quem cada artigo cita e quem o cita.
-- **Tendências**: trabalhos por ano na OpenAlex para cada termo, e as plataformas, os cenários e os algoritmos mais usados na sua pesquisa.
-- **Equipes de autores**: grupos com autores em comum, e quais não se citam.
+## Screens
 
-O **leitor de PDF** abre em **Ler o PDF**, na ficha do artigo. Selecione um texto para grifar ou perguntar ao Claude.
+- **Home**: the project in numbers, the question box and the answers.
+- **Project**: the research summary, the PDF folder, the `.bib` file and the data backup.
+- **Search articles**: from search terms to the articles that enter the collection.
+- **PRISMA**: the PRISMA 2020 diagram, counted from your searches and decisions.
+- **Reading queue**: what is left to read, in order, with the reason.
+- **Articles**: the full list, with the use and reading marks and the CSV with citation and BibTeX.
+- **My excerpts**: highlights, notes and saved answers, in groups.
+- **Matrix**: yes or no questions, answered for each article.
+- **Citations** and **Shared references**: graphs of the articles.
+- **Timeline**: the articles by year, with the most traveled citation route (*main path*, SPC weight). It only sees what is in the project.
+- **Neighborhoods**: who each article cites and who cites it.
+- **Trends**: works per year on OpenAlex for each term, and the platforms, scenarios and algorithms most used in your project.
+- **Author teams**: groups with shared authors, and which ones do not cite each other.
 
-**Agrupar por** junta os artigos de duas formas: **Assunto**, separado pelo Claude a partir dos títulos e resumos, e **Fontes em comum**, um cálculo com as referências citadas. Os nomes podem ser mudados em `dados/temas.json` e em `nomes_linhas.json`, na pasta do projeto.
+The **PDF reader** opens from **Read the PDF**, in the article details. Select text to highlight it or ask Claude about it.
 
-Tirar um artigo de **Usar** não o apaga: ele só deixa de ir ao Claude em perguntas, matriz e assuntos.
+**Group by** gathers the articles in two ways: **Topic**, sorted by Claude from titles and abstracts, and **Shared sources**, calculated from the cited references. The names can be changed in `dados/temas.json` and in `nomes_linhas.json`, in the project folder.
 
-## Buscar artigos
+Unchecking **Use** does not delete an article: it just stops being sent to Claude in questions, matrix and topics.
 
-1. **Termos de pesquisa.** Cadastre os seus, com AND, OR, aspas e parênteses, ou peça sugestões. Só os aprovados são buscados.
-2. **Busca nas bases.** OpenAlex, Crossref e arXiv, com até 25 artigos por termo em cada uma.
-3. **Artigos para decidir.** Aceite ou recuse um por um ou o grupo todo. O motivo da recusa aparece no PRISMA.
-4. **Decisões.** **Pôr no mapa** leva os aceitos para a base. Dá para desfazer.
-5. **Baixar os PDFs.** Lista os aceitos sem PDF, com os links.
+## Search articles
 
-Artigos sem DOI ficam de fora. A Crossref deixa escapar os que não têm resumo. Preprint e publicação do mesmo trabalho viram um artigo só, e dá para separar depois.
+1. **Search terms.** Add your own, with AND, OR, quotes and parentheses, or ask for suggestions. Only approved terms are searched.
+2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one.
+3. **Articles to screen.** Accept or reject them one by one or a whole group. The reason for rejecting appears in PRISMA.
+4. **Decisions.** **Add to the map** takes the accepted articles into the collection. You can undo it.
+5. **Download the PDFs.** Lists the accepted articles without a PDF, with the links.
 
-A OpenAlex às vezes recusa buscas sem chave. Uma chave gratuita de [openalex.org](https://openalex.org) evita isso: defina `MAPA_OPENALEX_CHAVE` antes de abrir.
+Articles without a DOI are left out. Crossref misses the ones that have no abstract. A preprint and the published version of the same work become a single article, and you can separate them later.
 
-**Buscar toda semana** repete a busca às segundas, 9h, mesmo com a página fechada, e inclui os autores que você segue. Usa o systemd do seu usuário, que não vê as variáveis do terminal: para ele, defina a chave em `~/.config/environment.d/`. Se mover a pasta do programa, desmarque e marque de novo.
+OpenAlex sometimes refuses searches without a key. A free key from [openalex.org](https://openalex.org) avoids this: set `MAPA_OPENALEX_CHAVE` before opening the app.
 
-## Ações
+**Search every week** repeats the search on Mondays at 9 am, even with the page closed, and includes the authors you follow. It uses your user's systemd, which does not see the terminal variables: for it, set the key in `~/.config/environment.d/`. If you move the program folder, uncheck it and check it again.
 
-Todas também rodam no terminal, depois de `python3 -m mapa`.
+## Actions
 
-**Botões verdes usam o Claude.** Uma janela mostra antes o modelo, o número de chamadas e o que será enviado. No leitor de PDF, isso está escrito ao lado do botão.
+All of them also run in the terminal, after `python3 -m mapa`.
 
-| Ação | Comando | Chamadas |
+**Green buttons use Claude.** A window first shows the model, the number of calls and what will be sent. In the PDF reader, this is written next to the button.
+
+| Action | Command | Calls |
 |---|---|---|
-| Perguntar aos meus artigos (títulos e resumos) | `perguntar "..."` | 1, Sonnet |
-| Perguntar aos textos completos | `consultar "..."` | 2, Sonnet |
-| Perguntar só aos que li | `consultar "..." --lidos` | 2, Sonnet |
-| Perguntar, no leitor de PDF | `explicar` | 1, Sonnet |
-| Sugerir termos | `sugerir "..."` | 1, Sonnet |
-| Separar em grupos os artigos para decidir | `separar` | 1 a cada 60 artigos, Sonnet |
-| Comparar com a minha pesquisa | `confrontar <grupo>` | 1, Sonnet |
-| Comparar com o que já li | `comparar` | 1 por par, Sonnet |
-| Ver a intenção das citações | `intencoes` | 1 a cada 25 citações, Sonnet |
-| Ver como os artigos são avaliados | `benchmarks` | 1 a cada 3 artigos, Sonnet |
-| Separar artigos novos por assunto | `agrupar` | Sonnet |
-| Preencher a matriz | `classificar` | 1 por artigo, Haiku |
-| Classificar o texto completo | `classificar-texto <doi> <arquivo.txt>` | |
-| Avaliar a skill da matriz com um gabarito | `avaliar` | |
+| Ask my articles (titles and abstracts) | `perguntar "..."` | 1, Sonnet |
+| Ask the full texts | `consultar "..."` | 2, Sonnet |
+| Ask only what I have read | `consultar "..." --lidos` | 2, Sonnet |
+| Ask, in the PDF reader | `explicar` | 1, Sonnet |
+| Suggest terms | `sugerir "..."` | 1, Sonnet |
+| Sort into groups the articles to screen | `separar` | 1 per 60 articles, Sonnet |
+| Compare with my research | `confrontar <group>` | 1, Sonnet |
+| Compare with what I have read | `comparar` | 1 per pair, Sonnet |
+| See why articles are cited | `intencoes` | 1 per 25 citations, Sonnet |
+| See how articles are evaluated | `benchmarks` | 1 per 3 articles, Sonnet |
+| Sort new articles by topic | `agrupar` | Sonnet |
+| Fill in the matrix | `classificar` | 1 per article, Haiku |
+| Classify the full text | `classificar-texto <doi> <file.txt>` | |
+| Evaluate the matrix skill against an answer key | `avaliar` | |
 
-`--refazer` repete `separar`, `agrupar` e `classificar`.
+`--refazer` repeats `separar`, `agrupar` and `classificar`.
 
-**Botões brancos não usam o Claude.**
+**White buttons do not use Claude.**
 
-| Ação | Comando |
+| Action | Command |
 |---|---|
-| Adicionar PDFs da pasta | `identificar` e depois `coletar` |
-| Buscar termos aprovados | `buscar` |
-| Buscar novidades dos últimos 12 meses | `buscar --novidades` |
-| Fazer agora a busca semanal | `vigiar` |
-| Contar trabalhos por ano | `tendencias` |
-| Fazer cópia dos dados | `copiar` |
+| Add PDFs from the folder | `identificar` and then `coletar` |
+| Search approved terms | `buscar` |
+| Search for new articles from the last 12 months | `buscar --novidades` |
+| Run the weekly search now | `vigiar` |
+| Count works per year | `tendencias` |
+| Back up the data | `copiar` |
 
-A cópia vai para `~/mapa-artigos-copias/` (mude com `MAPA_COPIAS`), sem os PDFs. Para restaurar, extraia o `.tar.gz` na raiz do programa.
+The backup goes to `~/mapa-artigos-copias/` (change it with `MAPA_COPIAS`), without the PDFs. To restore it, extract the `.tar.gz` in the program's root folder.
 
-Para refazer uma classificação, apague o arquivo dela em `dados/classificacao/`. Para atualizar resumos e contagens de citação, apague `dados/bruto/` e colete de novo.
+To redo a classification, delete its file in `dados/classificacao/`. To update abstracts and citation counts, delete `dados/bruto/` and collect again.
 
 ## Skills
 
-Tudo o que o programa pede ao Claude é uma skill, em `.claude/skills/`, e vem junto com o repositório. Para mudar como ele responde, edite o `SKILL.md`.
+Everything the program asks Claude is a skill, in `.claude/skills/`, and comes with the repository. To change how it answers, edit the `SKILL.md`.
 
-- `perguntar-acervo`: responde com títulos e resumos.
-- `buscar-nos-textos`: transforma a pergunta em palavras a procurar.
-- `responder-com-trechos`: responde com trechos literais.
-- `explicar-trecho`: tira uma dúvida sobre o artigo aberto no leitor.
-- `sugerir-termos`: sugere termos de pesquisa.
-- `agrupar-artigos`: separa artigos por assunto.
-- `classificar-artigo`: preenche a matriz. Mudar esta marca as respostas atuais como antigas.
-- `classificar-citacoes`: diz a intenção de cada citação.
-- `extrair-benchmarks`: lista em que cada artigo foi avaliado.
-- `comparar-artigos`: diz o que um artigo acrescenta a outro já lido.
-- `comparar-com-pesquisa`: compara um grupo de artigos com o resumo da pesquisa.
+- `perguntar-acervo`: answers from titles and abstracts.
+- `buscar-nos-textos`: turns the question into words to look for.
+- `responder-com-trechos`: answers with literal excerpts.
+- `explicar-trecho`: answers a question about the article open in the reader.
+- `sugerir-termos`: suggests search terms.
+- `agrupar-artigos`: sorts articles by topic.
+- `classificar-artigo`: fills in the matrix. Changing this one marks the current answers as old.
+- `classificar-citacoes`: tells the intention of each citation.
+- `extrair-benchmarks`: lists what each article was evaluated on.
+- `comparar-artigos`: tells what an article adds to another one already read.
+- `comparar-com-pesquisa`: compares a group of articles with the research summary.
 
-## Código
+## Code
 
-- `mapa/`: o programa, com um arquivo por etapa. `config.py` tem os caminhos e os modelos; `servidor.py` e `tarefas.py` ligam os botões aos comandos.
-- `pagina/`: a página. `pagina/pdfjs/` é o PDF.js, da Mozilla (Apache-2.0).
-- [docs/arquitetura.md](docs/arquitetura.md): os diagramas.
+- `mapa/`: the program, with one file per step. `config.py` has the paths and the models; `servidor.py` and `tarefas.py` connect the buttons to the commands.
+- `pagina/`: the page. `pagina/pdfjs/` is Mozilla's PDF.js (Apache-2.0).
+- [docs/arquitetura.md](docs/arquitetura.md): the diagrams, in Portuguese.
 
-No código, "assunto" aparece como `temas` e "fontes em comum" como `linhas`.
+In the code, "topic" appears as `temas` and "shared sources" as `linhas`.
 
-Os testes rodam sem internet e sem gastar o plano: `python3 -m unittest -b`.
+The tests run without internet and without using your plan: `python3 -m unittest -b`.
 
-## Privacidade
+## Privacy
 
-A página só é servida neste computador, e outros sites não conseguem ler os dados nem acionar os botões.
+The page is only served on this computer, and other websites cannot read the data or trigger the buttons.
 
-- **Às bases** (OpenAlex, Semantic Scholar, Crossref e arXiv) vão títulos, DOIs, os termos aprovados e os códigos dos autores que você segue.
-- **Ao Claude** vão os resumos dos artigos, o resumo da sua pesquisa e as suas perguntas. Os arquivos PDF não são enviados, mas estas ações enviam texto dos artigos:
-  - **Perguntar**, no leitor de PDF: o trecho e até 3 mil caracteres em volta ou, sem trecho, até 60 mil caracteres do artigo.
-  - **Perguntar aos textos completos**: até 24 trechos.
-  - **Ver a intenção das citações**: as frases com citação.
-  - **Ver como os artigos são avaliados**: até 6 trechos de cada um.
-  - **Comparar com o que já li**: o começo e o fim dos dois artigos.
-  - **Classificar o texto completo**: o arquivo que você escolher.
+- **The databases** (OpenAlex, Semantic Scholar, Crossref and arXiv) receive titles, DOIs, the approved terms and the codes of the authors you follow.
+- **Claude** receives the article abstracts, your research summary and your questions. The PDF files are not sent, but these actions send article text:
+  - **Ask**, in the PDF reader: the excerpt and up to 3 thousand characters around it or, without an excerpt, up to 60 thousand characters of the article.
+  - **Ask the full texts** and **Ask only what I have read**: up to 24 excerpts.
+  - **See why articles are cited**: the sentences with citations.
+  - **See how articles are evaluated**: up to 6 excerpts from each one.
+  - **Compare with what I have read**: the beginning and end of both articles.
+  - **Classify the full text**: the file you choose.
 
-Os resumos podem ser das editoras: não publique a página nem a pasta `projetos/`.
+The abstracts may belong to the publishers: do not publish the page or the `projetos/` folder.

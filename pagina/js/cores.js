@@ -24,15 +24,15 @@ const artigosDoTema = i => new Set(nos.filter(n => (temaDoArtigo[chave(n)] ?? nu
 const GRUPOS = {
   temas: [
     ...temas.map((t, i) => ({ nome: t.nome, explica: t.descricao, artigos: artigosDoTema(i), ...aparencia(i) })),
-    { nome: "Ainda sem assunto", artigos: artigosDoTema(null), forma: FORMAS[5], cor: "var(--neutra2)",
-      explica: "São novos ou não cabem nos assuntos atuais." },
+    { nome: "No topic yet", artigos: artigosDoTema(null), forma: FORMAS[5], cor: "var(--neutra2)",
+      explica: "They are new or do not fit the current topics." },
   ].filter(g => g.artigos.size),
   linhas: [
     ...linhasDePesquisa.grupos.map((g, i) => ({ ...g, artigos: new Set(g.artigos), ...aparencia(i) })),
-    { nome: "Na fronteira", artigos: new Set(linhasDePesquisa.fronteira), forma: FORMAS[4], cor: "var(--neutra1)",
-      explica: "Mudam de grupo conforme o cálculo." },
-    { nome: "Sem grupo", artigos: new Set(linhasDePesquisa.sem_grupo), forma: FORMAS[5], cor: "var(--neutra2)",
-      explica: "Têm menos de duas referências em comum com qualquer outro artigo." },
+    { nome: "On the border", artigos: new Set(linhasDePesquisa.fronteira), forma: FORMAS[4], cor: "var(--neutra1)",
+      explica: "They change groups from one run of the calculation to another." },
+    { nome: "No group", artigos: new Set(linhasDePesquisa.sem_grupo), forma: FORMAS[5], cor: "var(--neutra2)",
+      explica: "They share fewer than two references with any other article." },
   ].filter(g => g.artigos.size),
 };
 

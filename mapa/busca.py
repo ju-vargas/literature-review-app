@@ -116,29 +116,29 @@ class Rodada:
         disponiveis = [b for b in bases if b not in self.paradas]
         achados, falhas = busca_artigos(termo, desde, disponiveis)
         for base, erro in falhas.items():
-            print(f"AVISO: {base}: {erro}" + ("; fica para a proxima busca" if isinstance(erro, Limite) else ""))
+            print(f"WARNING: {base}: {erro}" + ("; left for the next search" if isinstance(erro, Limite) else ""))
         self.paradas |= {b for b, erro in falhas.items() if isinstance(erro, Limite)}
         faltam = [b for b in bases if b in falhas or b not in disponiveis]
         self.falhas += bool(faltam)
         contagem = registra(termo, achados)
         novos, sem_doi = contagem["novos"], contagem["sem_doi"]
-        print(f"  {len(achados)} achados, {novos} novos" + (f", {sem_doi} sem DOI ficaram de fora" if sem_doi else ""))
+        print(f"  {len(achados)} found, {novos} new" + (f", {sem_doi} without DOI left out" if sem_doi else ""))
         return len(achados), faltam
 
     def termina(self, total):
         if duvidas := confere_versoes():
-            print(len(duvidas), "pares de versoes para voce conferir")
+            print(len(duvidas), "version pairs for you to check")
         if self.falhas:
-            raise SystemExit(f"{self.falhas} de {total} termos ficaram sem alguma base; o resto foi salvo. Busque de novo mais tarde para completar.")
+            raise SystemExit(f"{self.falhas} of {total} terms are missing a database; the rest was saved. Search again later to complete them.")
 
 
 def busca_pendentes():
     """Cada termo e gravado assim que termina; na proxima vez, so as bases que faltaram sao consultadas."""
     fila, rodada = termos.por_buscar(), Rodada()
     if not fila:
-        raise SystemExit("Nenhum termo aprovado espera busca.")
+        raise SystemExit("No approved term is waiting to be searched.")
     for i, t in enumerate(fila, 1):
-        print(f"{i} de {len(fila)}: {t['termo']}")
+        print(f"{i} of {len(fila)}: {t['termo']}")
         achados, faltam = rodada.busca(t["termo"], t["faltam"])
         termos.atualiza(t["termo"], faltam=faltam, achados=t["achados"] + achados, buscado=str(date.today()))
     rodada.termina(len(fila))
@@ -153,7 +153,7 @@ def termos_e_buscas():
 def busca_novidades():
     fila, desde, rodada = termos.aprovados(), date.today() - JANELA_DAS_NOVIDADES, Rodada()
     for i, t in enumerate(fila, 1):
-        print(f"{i} de {len(fila)}: {t['termo']}")
+        print(f"{i} of {len(fila)}: {t['termo']}")
         rodada.busca(t["termo"], list(BASES), desde)
     rodada.termina(len(fila))
 
@@ -163,7 +163,7 @@ def decide(dois, decisao, motivo=""):
     artigos = {a["doi"]: a for a in le_candidatos()}
     escolhidos = set(dois)
     if not escolhidos or not escolhidos <= artigos.keys() | {i["doi"] for i in le_incluidos()} or decisao not in (ACEITAR, RECUSAR, REABRIR):
-        raise ValueError("Artigo ou decisão desconhecida. Recarregue a página.")
+        raise ValueError("Unknown article or decision. Reload the page.")
     incluidos, recusados = [i for i in le_incluidos() if i["doi"] not in escolhidos], [r for r in le_recusados() if r["doi"] not in escolhidos]
     if decisao == ACEITAR:
         incluidos += [{k: artigos[d][k] for k in DO_INCLUIDO if k in artigos[d]} for d in dict.fromkeys(dois) if d in artigos]

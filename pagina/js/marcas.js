@@ -9,9 +9,9 @@ const fichamento = n => leituras[chave(n)]?.fichamento;
 const jaFichado = n => temMarca(n, "fichado") || !!fichamento(n);
 
 const TEXTO_DISPONIVEL = {
-  md: { nome: ".md", explica: "O texto completo está em .md." },
-  pdf: { nome: "só PDF", explica: "Há PDF, mas não .md." },
-  falta: { nome: "falta buscar", explica: "Não há PDF nem .md na pasta do projeto." },
+  md: { nome: ".md", explica: "The full text is available as .md." },
+  pdf: { nome: "PDF only", explica: "There is a PDF, but no .md." },
+  falta: { nome: "missing", explica: "There is no PDF or .md in the project folder." },
 };
 const textoDe = n => ({ md: "md", pdf: "pdf" })[leituras[chave(n)]?.origem] || (n.pdf ? "pdf" : "falta");
 
@@ -23,22 +23,22 @@ function seloDoTexto(n) {
 
 /** So para quem saiu de uso. O motivo aparece no PRISMA. */
 function motivoDeSair(n) {
-  const rotulo = html("label", "Por que saiu de uso ", "motivo");
-  rotulo.append(campoDeMotivo(marcas.motivos?.[chave(n)] || "", "Por que saiu de uso: " + n.curto, async valor => {
+  const rotulo = html("label", "Why it is not in use ", "motivo");
+  rotulo.append(campoDeMotivo(marcas.motivos?.[chave(n)] || "", "Why it is not in use: " + n.curto, async valor => {
     try {
       recebe(await pede("marcar", { chave: chave(n), marca: "motivo", motivo: valor }));
       marcas = situacao.marcas;
-    } catch (e) { abreDialogo("Não foi possível guardar", [html("p", e.message)]); }
+    } catch (e) { abreDialogo("Could not save", [html("p", e.message)]); }
   }));
   return rotulo;
 }
 
 /** "Usar" vem ligado: guarda-se so o que a pessoa tirou de uso. */
 const CONTROLES = {
-  fora: { nome: "Usar", ligado: n => !foraDeUso(n) },
-  lido: { nome: "Já li", ligado: jaLido },
-  essencial: { nome: "Essencial", ligado: essencial },
-  fichado: { nome: "Fichado", ligado: jaFichado },
+  fora: { nome: "Use", ligado: n => !foraDeUso(n) },
+  lido: { nome: "Already read", ligado: jaLido },
+  essencial: { nome: "Essential", ligado: essencial },
+  fichado: { nome: "Notes taken", ligado: jaFichado },
 };
 
 function caixaDeMarcar(nome, descricao, aoMudar) {
@@ -55,7 +55,7 @@ function controleDeMarca(n, qual) {
   const { rotulo, caixa } = caixaDeMarcar(nome, `${nome}: ${n.curto}`, marcada => marcaArtigo(n, qual, qual === "fora" ? !marcada : marcada));
   caixa.checked = ligado(n);
   caixa.disabled = !temServidor || (qual === "fichado" && !!fichamento(n));
-  if (qual === "fichado" && fichamento(n)) rotulo.title = "Achei o fichamento: " + fichamento(n);
+  if (qual === "fichado" && fichamento(n)) rotulo.title = "Reading notes found: " + fichamento(n);
   caixa.artigo = n;
   caixa.qual = qual;
   return rotulo;
@@ -65,7 +65,7 @@ async function marcaArtigo(n, qual, ligada) {
   try {
     recebe(await pede("marcar", { chave: chave(n), marca: qual, ligada: ligada ? "sim" : "" }));
     marcas = situacao.marcas;
-  } catch (e) { abreDialogo("Não foi possível guardar", [html("p", e.message)]); }
+  } catch (e) { abreDialogo("Could not save", [html("p", e.message)]); }
   document.querySelectorAll(".marca input").forEach(c => { if (c.artigo === n) c.checked = CONTROLES[c.qual].ligado(n); });
   mostraMarcas();
 }

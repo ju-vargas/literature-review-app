@@ -77,22 +77,22 @@ def aceito_do_pdf(pdf, incluidos):
 
 def identifica_acervo():
     if not ACERVO.is_dir():
-        raise SystemExit(f"Acervo nao encontrado: {ACERVO}. Mude a pasta em Editar projeto, na tela Projeto.")
+        raise SystemExit(f"Article folder not found: {ACERVO}. Change it in Edit project, on the Project screen.")
     bibs, artigos, incluidos = {}, [], le_incluidos()
     ja_na_base = {a["pdf"] for a in json.loads(ARTIGOS.read_text()) if a["doi"] and a["origem"] != "busca"} if ARTIGOS.exists() else set()
     for texto in textos_dos_bibs():
         bibs |= dois_do_bib(texto)
-    print("titulos com DOI nos .bib:", len(bibs))
+    print("titles with a DOI in the .bib files:", len(bibs))
     for pdf in pdfs_do_acervo():
         titulo = TITULOS.get(pdf.name, pdf.stem.replace("_", " "))
         do_bib = bibs.get(norm(titulo))
         if not do_bib and str(pdf) not in ja_na_base and (aceito := aceito_do_pdf(pdf, incluidos)):
             artigos.append(dict(pdf=str(pdf), titulo=aceito["titulo"], doi=aceito["doi"], origem="busca", da_busca=aceito, **({"outros_dois": aceito["outros_dois"]} if aceito.get("outros_dois") else {})))
-            print("ok  aceito na busca", aceito["doi"], "|", aceito["titulo"][:70])
+            print("ok  accepted in the search", aceito["doi"], "|", aceito["titulo"][:70])
             continue
         nota, doi, achado, origem = identifica(titulo, do_bib)
         ok = nota >= MESMO_TITULO
         artigos.append(dict(pdf=str(pdf), titulo=achado if ok else titulo, doi=doi if ok else None, origem=origem))
-        print("ok " if ok else "FALHA", f"{nota:.2f}", origem, doi, "|", titulo[:70], "" if nota > .99 else "=> " + achado)
+        print("ok " if ok else "FAILED", f"{nota:.2f}", origem, doi, "|", titulo[:70], "" if nota > .99 else "=> " + achado)
     grava(ARTIGOS, para_json(artigos))
-    print(len(artigos), "artigos,", sum(bool(a["doi"]) for a in artigos), "com DOI")
+    print(len(artigos), "articles,", sum(bool(a["doi"]) for a in artigos), "with DOI")

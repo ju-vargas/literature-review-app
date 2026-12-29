@@ -40,16 +40,16 @@ def do_grupo(grupo):
 
 
 def pedido(resumo, artigos):
-    lista = "\n\n".join(f"[{i}] ({a['ano']}) {a['titulo']}\n\n{a['resumo'] or '(sem resumo)'}" for i, a in enumerate(artigos, 1))
+    lista = "\n\n".join(f"[{i}] ({a['ano']}) {a['titulo']}\n\n{a['resumo'] or '(no abstract)'}" for i, a in enumerate(artigos, 1))
     return f"<pesquisa>\n{resumo}\n</pesquisa>\n<artigos>\n{lista}\n</artigos>"
 
 
 def confere(resposta, quantos):
     itens = [i for lista in LISTAS for i in resposta[lista]]
     if any(not 1 <= a <= quantos for a in [*(a for i in itens for a in i["artigos"]), *(o["artigo"] for o in resposta["olhar"])]):
-        raise RuntimeError("A comparacao citou um artigo que nao esta no grupo. Nada foi salvo; compare de novo.")
+        raise RuntimeError("The comparison cited an article that is not in the group. Nothing was saved; compare again.")
     if any(not i["artigos"] for i in itens):
-        raise RuntimeError("Parte da comparacao veio sem artigo. Nada foi salvo; compare de novo.")
+        raise RuntimeError("Part of the comparison came without an article. Nothing was saved; compare again.")
 
 
 def com_dois(resposta, artigos, resumo):
@@ -71,21 +71,21 @@ def escolhidos(entrada):
     grupo, *dois = [linha.strip() for linha in entrada.strip().splitlines() if linha.strip()] or [""]
     nome, artigos = do_grupo(grupo)
     if not set(dois) <= {a["doi"] for a in artigos}:
-        raise ValueError("Artigo fora do grupo ou ja decidido.")
+        raise ValueError("Article not in the group or already screened.")
     return nome, [a for a in artigos if not dois or a["doi"] in dois], [a["doi"] for a in artigos if dois and a["doi"] not in dois]
 
 
 def confronta(entrada):
     resumo = le_resumo()
     if not resumo:
-        raise SystemExit("Escreva o resumo da pesquisa, na tela Projeto. Nada foi enviado ao Claude.")
+        raise SystemExit("Write your research summary, on the Project screen. Nothing was sent to Claude.")
     try:
         nome, artigos, fora = escolhidos(entrada)
     except ValueError as e:
-        raise SystemExit(f"{e} Nada foi enviado ao Claude.")
+        raise SystemExit(f"{e} Nothing was sent to Claude.")
     if not artigos:
-        raise SystemExit("Nenhum artigo deste grupo espera decisao. Nada foi enviado ao Claude.")
-    print(f"Claude ({MODELO_PERGUNTAR}): comparando {len(artigos)} artigos com a sua pesquisa")
+        raise SystemExit("No article in this group is waiting to be screened. Nothing was sent to Claude.")
+    print(f"Claude ({MODELO_PERGUNTAR}): comparing {len(artigos)} articles with your research")
     r = chama_skill("comparar-com-pesquisa", pedido(resumo, artigos), MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
     confere(r, len(artigos))
     nova = dict(quando=f"{datetime.now():%Y-%m-%d %H:%M}", modelo=MODELO_PERGUNTAR, pesquisa=resumo, lidos=[a["doi"] for a in artigos], fora=fora,
@@ -94,5 +94,5 @@ def confronta(entrada):
     confrontos[nome] = [nova, *confrontos.get(nome, [])]  # pelo nome: a posicao muda quando os grupos sao refeitos
     grava(CONFRONTOS, para_json(confrontos))
     grava_js(GERADOS / "confrontos.js", CONFRONTOS=confrontos)
-    print("Comparacao salva")
+    print("Comparison saved")
     return nova

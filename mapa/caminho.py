@@ -94,7 +94,7 @@ def ligacoes_diretas(ligacoes, ordem):
 def monta_evolucao(citacoes, anos):
     ligacoes, retiradas = sem_ciclos([(c["para"], c["de"]) for c in citacoes], anos)
     if retiradas:
-        print(f"AVISO: citacoes em circulo; {len(retiradas)} ficaram fora da linha do tempo: {retiradas}")
+        print(f"WARNING: circular citations; {len(retiradas)} left out of the timeline: {retiradas}")
     ordem = ordem_topologica(ligacoes)
     spc = pesos_spc(ligacoes, ordem)
     principal, diretas = caminho_principal(spc, ordem), ligacoes_diretas(ligacoes, ordem)

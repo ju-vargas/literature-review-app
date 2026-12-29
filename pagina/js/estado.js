@@ -4,6 +4,7 @@ const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: 
 
 const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const classificacao = n => MATRIZ[chave(n)];
+const TIPOS_DE_LEITURA = { resumo: "abstract", completo: "full text" };
 const resposta = (n, pergunta) => classificacao(n)?.respostas[pergunta]?.resposta || "falta";
 
 const textoBuscado = () => $("#q").value.trim().toLowerCase();

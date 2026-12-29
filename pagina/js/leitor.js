@@ -1,7 +1,7 @@
 // Leitor de PDF. O desenho das paginas e a selecao sao do PDF.js, em pagina/pdfjs; os grifos ficam em uma camada nossa
 const PASTA_DO_PDFJS = new URL("pdfjs/", document.baseURI).href;
 const ESPERA_DA_SELECAO = 150, ESPERA_DA_PAGINA = 15000, PAGINAS_POR_GRIFO = 5, ESPERA_DO_ZOOM = 200, MENOR_ZOOM = .1, MAIOR_ZOOM = 25, AJUSTE = "page-width";
-const CORES_DA_PAGINA = { branco: ["Branco", "#fff"], creme: ["Creme", "var(--fundo)"], sepia: ["Sépia", "#f1e2c0"], cinza: ["Cinza", "#e4e4e2"] };
+const CORES_DA_PAGINA = { branco: ["White", "#fff"], creme: ["Cream", "var(--fundo)"], sepia: ["Sepia", "#f1e2c0"], cinza: ["Gray", "#e4e4e2"] };
 const leitor = { artigo: null, doc: null, visor: null, avisos: null, textos: [], arquivo: "", alvo: null, marcado: null, trecho: null, vez: 0, recarregar: false };
 let bibliotecaDoPdf, esperaSelecao;
 
@@ -18,7 +18,7 @@ function carregaBiblioteca() {
 /** Abre o PDF em um ponto: um item salvo, um texto a procurar ou so a pagina. */
 function abreLeitor(chaveDoArtigo, alvo = null) {
   const n = artigoDaAnotacao(chaveDoArtigo);
-  if (!n?.pdf) return abreDialogo("PDF não encontrado", [html("p", "Este artigo não tem PDF na pasta do projeto.")]);
+  if (!n?.pdf) return abreDialogo("PDF not found", [html("p", "This article has no PDF in the project folder.")]);
   if (!temServidor) {
     const pagina = alvo?.pagina || itemDaAnotacao(alvo?.item)?.pagina;
     open(n.pdf + (pagina ? "#page=" + pagina : ""), "_blank", "noopener");
@@ -41,7 +41,7 @@ async function montaLeitor() {
     if (estado.modo === "lei" && leitor.artigo === chave(n)) await vaiParaAlvo();
   } catch (e) {
     if (leitor.artigo === chave(n)) leitor.artigo = null;
-    avisaNoLeitor("Não foi possível abrir o PDF. " + (e.message || ""));
+    avisaNoLeitor("Could not open the PDF. " + (e.message || ""));
   }
 }
 
@@ -53,7 +53,7 @@ async function carregaPdf(n) {
   soltaTrecho();
   leitor.visor?.setDocument(null);
   antigo?.loadingTask.destroy();
-  avisaNoLeitor("Abrindo o PDF…");
+  avisaNoLeitor("Opening the PDF…");
   const { pdfjs, pecas } = await carregaBiblioteca();
   if (vez !== leitor.vez) return;
   leitor.visor ||= criaVisor(pecas);
@@ -67,7 +67,7 @@ async function carregaPdf(n) {
   if (vez !== leitor.vez) return;
   leitor.visor.currentScaleValue = Number(estado.zoomDoLeitor) ? estado.zoomDoLeitor : AJUSTE;
   leitor.doc = doc; // depois do zoom, que avisa a posicao da pagina 1 e apagaria a guardada
-  $("#paginas-do-pdf").textContent = "de " + doc.numPages;
+  $("#paginas-do-pdf").textContent = "of " + doc.numPages;
   $("#pagina-do-pdf").max = doc.numPages;
   avisaNoLeitor("");
   leitor.textos = leTextos(doc);
@@ -131,7 +131,7 @@ async function vaiParaItem(item) {
 /** Rola ate o trecho, deixa ele no terco de cima da tela e contorna. O contorno sai no proximo clique. */
 function marcaNoPdf(pagina, retangulos) {
   const vista = leitor.visor.getPageView(pagina - 1), rolagem = $("#rolagem-do-pdf"), antes = leitor.marcado?.pagina;
-  if (!vista) return avisaNoLeitor(`O PDF não tem mais a página ${pagina}.`);
+  if (!vista) return avisaNoLeitor(`The PDF no longer has page ${pagina}.`);
   const cantos = retangulos.map(r => cantosNaTela(vista, r)), topo = Math.min(...cantos.flatMap(c => [c[1], c[3]])), esquerda = Math.min(...cantos.flatMap(c => [c[0], c[2]]));
   rolagem.scrollTo(Math.max(0, esquerda - rolagem.clientWidth / 4), vista.div.offsetTop + topo - rolagem.clientHeight / 3);
   leitor.marcado = { pagina, retangulos };
@@ -158,7 +158,7 @@ async function vaiParaTexto(texto, provavel, antes) {
   if (vez !== leitor.vez) return;
   const retangulos = camada && procuraNaPagina(pagina, camada, texto, antes);
   if (retangulos?.length) marcaNoPdf(pagina, retangulos);
-  else avisaNoLeitor("Não achei o trecho exato neste PDF. Ele abriu na página mais provável.");
+  else avisaNoLeitor("The exact excerpt was not found in this PDF. It opened on the most likely page.");
 }
 
 function procuraNaPagina(pagina, camada, texto, antes) {
@@ -276,8 +276,8 @@ const escondeBarraDoGrifo = () => { $("#barra-do-grifo").hidden = true; };
 function mostraBarraDoGrifo() {
   const barra = $("#barra-do-grifo"), { trechos } = leitor.trecho;
   const grupo = escolhaDeGrupo(estado.grupoDoTrecho, id => { estado.grupoDoTrecho = id; mostraBarraDoGrifo(); });
-  const perguntar = botao("Perguntar", "usa-claude", () => { escondeBarraDoGrifo(); $("#duvida-do-leitor").focus(); });
-  barra.replaceChildren(...(trechos.length > PAGINAS_POR_GRIFO ? [html("span", `Selecione até ${PAGINAS_POR_GRIFO} páginas.`, "s")] : [botoesDeCor(null, grifaSelecao), grupo]), perguntar);
+  const perguntar = botao("Ask", "usa-claude", () => { escondeBarraDoGrifo(); $("#duvida-do-leitor").focus(); });
+  barra.replaceChildren(...(trechos.length > PAGINAS_POR_GRIFO ? [html("span", `Select up to ${PAGINAS_POR_GRIFO} pages.`, "s")] : [botoesDeCor(null, grifaSelecao), grupo]), perguntar);
   barra.hidden = false;
   posicionaBarraDoGrifo();
 }

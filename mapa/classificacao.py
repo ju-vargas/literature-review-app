@@ -9,8 +9,8 @@ from mapa.textos import limpa_doi
 
 ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta", "trecho", "justificativa"],
         "properties": {"resposta": {"enum": ["sim", "nao", "nao_informado"]}, "trecho": {"type": "string"}, "justificativa": {"type": "string"}}}
-# as duas versoes da skill fazem as mesmas perguntas com as mesmas regras: resposta de uma vale para a outra
-SKILL_COM_PERGUNTAS, SKILL_EQUIVALENTE = "a55c21874abd", "392604df6b9d"
+# a skill de hoje, em ingles, faz as mesmas perguntas com as mesmas regras: resposta da primeira versao vale para ela
+SKILL_COM_PERGUNTAS, SKILL_EQUIVALENTE = "a55c21874abd", "192e45c9cc11"
 ESPERA = 150
 Leitura = namedtuple("Leitura", "chave tipo texto modelo")  # um artigo a ler; tipo: resumo ou completo
 SEM_CLAUDE = "MAPA_SEM_CLAUDE"  # o servidor liga nas acoes que nao podem gastar o plano
@@ -74,15 +74,15 @@ def problemas(respostas, texto, tipo):
     for p, r in respostas.items():
         t = achatar(r["trecho"])
         if t and t not in base:
-            erros.append(f"{p}: trecho nao existe no texto")
+            erros.append(f"{p}: excerpt is not in the text")
         if not t and (r["resposta"] == "sim" or (r["resposta"] == "nao" and tipo == "resumo")):
-            erros.append(f"{p}: '{r['resposta']}' sem trecho")
+            erros.append(f"{p}: '{r['resposta']}' without an excerpt")
     return erros
 
 
 def chama_skill(skill, entrada, modelo, esquema, espera=ESPERA):
     if os.environ.get(SEM_CLAUDE):
-        raise RuntimeError("Esta acao nao pode usar o Claude. Nada foi enviado.")
+        raise RuntimeError("This action cannot use Claude. Nothing was sent.")
     # sem chave de API: usa somente o plano da conta logada
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not k.startswith("CLAUDECODE")}
     comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(esquema), "--tools=",
@@ -110,7 +110,7 @@ def classificar(leitura, refazer=False, perguntas=None):
     faltam = perguntas_que_faltam(salvo, ativas() if perguntas is None else perguntas, refazer)
     if not faltam:
         return salvo or dict(chave=chave, tipo=tipo, modelo=modelo, respostas={}, versoes={}, problemas=[], uso={}, ms=0)
-    print(f"Claude ({modelo}): classificando {chave}, {tipo}, {len(faltam)} perguntas")
+    print(f"Claude ({modelo}): classifying {chave}, {'full text' if tipo == 'completo' else 'abstract'}, {len(faltam)} questions")
     r = chama_skill("classificar-artigo", pedido(faltam, tipo, texto), modelo, esquema_das_respostas(faltam))
     novas, antes = r["structured_output"], salvo or dict(respostas={}, versoes={}, problemas=[])
     res = dict(chave=chave, tipo=tipo, modelo=modelo, respostas=antes["respostas"] | novas, versoes=antes["versoes"] | {p["id"]: versao(p) for p in faltam},
@@ -124,7 +124,7 @@ def classificar(leitura, refazer=False, perguntas=None):
 def classifica_texto_completo(doi, texto, modelo):
     chave = limpa_doi(doi)
     if chave not in {chave_artigo(n) for n in le_nos()}:
-        raise SystemExit(f"DOI fora da pesquisa: {chave}. Nada foi enviado ao Claude.")
+        raise SystemExit(f"DOI not in the project: {chave}. Nothing was sent to Claude.")
     return classificar(Leitura(chave, "completo", texto, modelo))
 
 

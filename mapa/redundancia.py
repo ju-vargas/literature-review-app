@@ -73,22 +73,22 @@ def texto_para_comparar(no):
         return texto_do_resumo(no)
     corpo = separa_referencias(Path(arquivo).read_text(errors="ignore"))[0].strip()
     secoes = "\n".join(re.findall(r"^#+ .+$", corpo, re.M))
-    return corpo if len(corpo) <= COMECO + FIM else f"{corpo[:COMECO]}\n\n(...)\n\nSeções:\n{secoes}\n\n(...)\n\n{corpo[-FIM:]}"
+    return corpo if len(corpo) <= COMECO + FIM else f"{corpo[:COMECO]}\n\n(...)\n\nSections:\n{secoes}\n\n(...)\n\n{corpo[-FIM:]}"
 
 
 def compara():
     """Uma chamada por par. O que falhar nao impede os outros."""
     fila, falhas = sem_comparacao(), 0
     if not fila:
-        raise SystemExit("Nenhum artigo novo parece extensao de um que voce ja leu. Nada foi enviado ao Claude.")
+        raise SystemExit("No new article seems to extend one you have read. Nothing was sent to Claude.")
     por_chave = {chave_artigo(n): n for n in le_nos()}
     for p in fila:
         lido, novo = (texto_para_comparar(por_chave[p[lado]]) for lado in ("lido", "novo"))
-        print(f"Claude ({MODELO_PERGUNTAR}): comparando {por_chave[p['novo']]['curto']} com {por_chave[p['lido']]['curto']}")
+        print(f"Claude ({MODELO_PERGUNTAR}): comparing {por_chave[p['novo']]['curto']} with {por_chave[p['lido']]['curto']}")
         try:
             r = chama_skill("comparar-artigos", f"<lido>\n{lido}\n</lido>\n<novo>\n{novo}\n</novo>", MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
         except Exception as e:
-            print("ERRO", nome(p), e)
+            print("ERROR", nome(p), e)
             falhas += 1
             continue
         if achatar(r["trecho"]) not in achatar(novo):
@@ -96,7 +96,7 @@ def compara():
         grava(COMPARACOES, para_json(le_comparacoes() | {nome(p): r | dict(lido=p["lido"], novo=p["novo"], nota=p["nota"], texto=resumo_do_texto(novo))}))
         publica()
     if falhas:
-        raise SystemExit(f"{falhas} de {len(fila)} comparacoes falharam; as outras foram salvas.")
+        raise SystemExit(f"{falhas} of {len(fila)} comparisons failed; the others were saved.")
 
 
 def publica():

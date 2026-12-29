@@ -24,8 +24,8 @@ function preencheFaixa(faixa, principal, detalhe) {
 
 /** Autores e, embaixo, veiculo, ano e citacoes. Serve para artigos da pesquisa e para os achados na busca. */
 function dadosDoArtigo({ autores = [], veiculo, ano, citado }) {
-  const nomesDosAutores = autores.slice(0, AUTORES_NA_LINHA).join(", ") + (autores.length > AUTORES_NA_LINHA ? ` e mais ${autores.length - AUTORES_NA_LINHA}` : "");
-  const publicacao = [veiculo, ano, citado != null && plural(citado, "citação", "citações")].filter(Boolean).join(", ");
+  const nomesDosAutores = autores.slice(0, AUTORES_NA_LINHA).join(", ") + (autores.length > AUTORES_NA_LINHA ? ` and ${autores.length - AUTORES_NA_LINHA} more` : "");
+  const publicacao = [veiculo, ano, citado != null && plural(citado, "citation", "citations")].filter(Boolean).join(", ");
   return [nomesDosAutores, publicacao].filter(Boolean).map(linha => html("div", linha, "dado"));
 }
 

@@ -29,15 +29,15 @@ def novo_id(nome, usados):
 def adiciona(nome, texto):
     nome, texto = " ".join(nome.split()), " ".join(texto.split())
     if not nome or not texto:
-        raise ValueError("Escreva o nome da coluna e a pergunta.")
+        raise ValueError("Write the column name and the question.")
     colunas = le_colunas()
     if any(c["ativa"] and c["nome"].lower() == nome.lower() for c in colunas):
-        raise ValueError("Já existe uma coluna com esse nome.")
+        raise ValueError("There is already a column with that name.")
     grava(COLUNAS, para_json([*colunas, dict(id=novo_id(nome, {c["id"] for c in colunas}), nome=nome, texto=texto, ativa=True)]))
 
 
 def muda(id, ativa):
     colunas = le_colunas()
     if id not in {c["id"] for c in colunas}:
-        raise ValueError("Essa coluna não existe mais. Recarregue a página.")
+        raise ValueError("That column no longer exists. Reload the page.")
     grava(COLUNAS, para_json([c | dict(ativa=ativa) if c["id"] == id else c for c in colunas]))
