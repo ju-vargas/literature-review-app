@@ -38,9 +38,32 @@ function cartaoDoProjeto({ id, nome, resumo, artigos, lidos }, atual) {
 async function mostraProjetos() {
   if (!temServidor) throw new Error("Para escolher um projeto, rode python3 -m mapa abrir.");
   const { atual, projetos } = await pede("projetos");
-  const novo = botao("", "abre novo", () => abreFormulario("Novo projeto", "Criar e abrir", {}, campos => entra({ acao: "criar", ...campos })));
-  novo.append(html("b", "Novo projeto"), html("span", "Comece outra pesquisa, com a sua própria pasta de PDFs.", "trecho"));
-  $("#projetos").replaceChildren(...projetos.map(p => cartaoDoProjeto(p, atual)), novo);
+  $("#projetos").replaceChildren(...projetos.map(p => cartaoDoProjeto(p, atual)));
+  $("#novo-projeto").onclick = () => mostraCriacao(true);
+  mostraLista(true);
+  if (!projetos.length) mostraCriacao(false);
+}
+
+const APOIO_DA_LISTA = $("#apoio").textContent;
+
+function mostraLista(visivel) {
+  for (const id of ["#projetos", "#novo-projeto"]) $(id).hidden = !visivel;
+  $("#criar").hidden = visivel;
+  $("main").classList.toggle("criando", !visivel);
+  $("#erro").hidden = true;
+  $("#titulo").textContent = visivel ? "Suas pesquisas" : "Novo projeto";
+  $("#apoio").textContent = visivel ? APOIO_DA_LISTA : "Só o nome é obrigatório. O resto pode ser preenchido depois, em Projeto.";
+}
+
+function mostraCriacao(podeVoltar) {
+  const { formulario, erro, guardar, controles } = montaFormulario("Criar e abrir", {}, campos => entra({ acao: "criar", ...campos })), acoes = html("div", null, "acoes");
+  acoes.append(guardar, ...(podeVoltar ? [botao("Cancelar", "", () => { mostraLista(true); $("#novo-projeto").focus(); })] : []));
+  const arquivos = html("div", null, "parte-dos-arquivos");
+  arquivos.append(html("h2", "Arquivos"), controles.pdfs.parentElement, controles.bib.parentElement);
+  formulario.append(arquivos, erro, acoes);
+  $("#criar").replaceChildren(formulario);
+  mostraLista(false);
+  controles.nome.focus();
 }
 
 mostraProjetos().catch(mostraErro);
