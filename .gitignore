@@ -15,3 +15,6 @@ __pycache__/
 *.tmp
 /pagina/marcas.js
 /pagina/candidatos.js
+# resumo e termos da pesquisa: ficam so neste computador
+/resumo_tcc.txt
+/termos_de_busca.txt
