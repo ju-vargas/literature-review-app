@@ -20,16 +20,16 @@ def le_pedido(entrada, nos):
     except ValueError:
         pedido = None
     if not isinstance(pedido, dict) or not all(isinstance(v, str) for v in pedido.values()):
-        raise ValueError("Pedido inválido.")
+        raise ValueError("Invalid request.")
     no = next((n for n in nos if chave_artigo(n) == pedido.get("artigo")), None)
     pergunta, trecho, entorno = (pedido.get(c, "").strip() for c in ("pergunta", "trecho", "entorno"))
     if not no:
-        raise ValueError("Artigo fora da pesquisa.")
+        raise ValueError("Article not in the project.")
     if not pergunta:
-        raise ValueError("Escreva uma pergunta.")
-    for texto, limite, nome in ((pergunta, PERGUNTA, "A pergunta"), (trecho, TRECHO, "O trecho"), (entorno, ENTORNO, "O texto em volta")):
+        raise ValueError("Write a question.")
+    for texto, limite, nome in ((pergunta, PERGUNTA, "The question"), (trecho, TRECHO, "The excerpt"), (entorno, ENTORNO, "The surrounding text")):
         if len(texto) > limite:
-            raise ValueError(f"{nome} passou do limite de {limite} caracteres.")
+            raise ValueError(f"{nome} is over the limit of {limite} characters.")
     return no, pergunta, trecho, entorno
 
 
@@ -37,7 +37,7 @@ def texto_do_artigo(no):
     """(texto sem as referencias, se foi cortado)."""
     arquivo = leitura.le_leituras().get(chave_artigo(no), {}).get("arquivo")
     if not arquivo or not Path(arquivo).is_file():
-        raise ValueError("Este artigo não tem texto extraído. Selecione um trecho no PDF.")
+        raise ValueError("This article has no extracted text. Select an excerpt in the PDF.")
     texto = separa_referencias(Path(arquivo).read_text(errors="ignore"))[0].strip()
     return texto[:ARTIGO], len(texto) > ARTIGO
 
@@ -47,10 +47,10 @@ def explica(entrada):
         no, pergunta, trecho, entorno = le_pedido(entrada, le_nos())
         texto, cortado = ("", False) if trecho else texto_do_artigo(no)
     except ValueError as e:
-        raise SystemExit(f"{e} Nada foi enviado ao Claude.")
+        raise SystemExit(f"{e} Nothing was sent to Claude.")
     material = f"<trecho>\n{trecho}\n</trecho>\n<entorno>\n{entorno}\n</entorno>" if trecho else f"<texto>\n{texto}\n</texto>"
-    print(f"Claude ({MODELO_PERGUNTAR}): lendo {'o trecho selecionado' if trecho else 'o texto do artigo'}")
+    print(f"Claude ({MODELO_PERGUNTAR}): reading {'the selected excerpt' if trecho else 'the article text'}")
     r = chama_skill("explicar-trecho", f"<pergunta>\n{pergunta}\n</pergunta>\n<artigo>\n{texto_do_resumo(no)}\n</artigo>\n{material}", MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
     if not r["resposta"].strip():
-        raise SystemExit("O Claude não respondeu. Tente escrever a pergunta de outro jeito.")
+        raise SystemExit("Claude did not answer. Try wording the question differently.")
     print(RESULTADO + json.dumps(dict(resposta=r["resposta"].strip(), limites=r["limites"].strip(), modelo=MODELO_PERGUNTAR, cortado=cortado), ensure_ascii=False))

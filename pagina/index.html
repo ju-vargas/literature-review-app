@@ -1,49 +1,49 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Pesquisa bibliográfica</title>
+<html lang="en"><head><meta charset="utf-8"><title>Literature Review</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="chave" content="">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
 <link rel="stylesheet" href="pdfjs/visor.css"><link rel="stylesheet" href="estilo.css"></head><body>
 <div id="aviso" role="status" hidden></div>
 <div id="lateral">
-  <div id="alto-do-menu"><h1 id="nome-do-projeto"></h1><button id="fecha-menu" class="do-menu" title="Fechar o menu" aria-label="Fechar o menu" aria-expanded="true" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-  <div id="do-projeto"><button id="mj" class="renomear" type="button">Projeto</button><a id="trocar" href="projetos.html" hidden>Trocar de projeto</a></div>
-  <nav aria-label="Vistas">
-    <button id="mi">Início</button>
-    <h2>Buscar</h2>
-    <button id="mb">Buscar artigos</button>
+  <div id="alto-do-menu"><h1 id="nome-do-projeto"></h1><button id="fecha-menu" class="do-menu" title="Close the menu" aria-label="Close the menu" aria-expanded="true" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <div id="do-projeto"><button id="mj" class="renomear" type="button">Project</button><a id="trocar" href="projetos.html" hidden>Switch project</a></div>
+  <nav aria-label="Views">
+    <button id="mi">Home</button>
+    <h2>Search</h2>
+    <button id="mb">Search articles</button>
     <button id="mp">PRISMA</button>
-    <h2>Ler</h2>
-    <button id="mf">Próximas leituras</button>
-    <button id="ma">Artigos</button>
-    <button id="mg">Meus trechos</button>
-    <button id="mt">Matriz</button>
-    <h2>Analisar</h2>
-    <button id="mc">Citações</button>
-    <button id="mr">Referências em comum</button>
-    <button id="me">Linha do tempo</button>
-    <button id="mv">Vizinhanças</button>
-    <button id="mn">Tendências</button>
-    <button id="mq">Equipes de autores</button>
+    <h2>Read</h2>
+    <button id="mf">Reading queue</button>
+    <button id="ma">Articles</button>
+    <button id="mg">My excerpts</button>
+    <button id="mt">Matrix</button>
+    <h2>Analyze</h2>
+    <button id="mc">Citations</button>
+    <button id="mr">Shared references</button>
+    <button id="me">Timeline</button>
+    <button id="mv">Neighborhoods</button>
+    <button id="mn">Trends</button>
+    <button id="mq">Author teams</button>
   </nav>
   <p id="desligado" class="s"></p>
 </div>
 <main>
   <header>
-    <div class="topo"><button id="abre-menu" class="do-menu" title="Abrir o menu" aria-label="Abrir o menu" aria-expanded="false" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><h2 id="titulo"></h2><div id="acoes-vista" class="acoes"></div></div>
+    <div class="topo"><button id="abre-menu" class="do-menu" title="Open the menu" aria-label="Open the menu" aria-expanded="false" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><h2 id="titulo"></h2><div id="acoes-vista" class="acoes"></div></div>
     <div class="controles">
       <div class="filtros">
-      <input id="q" type="search" placeholder="Filtrar por título, autor ou resumo" aria-label="Filtrar artigos da pesquisa">
-      <label id="la">Agrupar por <select id="cores"><option value="temas">Assunto (pelo Claude)</option><option value="linhas">Fontes em comum (cálculo)</option></select></label>
-      <label id="lg" hidden><input id="separar" type="checkbox" checked> Separar os grupos</label>
-      <label id="lm" hidden>Mínimo em comum <input id="min" type="range" min="1" max="20" value="6"> <b id="vm">6</b></label>
-      <label id="lt" hidden><input id="todas" type="checkbox"> Mostrar todas as citações</label>
+      <input id="q" type="search" placeholder="Filter by title, author or abstract" aria-label="Filter the articles in the project">
+      <label id="la">Group by <select id="cores"><option value="temas">Topic (by Claude)</option><option value="linhas">Shared sources (calculated)</option></select></label>
+      <label id="lg" hidden><input id="separar" type="checkbox" checked> Separate the groups</label>
+      <label id="lm" hidden>Minimum shared <input id="min" type="range" min="1" max="20" value="6"> <b id="vm">6</b></label>
+      <label id="lt" hidden><input id="todas" type="checkbox"> Show all citations</label>
       </div>
-      <div id="temas" role="group" aria-label="Grupos visíveis"></div>
+      <div id="temas" role="group" aria-label="Visible groups"></div>
     </div>
   </header>
   <div id="vista">
-    <div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
+    <div id="tela"><svg id="g" role="group" aria-label="Article graph"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
     <div id="capa" class="painel" hidden></div>
     <div id="projeto" class="painel" hidden></div>
     <div id="busca" class="painel" hidden></div>
@@ -52,16 +52,16 @@
     <div id="lista" class="painel" hidden></div>
     <div id="leitor" class="painel" hidden>
       <div id="pdf-aberto">
-        <div id="barra-do-leitor" role="toolbar" aria-label="Leitor de PDF">
-          <button id="volta-do-leitor" type="button">Voltar</button>
-          <label>Página <input id="pagina-do-pdf" type="number" min="1" value="1"> <span id="paginas-do-pdf"></span></label>
-          <span class="zoom"><button id="menos-zoom" type="button" aria-label="Diminuir">−</button><span id="zoom-do-pdf"></span><button id="mais-zoom" type="button" aria-label="Aumentar">+</button><button id="ajusta-zoom" type="button">Ajustar à largura</button></span>
-          <span id="cor-da-pagina" role="group" aria-label="Cor da página">Cor da página</span>
-          <label title="Escurece os traços finos. Desligue para ver fotos e figuras com o tom original."><input id="letra-forte" type="checkbox"> Letra mais forte</label>
-          <a id="outra-aba" target="_blank" rel="noopener">Abrir em outra aba</a>
+        <div id="barra-do-leitor" role="toolbar" aria-label="PDF reader">
+          <button id="volta-do-leitor" type="button">Back</button>
+          <label>Page <input id="pagina-do-pdf" type="number" min="1" value="1"> <span id="paginas-do-pdf"></span></label>
+          <span class="zoom"><button id="menos-zoom" type="button" aria-label="Zoom out">−</button><span id="zoom-do-pdf"></span><button id="mais-zoom" type="button" aria-label="Zoom in">+</button><button id="ajusta-zoom" type="button">Fit to width</button></span>
+          <span id="cor-da-pagina" role="group" aria-label="Page color">Page color</span>
+          <label title="Darkens thin strokes. Turn it off to see photos and figures in their original tone."><input id="letra-forte" type="checkbox"> Bolder text</label>
+          <a id="outra-aba" target="_blank" rel="noopener">Open in another tab</a>
         </div>
         <p id="aviso-do-leitor" role="status"></p>
-        <div id="moldura-do-pdf"><div id="rolagem-do-pdf" tabindex="0" aria-label="Páginas do PDF"><div class="pdfViewer"></div></div></div>
+        <div id="moldura-do-pdf"><div id="rolagem-do-pdf" tabindex="0" aria-label="PDF pages"><div class="pdfViewer"></div></div></div>
       </div>
     </div>
     <div id="trechos" class="painel" hidden></div>
@@ -73,9 +73,9 @@
   </div>
   <p id="nota"></p>
 </main>
-<aside id="ficha" aria-label="Ficha"></aside>
-<div id="divisa-esquerda" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
-<div id="divisa-direita" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura da ficha" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
+<aside id="ficha" aria-label="Article details"></aside>
+<div id="divisa-esquerda" class="divisa" role="separator" aria-orientation="vertical" aria-label="Menu width" tabindex="0" title="Drag to change the width. Double-click to reset it."></div>
+<div id="divisa-direita" class="divisa" role="separator" aria-orientation="vertical" aria-label="Details width" tabindex="0" title="Drag to change the width. Double-click to reset it."></div>
 <div id="trecho" role="tooltip" hidden></div>
 <svg width="0" height="0" class="so-filtro" aria-hidden="true"><filter id="escurece" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="1.6"/><feFuncG type="gamma" exponent="1.6"/><feFuncB type="gamma" exponent="1.6"/></feComponentTransfer></filter></svg>
 <div id="barra-do-grifo" role="toolbar" aria-label="Trecho selecionado" hidden></div>

@@ -38,7 +38,7 @@ def autores_da_base(nos, essenciais=()):
 def segue(id, nos, sim=True):
     escolhido, seguidos = next((a for a in autores_da_base(nos) if a["id"] == id), None), le_alertas()["autores"]
     if sim and not escolhido:
-        raise ValueError("Autor desconhecido. Recarregue a página.")
+        raise ValueError("Unknown author. Reload the page.")
     muda(autores=[a for a in seguidos if a["id"] != id] + ([dict(id=id, nome=escolhido["nome"])] if sim else []))
 
 
@@ -54,29 +54,29 @@ def vigia():
     antes, salvos, hoje = {a["doi"] for a in busca.pendentes()}, le_alertas(), date.today()
     fila, rodada, falhas = termos.aprovados(), busca.Rodada(), []
     if not fila and not salvos["autores"]:
-        raise SystemExit("Nenhum termo aprovado nem autor seguido. Nada foi buscado.")
+        raise SystemExit("No approved terms or followed authors. Nothing was searched.")
     desde = date.fromisoformat(salvos["ultima"]) - FOLGA if salvos["ultima"] else hoje - busca.JANELA_DAS_NOVIDADES
     for t in fila:
-        print("termo:", t["termo"])
+        print("term:", t["termo"])
         faltam = rodada.busca(t["termo"], list(BASES), desde)[1]
         falhas += [f"{t['termo']} ({', '.join(faltam)})"] if faltam else []
     for a in salvos["autores"]:
-        print(ANOTA + a["nome"])
+        print("author:", a["nome"])
         try:
             if "OpenAlex" in rodada.paradas:
-                raise Limite("limite de buscas atingido")
+                raise Limite("search limit reached")
             busca.registra(ANOTA + a["nome"], busca_autor(a["id"], desde))
         except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
-            print(f"AVISO: {a['nome']}: {e}")
+            print(f"WARNING: {a['nome']}: {e}")
             falhas.append(ANOTA + a["nome"])
             rodada.paradas |= {"OpenAlex"} if isinstance(e, Limite) else set()
     busca.confere_versoes()
     agora = [a["doi"] for a in busca.pendentes()]
     novos = [d for d in agora if d not in antes]
     muda(novos=[d for d in agora if d in {*salvos["novos"], *novos}], tentada=str(hoje), falhas=falhas, **({} if falhas else dict(ultima=str(hoje))))
-    print(len(novos), "artigos novos esperam a sua decisao")
+    print(len(novos), "new articles are waiting to be screened")
     if falhas:
-        print("Ficaram incompletos:", "; ".join(falhas), "- a proxima busca repete o periodo.")
+        print("Incomplete:", "; ".join(f.replace(ANOTA, "author: ") for f in falhas), "- the next search repeats the period.")
     return novos
 
 
@@ -85,7 +85,7 @@ def avisa(novos):
     if novos and shutil.which("notify-send"):
         nome = projetos.le(PROJETO)["nome"]
         try:
-            subprocess.run(["notify-send", "Pesquisa bibliográfica", f"{nome}: {len(novos)} {'artigo novo espera' if len(novos) == 1 else 'artigos novos esperam'} a sua decisão."], timeout=10, check=False)
+            subprocess.run(["notify-send", "Literature Review", f"{nome}: {len(novos)} {'new article is' if len(novos) == 1 else 'new articles are'} waiting to be screened."], timeout=10, check=False)
         except (OSError, subprocess.TimeoutExpired):
             pass
 
@@ -95,8 +95,8 @@ def vigia_todos():
     ligados = [id for id in projetos.lista() if projetos.le(id).get("alertas")]
     codigos = []
     for id in ligados:
-        print("projeto:", projetos.le(id)["nome"], flush=True)
+        print("project:", projetos.le(id)["nome"], flush=True)
         ambiente = dict(os.environ) | {projetos.VARIAVEL: id, SEM_CLAUDE: "1"}
         codigos.append(subprocess.run([sys.executable, "-m", "mapa", "vigiar", "--avisar"], cwd=projetos.RAIZ, env=ambiente).returncode)
     if any(codigos):
-        raise SystemExit("Algum projeto nao terminou a busca; veja as mensagens acima.")
+        raise SystemExit("The search did not finish for some project; see the messages above.")

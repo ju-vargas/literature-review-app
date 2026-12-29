@@ -72,8 +72,8 @@ function botaoGrupo(grupo) {
 }
 
 const EXPLICA = {
-  temas: "Assunto: do que cada artigo trata. O Claude separou lendo títulos e resumos.",
-  linhas: "Fontes em comum: artigos que citam as mesmas referências, mesmo que tratem de assuntos diferentes. É um cálculo, sem IA, e a divisão é aproximada.",
+  temas: "Topic: what each article is about. Claude sorted them by reading titles and abstracts.",
+  linhas: "Shared sources: articles that cite the same references, even if they cover different topics. It is a calculation, without AI, and the division is approximate.",
 };
 
 function mostraLegenda() {
@@ -129,7 +129,7 @@ function vaiPara(id) {
 }
 
 $("#nome-do-projeto").textContent = PROJETO.nome;
-document.title = PROJETO.nome + " · Pesquisa bibliográfica";
+document.title = PROJETO.nome + " · Literature Review";
 $("#trocar").hidden = !temServidor;
 retomaEstado();
 preparaLeitor();

@@ -68,7 +68,7 @@ class Tarefas:
             codigos = (self._roda_um(c, entrada) for c in comandos)
             estado = "pronta" if all(codigo == 0 for codigo in codigos) else "erro"
         except Exception as e:
-            self._anota(f"ERRO {e}")
+            self._anota(f"ERROR {e}")
         with self.trava:
             self.processo = None
             self.atual["estado"] = "cancelada" if self.cancelada else estado

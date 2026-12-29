@@ -2,10 +2,10 @@ const PRISMA = { largura: 860, coluna: 300, lateral: 250, vao: 34, linha: 20, fo
 
 async function montaPrisma() {
   const painel = $("#prisma");
-  if (!temServidor) return painel.replaceChildren(html("p", "Para ver o diagrama, rode python3 -m mapa abrir.", "s"));
+  if (!temServidor) return painel.replaceChildren(html("p", "To see the diagram, run python3 -m mapa abrir.", "s"));
   try {
     const n = await pede("prisma"), desenho = desenhaPrisma(n);
-    painel.replaceChildren(cascataDoPrisma(n), html("h3", "Diagrama completo"), bloco("diagrama", desenho, bloco("", ...notasDoPrisma(n))));
+    painel.replaceChildren(cascataDoPrisma(n), html("h3", "Full diagram"), bloco("diagrama", desenho, bloco("", ...notasDoPrisma(n))));
     $("#baixar-prisma").onclick = () => baixaSvg(desenho);
   } catch (e) { painel.replaceChildren(html("p", e.message, "erro")); }
 }
@@ -15,9 +15,9 @@ function cascataDoPrisma(n) {
   const b = n.da_busca, o = n.outras, soma = lista => lista.reduce((s, r) => s + r.quantos, 0), cascata = html("ol", null, "cascata");
   const retirados = n.duplicados + n.ja_na_base + n.sem_doi, excluidos = soma(b.excluidos) + soma(o.excluidos), semTexto = b.sem_texto + o.sem_texto;
   const porLer = b.por_ler + o.por_ler;
-  const passos = [["Identificação", n.registros + o.procurados, "registros encontrados", `${n.registros} nas bases, ${o.procurados} de outras fontes`],
-    ["Triagem", retirados + soma(n.recusados) + semTexto + excluidos, "ficaram de fora", `${plural(retirados, "repetido", "repetidos")} ou sem DOI, ${plural(soma(n.recusados), "recusado", "recusados")}, ${semTexto} sem texto, ${plural(excluidos, "excluído", "excluídos")}${n.pendentes ? `. Ainda sem decisão: ${n.pendentes}` : ""}`],
-    ["Inclusão", n.incluidos, "estudos incluídos", porLer ? `${porLer} ainda por ler` : n.incluidos ? "todos já lidos" : ""]];
+  const passos = [["Identification", n.registros + o.procurados, "records identified", `${n.registros} from databases, ${o.procurados} from other sources`],
+    ["Screening", retirados + soma(n.recusados) + semTexto + excluidos, "left out", `${plural(retirados, "duplicate", "duplicates")} or without DOI, ${plural(soma(n.recusados), "rejected", "rejected")}, ${semTexto} without text, ${plural(excluidos, "excluded", "excluded")}${n.pendentes ? `. Awaiting decision: ${n.pendentes}` : ""}`],
+    ["Included", n.incluidos, "studies included", porLer ? `${porLer} still to read` : n.incluidos ? "all read" : ""]];
   cascata.append(...passos.map(([etapa, quantos, nome, detalhe]) => {
     const li = html("li"), cartao = html("div"), texto = html("div");
     texto.append(html("b", nome), html("div", detalhe, "s"));
@@ -30,12 +30,12 @@ function cascataDoPrisma(n) {
 
 function notasDoPrisma(n) {
   const b = n.da_busca, o = n.outras;
-  const notas = html("p", null, "s"), baixar = html("button", "Baixar SVG"), acoes = html("p");
-  notas.textContent = "Contado a partir das suas buscas e decisões. Outras fontes: artigos que você pôs na pasta sem passar pela busca. "
-    + (n.pendentes ? `${plural(n.pendentes, "artigo ainda espera", "artigos ainda esperam")} decisão: o diagrama não está fechado. ` : "")
-    + (n.fora_do_mapa ? `${plural(n.fora_do_mapa, "aceito ainda não está", "aceitos ainda não estão")} no mapa e ${n.fora_do_mapa === 1 ? "conta" : "contam"} como sem texto. ` : "")
-    + (b.por_ler + o.por_ler ? `${plural(b.por_ler + o.por_ler, "artigo com texto ainda não está marcado", "artigos com texto ainda não estão marcados")} como lido: a avaliação pelo texto não terminou. ` : "")
-    + "Para mudar um motivo, use a ficha do artigo ou a lista de recusados.";
+  const notas = html("p", null, "s"), baixar = html("button", "Download SVG"), acoes = html("p");
+  notas.textContent = "Counted from your searches and decisions. Other sources: articles you put in the folder without going through the search. "
+    + (n.pendentes ? `${plural(n.pendentes, "article is", "articles are")} still waiting for a decision: the diagram is not final. ` : "")
+    + (n.fora_do_mapa ? `${plural(n.fora_do_mapa, "accepted article is", "accepted articles are")} not on the map yet and ${n.fora_do_mapa === 1 ? "counts" : "count"} as without text. ` : "")
+    + (b.por_ler + o.por_ler ? `${plural(b.por_ler + o.por_ler, "article with text is", "articles with text are")} not marked as read yet: the full-text assessment is not finished. ` : "")
+    + "To change a reason, use the article details or the list of rejected articles.";
   baixar.id = "baixar-prisma";
   baixar.type = "button";
   acoes.append(baixar);
@@ -56,18 +56,18 @@ const itens = lista => lista.map(({ motivo, quantos }) => `${motivo}: ${quantos}
 /** Colunas do PRISMA 2020: a busca com as retiradas ao lado e, a direita, as outras fontes. */
 function desenhaPrisma(n) {
   const { largura, coluna, lateral, vao, linha, folga, letras, letrasLateral } = PRISMA, x = [0, coluna + vao, largura - 236];
-  const periodo = n.primeira && (n.primeira === n.ultima ? ` em ${n.primeira}` : ` de ${n.primeira} a ${n.ultima}`);
+  const periodo = n.primeira && (n.primeira === n.ultima ? ` in ${n.primeira}` : ` from ${n.primeira} to ${n.ultima}`);
   const b = n.da_busca, o = n.outras;
   const linhas = [
-    ["Identificação", [`Registros achados nas bases: ${n.registros}`, ...(periodo ? [`Buscas${periodo}`] : []), ...Object.entries(n.bases).map(([base, q]) => `${base}: ${q}`)],
-      ["Retirados antes da triagem:", `Duplicados: ${n.duplicados}`, `Já estavam na pesquisa: ${n.ja_na_base}`, `Sem DOI: ${n.sem_doi}`], [`Artigos de outras fontes: ${o.procurados}`]],
-    ["Triagem", [`Triados por título e resumo: ${n.triados}`, ...(n.pendentes ? [`Ainda sem decisão: ${n.pendentes}`] : [])], [`Recusados: ${n.recusados.reduce((s, r) => s + r.quantos, 0)}`, ...itens(n.recusados)], null],
-    ["Triagem", [`Textos procurados: ${b.procurados}`], [`Textos não obtidos: ${b.sem_texto}`], [`Textos procurados: ${o.procurados}`, `Não obtidos: ${o.sem_texto}`]],
-    ["Triagem", [`Avaliados pelo texto: ${b.avaliados}`, ...(b.por_ler ? [`Ainda por ler: ${b.por_ler}`] : [])], [`Excluídos: ${b.avaliados - b.incluidos}`, ...itens(b.excluidos)], [`Avaliados pelo texto: ${o.avaliados}`, ...(o.por_ler ? [`Ainda por ler: ${o.por_ler}`] : []), `Excluídos: ${o.avaliados - o.incluidos}`, ...itens(o.excluidos)]],
-    ["Inclusão", [`Estudos incluídos: ${n.incluidos}`, `Da busca: ${b.incluidos}`, `De outras fontes: ${o.incluidos}`], null, null],
+    ["Identification", [`Records identified from databases: ${n.registros}`, ...(periodo ? [`Searches${periodo}`] : []), ...Object.entries(n.bases).map(([base, q]) => `${base}: ${q}`)],
+      ["Records removed before screening:", `Duplicate records: ${n.duplicados}`, `Already in the project: ${n.ja_na_base}`, `Without DOI: ${n.sem_doi}`], [`Records identified from other sources: ${o.procurados}`]],
+    ["Screening", [`Records screened: ${n.triados}`, ...(n.pendentes ? [`Awaiting decision: ${n.pendentes}`] : [])], [`Records excluded: ${n.recusados.reduce((s, r) => s + r.quantos, 0)}`, ...itens(n.recusados)], null],
+    ["Screening", [`Reports sought for retrieval: ${b.procurados}`], [`Reports not retrieved: ${b.sem_texto}`], [`Reports sought for retrieval: ${o.procurados}`, `Reports not retrieved: ${o.sem_texto}`]],
+    ["Screening", [`Reports assessed for eligibility: ${b.avaliados}`, ...(b.por_ler ? [`Still to read: ${b.por_ler}`] : [])], [`Reports excluded: ${b.avaliados - b.incluidos}`, ...itens(b.excluidos)], [`Reports assessed for eligibility: ${o.avaliados}`, ...(o.por_ler ? [`Still to read: ${o.por_ler}`] : []), `Reports excluded: ${o.avaliados - o.incluidos}`, ...itens(o.excluidos)]],
+    ["Included", [`Studies included in review: ${n.incluidos}`, `From the search: ${b.incluidos}`, `From other sources: ${o.incluidos}`], null, null],
   ];
   const [tinta, apoio, papel, contorno] = ["t1", "t2", "papel", "aresta"].map(corDaPagina);
-  const larguras = [coluna, lateral, 236], tela = svg("svg", { xmlns: "http://www.w3.org/2000/svg", role: "img", "aria-label": `Diagrama PRISMA: ${n.incluidos} estudos incluídos`, "font-family": "Times New Roman, Times, Liberation Serif, serif", "font-size": 16 });
+  const larguras = [coluna, lateral, 236], tela = svg("svg", { xmlns: "http://www.w3.org/2000/svg", role: "img", "aria-label": `PRISMA diagram: ${n.incluidos} studies included`, "font-family": "Times New Roman, Times, Liberation Serif, serif", "font-size": 16 });
   const defs = svg("defs"), ponta = svg("marker", { id: "ponta", viewBox: "0 0 8 8", refX: 8, refY: 4, markerWidth: 8, markerHeight: 8, orient: "auto", markerUnits: "userSpaceOnUse" });
   ponta.append(svg("path", { d: "M0 0L8 4L0 8z", fill: tinta }));
   defs.append(ponta);
@@ -79,12 +79,12 @@ function desenhaPrisma(n) {
       tela.append(svg("text", { x: 0, y: y + 16, "font-weight": 600, fill: apoio }, etapa = nome));
       y += 28;
     }
-    const textos = caixas.map((c, k) => c && c.flatMap(t => quebra(t, k === 0 ? letras : letrasLateral)));
+    const textos = caixas.map((c, k) => c && c.flatMap((t, item) => quebra(t, k === 0 ? letras : letrasLateral).map(texto => ({ texto, titulo: item === 0 }))));
     const alto = Math.max(...textos.map(t => t ? t.length * linha + 2 * folga : 0));
     textos.forEach((t, k) => {
       if (!t) return;
       tela.append(svg("rect", { x: x[k] + 1, y: y + 1, width: larguras[k] - 2, height: alto, rx: 12, fill: papel, ...(k === 0 && i === linhas.length - 1 ? { stroke: tinta, "stroke-width": 2 } : { stroke: contorno }) }));
-      t.forEach((texto, l) => tela.append(svg("text", { x: x[k] + folga, y: y + folga + 14 + l * linha, fill: tinta, "font-weight": l ? 400 : 600 }, texto)));
+      t.forEach(({ texto, titulo }, l) => tela.append(svg("text", { x: x[k] + folga, y: y + folga + 14 + l * linha, fill: tinta, "font-weight": titulo ? 600 : 400 }, texto)));
       const meio = x[k] + larguras[k] / 2;
       if (k === 1) seta(`M${coluna} ${y + alto / 2}H${x[1]}`);
       else if (antes[k] != null) seta(`M${meio} ${antes[k]}V${y}`);

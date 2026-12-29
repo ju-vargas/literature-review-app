@@ -35,27 +35,27 @@ class Leitor:
     def item(self):
         peca = self.pecas.pop(0) if self.pecas else None
         if peca == "NOT":
-            raise ValueError("NOT não é aceito")
+            raise ValueError("NOT is not accepted")
         if peca in (None, ")", *OPERADORES):
-            raise ValueError("falta uma palavra ao lado de um operador ou parêntese")
+            raise ValueError("a word is missing next to an operator or parenthesis")
         if peca == "(":
             dentro = self.alternativas()
             if self.proxima() != ")":
-                raise ValueError("falta fechar um parêntese")
+                raise ValueError("a parenthesis is not closed")
             self.pecas.pop(0)
             return dentro
         if not palavras(peca):
-            raise ValueError(f"{peca} não tem palavras")
+            raise ValueError(f"{peca} has no words")
         return palavras(peca)
 
 
 def le(termo):
     if termo.count('"') % 2:
-        raise ValueError("falta fechar as aspas")
+        raise ValueError("the quotes are not closed")
     leitor = Leitor(termo)
     arvore = leitor.alternativas()
     if leitor.pecas:
-        raise ValueError("há um parêntese a mais")
+        raise ValueError("there is an extra parenthesis")
     return arvore
 
 

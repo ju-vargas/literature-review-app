@@ -45,7 +45,7 @@ def previas(nos):
                 separar=varias(len(grupos.sem_grupo())), reseparar=varias(len(busca.pendentes())))
     contas["confrontar"] = uma(MODELO_PERGUNTAR, len(busca.pendentes()))  # a pagina mostra so os escolhidos
     if {c for c, _ in GABARITO} <= {chave_artigo(n) for n in todos}:  # o gabarito e do TCC
-        contas["avaliar"] = dict(modelo=" e ".join(MODELOS_AVALIADOS), artigos=len({c for c, _ in GABARITO}), chamadas=avaliar)
+        contas["avaliar"] = dict(modelo=" and ".join(MODELOS_AVALIADOS), artigos=len({c for c, _ in GABARITO}), chamadas=avaliar)
     contas["explicar"] = uma(MODELO_PERGUNTAR, 1)
     esperam, pares = len(citacoes.sem_intencao()), len(redundancia.sem_comparacao())
     contas["intencoes"] = dict(modelo=MODELO_PERGUNTAR, artigos=esperam, chamadas=-(-esperam // citacoes.POR_CHAMADA))
@@ -94,14 +94,14 @@ class Pedido(BaseHTTPRequestHandler):
             self.confere_origem(url.path)
             if url.path.startswith("/api/"):
                 if not secrets.compare_digest(self.headers.get("X-Chave", "").encode(), self.server.chave.encode()):
-                    raise Erro(403, "A página é de outra sessão. Recarregue.")
+                    raise Erro(403, "This page is from another session. Reload it.")
                 if url.path not in rotas:
-                    raise Erro(404, "Ação desconhecida.")
+                    raise Erro(404, "Unknown action.")
                 self.responde(200, json.dumps(rotas[url.path](), ensure_ascii=False).encode(), "application/json")
             elif self.command == "GET":
                 self.serve_arquivo(unquote(url.path))
             else:
-                raise Erro(404, "Não encontrado.")
+                raise Erro(404, "Not found.")
         except Erro as e:
             self.responde(e.codigo, json.dumps(dict(erro=str(e)), ensure_ascii=False).encode(), "application/json")
         except (BrokenPipeError, ConnectionResetError):
@@ -111,9 +111,9 @@ class Pedido(BaseHTTPRequestHandler):
         """Recusa pedidos feitos por outros sites, inclusive para ler os dados da pesquisa."""
         origem = self.headers.get("Origin")
         if self.headers.get("Host") not in self.server.enderecos or (origem and urlsplit(origem).netloc not in self.server.enderecos):
-            raise Erro(403, "Origem recusada.")
+            raise Erro(403, "Origin refused.")
         if self.headers.get("Sec-Fetch-Site", "none") not in ("none", "same-origin") and caminho != "/":
-            raise Erro(403, "Origem recusada.")
+            raise Erro(403, "Origin refused.")
 
     def cabecalho(self, codigo, tipo, tamanho):
         self.send_response(codigo)
@@ -137,7 +137,7 @@ class Pedido(BaseHTTPRequestHandler):
         pasta, resto = (GERADOS, caminho.removeprefix("/projeto/")) if caminho.startswith("/projeto/") else (PAGINA, caminho.lstrip("/"))
         arq = (pasta / resto).resolve()
         if not arq.is_relative_to(pasta) or not arq.is_file():
-            raise Erro(404, "Não encontrado.")
+            raise Erro(404, "Not found.")
         self.envia(arq, mimetypes.guess_type(arq.name)[0] or "application/octet-stream")
 
     def envia(self, arq, tipo):
@@ -149,7 +149,7 @@ class Pedido(BaseHTTPRequestHandler):
         pdf = next((n["pdf"] for n in self.nos() if chave_artigo(n) == self.consulta.get("chave")), None)
         arq = Path(url2pathname(urlsplit(pdf).path)) if pdf else None
         if not arq or not arq.is_file():
-            raise Erro(404, "PDF não encontrado. Se ele mudou de lugar, use Adicionar PDFs da pasta, em Buscar artigos.")
+            raise Erro(404, "PDF not found. If it was moved, use Add PDFs from the folder, in Search articles.")
         return arq
 
     def nos(self):
@@ -158,13 +158,13 @@ class Pedido(BaseHTTPRequestHandler):
     def corpo(self):
         tamanho = int(self.headers.get("Content-Length") or 0)
         if tamanho > MAIOR_PEDIDO:
-            raise Erro(413, "O texto é grande demais.")
+            raise Erro(413, "The text is too large.")
         try:
             dados = json.loads(self.rfile.read(tamanho) or b"{}")
         except ValueError:
             dados = None
         if not isinstance(dados, dict) or not all(isinstance(v, str) for v in dados.values()):
-            raise Erro(400, "Pedido inválido.")
+            raise Erro(400, "Invalid request.")
         return dados
 
     def estado(self):
@@ -181,23 +181,23 @@ class Pedido(BaseHTTPRequestHandler):
         pedido = self.corpo()
         acao, doi, entrada = pedido.get("acao"), pedido.get("doi"), pedido.get("texto", "")
         if acao not in COM_CLAUDE and acao not in SEM_USAR_CLAUDE:
-            raise Erro(400, "Ação desconhecida.")
+            raise Erro(400, "Unknown action.")
         if acao == "texto" and doi not in {n["doi"] for n in self.nos() if n["doi"]}:
-            raise Erro(400, "Artigo fora da pesquisa. Nada foi enviado ao Claude.")
+            raise Erro(400, "Article not in the project. Nothing was sent to Claude.")
         if acao in ("texto", *PERGUNTAS) and not entrada.strip():
-            raise Erro(400, "O texto está vazio. Nada foi enviado ao Claude.")
+            raise Erro(400, "The text is empty. Nothing was sent to Claude.")
         if acao in ("sugerir", *PERGUNTAS) and len(entrada) > LIMITES["pergunta"]:
-            raise Erro(400, "A pergunta é longa demais. Nada foi enviado ao Claude.")
+            raise Erro(400, "The question is too long. Nothing was sent to Claude.")
         if acao == "confrontar" and not confronto.le_resumo():
-            raise Erro(400, "Escreva antes o resumo da pesquisa, na tela Projeto. Nada foi enviado ao Claude.")
+            raise Erro(400, "First write your research summary, on the Project screen. Nothing was sent to Claude.")
         if acao == "confrontar" and not self.pode_confrontar(entrada):
-            raise Erro(400, "Os artigos escolhidos não esperam mais decisão neste grupo. Recarregue a página. Nada foi enviado ao Claude.")
+            raise Erro(400, "The chosen articles are no longer waiting to be screened in this group. Reload the page. Nothing was sent to Claude.")
         if acao == "explicar":
             self.confere_duvida(entrada)
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
         except Ocupado:
-            raise Erro(409, "Já há uma tarefa em andamento. Espere ou cancele.")
+            raise Erro(409, "A task is already running. Wait for it or cancel it.")
 
     @staticmethod
     def pode_confrontar(entrada):
@@ -212,7 +212,7 @@ class Pedido(BaseHTTPRequestHandler):
             if not trecho:
                 explicacao.texto_do_artigo(no)
         except ValueError as e:
-            raise Erro(400, f"{e} Nada foi enviado ao Claude.")
+            raise Erro(400, f"{e} Nothing was sent to Claude.")
 
     def cancela(self):
         self.server.tarefas.cancela()
@@ -223,7 +223,7 @@ class Pedido(BaseHTTPRequestHandler):
         """As tarefas gravam os mesmos arquivos em outro processo."""
         with self.server.tarefas.trava:
             if self.server.tarefas.rodando():
-                raise Erro(409, "Espere a tarefa em andamento terminar.")
+                raise Erro(409, "Wait for the current task to finish.")
             try:
                 with travado():
                     yield
@@ -234,7 +234,7 @@ class Pedido(BaseHTTPRequestHandler):
         pedido = self.corpo()
         acao, texto = pedido.get("acao"), pedido.get("termos", "")
         if len(texto) > LIMITES["termos"]:
-            raise Erro(400, "São termos demais de uma vez.")
+            raise Erro(400, "Too many terms at once.")
         with self.sem_tarefa():
             try:
                 if acao == "cadastrar":
@@ -242,7 +242,7 @@ class Pedido(BaseHTTPRequestHandler):
                 elif acao in ("aprovar", "recusar"):
                     termos.decide(texto.splitlines(), termos.APROVADO if acao == "aprovar" else termos.RECUSADO)
                 else:
-                    raise Erro(400, "Ação desconhecida.")
+                    raise Erro(400, "Unknown action.")
             except ValueError as e:
                 raise Erro(400, str(e))
         return self.estado()
@@ -261,7 +261,7 @@ class Pedido(BaseHTTPRequestHandler):
     def motivo(pedido):
         motivo = " ".join(pedido.get("motivo", "").split())
         if len(motivo) > LIMITES["motivo"]:
-            raise Erro(400, "O motivo é longo demais.")
+            raise Erro(400, "The reason is too long.")
         return motivo
 
     def versoes(self, nos):
@@ -286,7 +286,7 @@ class Pedido(BaseHTTPRequestHandler):
                 elif acao in ("seguir", "deixar"):
                     alertas.segue(pedido.get("autor"), self.nos(), acao == "seguir")
                 else:
-                    raise Erro(400, "Ação desconhecida.")
+                    raise Erro(400, "Unknown action.")
             except ValueError as e:
                 raise Erro(400, str(e))
         return self.estado()
@@ -304,7 +304,7 @@ class Pedido(BaseHTTPRequestHandler):
         pedido = self.corpo()
         chave, qual = pedido.get("chave"), pedido.get("marca")
         if qual not in (*marcas.TODAS, "motivo") or chave not in {chave_artigo(n) for n in self.nos()}:
-            raise Erro(400, "Artigo ou marca desconhecida. Recarregue a página.")
+            raise Erro(400, "Unknown article or mark. Reload the page.")
         with self.server.tarefas.trava:
             if qual == "motivo":
                 marcas.anota_motivo(chave, self.motivo(pedido))
@@ -318,13 +318,13 @@ class Pedido(BaseHTTPRequestHandler):
         try:
             dados = json.loads(pedido.get("dados", "{}"))
             if not isinstance(dados, dict):
-                raise ValueError("Pedido inválido.")
+                raise ValueError("Invalid request.")
             if pedido.get("acao") in ("grifar", "anotar") and dados.get("artigo") not in [chave_artigo(n) for n in self.nos()]:
-                raise ValueError("Artigo fora da pesquisa. Recarregue a página.")
+                raise ValueError("Article not in the project. Reload the page.")
             with self.server.tarefas.trava:
                 return anotacoes.muda(pedido.get("acao"), dados)
         except json.JSONDecodeError:
-            raise Erro(400, "Pedido inválido.")
+            raise Erro(400, "Invalid request.")
         except ValueError as e:
             raise Erro(400, str(e))
 
@@ -337,7 +337,7 @@ class Pedido(BaseHTTPRequestHandler):
         acao, id = pedido.get("acao"), pedido.get("id", "")
         nome, resumo, pdfs, bib = (pedido.get(c, "") for c in ("nome", "resumo", "pdfs", "bib"))
         if any(len(texto) > LIMITES[limite] for texto, limite in ((nome, "nome_do_projeto"), (resumo, "resumo"), (pdfs, "caminho"), (bib, "caminho"))):
-            raise Erro(400, "O texto é longo demais.")
+            raise Erro(400, "The text is too long.")
         with self.sem_tarefa():
             try:
                 if acao == "criar":
@@ -349,7 +349,7 @@ class Pedido(BaseHTTPRequestHandler):
                     projetos.renomeia(id, nome)
                     return self.projetos()
                 elif acao != "abrir" or id not in projetos.lista():
-                    raise Erro(400, "Projeto ou ação desconhecida. Recarregue a página.")
+                    raise Erro(400, "Unknown project or action. Reload the page.")
             except ValueError as e:
                 raise Erro(400, str(e))
             if id != PROJETO:
@@ -361,7 +361,7 @@ class Pedido(BaseHTTPRequestHandler):
         pedido = self.corpo()
         id, nome, texto = (pedido.get(c, "") for c in ("id", "nome", "texto"))
         if len(nome) > LIMITES["nome_da_coluna"] or len(texto) > LIMITES["pergunta_da_coluna"]:
-            raise Erro(400, "O nome ou a pergunta é longa demais.")
+            raise Erro(400, "The name or the question is too long.")
         with self.sem_tarefa():
             try:
                 if pedido.get("acao") == "adicionar":
@@ -369,7 +369,7 @@ class Pedido(BaseHTTPRequestHandler):
                 elif pedido.get("acao") in ("retirar", "repor"):
                     colunas.muda(id, pedido["acao"] == "repor")
                 else:
-                    raise Erro(400, "Ação desconhecida.")
+                    raise Erro(400, "Unknown action.")
             except ValueError as e:
                 raise Erro(400, str(e))
             publica_matriz()
@@ -380,7 +380,7 @@ def abre(porta, com_navegador):
     try:
         servidor = Servidor(porta)
     except OSError:
-        raise SystemExit(f"A porta {porta} está ocupada. A página já pode estar aberta em http://127.0.0.1:{porta}; se não estiver, use --porta com outro número.")
+        raise SystemExit(f"Port {porta} is in use. The page may already be open at http://127.0.0.1:{porta}; if not, use --porta with another number.")
     if PROJETO != projetos.SEM_PROJETO:
         os.environ[projetos.VARIAVEL] = PROJETO  # as tarefas rodam no mesmo projeto
         projetos.publica(PROJETO)
@@ -393,7 +393,7 @@ def abre(porta, com_navegador):
             comunidades.publica(json.loads(GRAFO.read_text()), le_divisao())
     porta = servidor.server_address[1]
     endereco = f"http://127.0.0.1:{porta}"
-    print(f"Página aberta em {endereco}. Deixe este terminal aberto; Ctrl+C encerra.", flush=True)
+    print(f"Page open at {endereco}. Keep this terminal open; Ctrl+C stops the program.", flush=True)
     for sinal in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sinal, lambda *_: sys.exit())
     if com_navegador:
@@ -401,7 +401,7 @@ def abre(porta, com_navegador):
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
-        print("\nEncerrado.")
+        print("\nStopped.")
     finally:
         servidor.tarefas.cancela()
         servidor.server_close()

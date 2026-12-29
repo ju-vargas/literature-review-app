@@ -1,41 +1,41 @@
-const RESUMOS = "o título e o resumo de cada um";
+const RESUMOS = "the title and abstract of each one";
 /** Tudo o que os botoes fazem. Com "envia", a acao usa o Claude e pede confirmacao. No leitor nao ha janela: o painel ja diz o que vai ser enviado. */
 const ACOES = {
-  perguntar: { nome: "Perguntar aos meus artigos", envia: `a sua dúvida e, dos artigos em uso, ${RESUMOS}` },
-  consultar: { nome: "Perguntar aos textos completos", conta: true, envia: "a sua dúvida e até 24 trechos, de uns 1.200 caracteres cada, tirados do texto dos artigos em uso", nada: "Nenhum artigo tem texto disponível.",
-    explica: "A primeira chamada escolhe as palavras a procurar; a busca é feita neste computador; a segunda responde só com os trechos achados." },
-  consultarLidos: { nome: "Perguntar só aos que li", conta: true, envia: "a sua dúvida e até 24 trechos, de uns 1.200 caracteres cada, tirados do texto dos artigos que você leu ou fichou", nada: "Nenhum artigo lido ou fichado tem texto disponível." },
-  intencoes: { nome: "Ver a intenção das citações", conta: true, envia: "os títulos e até 5 frases do texto em que cada artigo cita outro da pesquisa", nada: "Todas as citações achadas já foram lidas.",
-    explica: "Separa em apoio, extensão, crítica ou só contexto. Aparece na ficha de cada artigo." },
-  comparar: { nome: "Comparar com o que já li", conta: true, envia: "de cada par, o começo e o fim do texto dos dois artigos, com até 12 mil caracteres de cada um", nada: "Nenhum artigo por ler parece continuar um que você já leu.",
-    explica: "Diz se o artigo novo é extensão de um que você já leu e o que muda no método e nos resultados." },
-  benchmarks: { nome: "Ver como os artigos são avaliados", conta: true, envia: "de cada artigo, até 6 trechos do texto sobre avaliação, de uns 1.200 caracteres cada, e os nomes já achados", nada: "Todos os artigos com texto já foram lidos.",
-    explica: "Lista plataformas (FPGA, GPU, ASIC), cenários de teste e algoritmos de comparação." },
-  sugerir: { nome: "Sugerir termos", envia: "o resumo da sua pesquisa (o texto da tela Projeto), a dúvida, se houver, os títulos dos artigos em uso e os termos já cadastrados",
-    explica: "O Claude sugere de 3 a 8 termos. Nenhum é buscado antes de você aprovar." },
-  separar: { nome: "Separar em grupos", conta: true, envia: `dos artigos que esperam decisão e ainda não têm grupo, ${RESUMOS}`, nada: "Todos os artigos já têm grupo." },
-  reseparar: { nome: "Refazer os grupos", conta: true, envia: `dos artigos que esperam decisão, ${RESUMOS}`, nada: "Nenhum artigo espera decisão.", explica: "Cria outra divisão. Os grupos atuais serão substituídos, e as comparações com a sua pesquisa deixam de aparecer nos grupos que mudarem de nome." },
-  confrontar: { nome: "Comparar com a minha pesquisa", envia: `o resumo da sua pesquisa (o texto da tela Projeto) e, dos artigos selecionados, ${RESUMOS}`,
-    explica: "Mostra o que está perto do que você fez, o que pressiona suas escolhas, ideias para as suas limitações, a tendência que se repete e quais olhar primeiro. Não aceita nem recusa nada." },
-  explicar: { nome: "Perguntar sobre o artigo", envia: "a dúvida, o título e o resumo do artigo aberto e o trecho selecionado ou, sem trecho, o texto dele" },
-  classificar: { nome: "Preencher a matriz", conta: true, envia: `as perguntas sem resposta e, dos artigos, ${RESUMOS}`, nada: "A matriz está completa." },
-  agrupar: { nome: "Separar artigos novos por assunto", conta: true, envia: RESUMOS, nada: "Todos os artigos já foram separados por assunto." },
-  reclassificar: { nome: "Refazer respostas antigas", conta: true, envia: `as perguntas das colunas e, dos artigos, ${RESUMOS}`, nada: "Todas as respostas são da versão atual da skill.",
-    explica: "Repete as que vieram de outra versão da skill." },
-  reagrupar: { nome: "Refazer todos os assuntos", envia: RESUMOS, explica: "Cria outra divisão para todos os artigos. Os assuntos atuais serão substituídos." },
-  avaliar: { nome: "Avaliar a skill", conta: true, envia: "resumos abertos e um texto do arXiv", nada: "A versão atual da skill já foi avaliada.",
-    explica: "Compara as respostas às seis perguntas iniciais com o gabarito. O resultado aparece nas mensagens." },
-  texto: { nome: "Classificar o texto completo", envia: "as perguntas das colunas e o arquivo de texto que você escolher" },
-  atualizar: { nome: "Adicionar PDFs da pasta", explica: "Lê a pasta do projeto, reconhece os PDFs novos e baixa o resumo e as referências de cada um. Não usa o Claude." },
-  coletar: { nome: "Pôr no mapa", principal: true },
-  buscar: { nome: "Buscar termos aprovados", principal: true, explica: "Busca, em todos os anos, os termos que ainda não foram buscados assim ou ficaram sem alguma base. Não usa o Claude." },
-  novidades: { nome: "Buscar novidades", explica: "Repete todos os termos aprovados, só entre os artigos dos últimos 12 meses. Não usa o Claude." },
-  tendencias: { nome: "Contar trabalhos por ano", explica: "Envia os termos aprovados à OpenAlex. Não usa o Claude." },
-  vigiar: { nome: "Buscar novidades dos alertas", explica: "Faz agora a busca semanal dos alertas. Não usa o Claude." },
-  copiar: { nome: "Fazer cópia dos dados", explica: "Guarda uma cópia de todos os projetos em outra pasta, sem os PDFs." },
+  perguntar: { nome: "Ask my articles", envia: `your question and, for the articles in use, ${RESUMOS}` },
+  consultar: { nome: "Ask the full texts", conta: true, envia: "your question and up to 24 excerpts of about 1,200 characters each, taken from the text of the articles in use", nada: "No article has text available.",
+    explica: "The first call picks the words to look for; the search runs on this computer; the second call answers using only the excerpts found." },
+  consultarLidos: { nome: "Ask only what I have read", conta: true, envia: "your question and up to 24 excerpts of about 1,200 characters each, taken from the text of the articles you have read or taken notes on", nada: "None of the articles you have read or taken notes on has text available." },
+  intencoes: { nome: "See why articles are cited", conta: true, envia: "the titles and up to 5 sentences from each article that cites another one in this project", nada: "All the citations found have already been read.",
+    explica: "Sorts them into support, extension, criticism or just background. Shown in each article's details." },
+  comparar: { nome: "Compare with what I have read", conta: true, envia: "for each pair, the beginning and end of the text of both articles, up to 12 thousand characters each", nada: "No unread article seems to build on one you have read.",
+    explica: "Tells whether the new article extends one you have read, and what changes in the method and results." },
+  benchmarks: { nome: "See how articles are evaluated", conta: true, envia: "for each article, up to 6 excerpts about evaluation, about 1,200 characters each, and the names already found", nada: "All the articles with text have already been read.",
+    explica: "Lists platforms (FPGA, GPU, ASIC), test scenarios and algorithms used for comparison." },
+  sugerir: { nome: "Suggest terms", envia: "your research summary (the text on the Project screen), your question, if any, the titles of the articles in use and the terms already added",
+    explica: "Claude suggests 3 to 8 terms. None is searched before you approve it." },
+  separar: { nome: "Sort into groups", conta: true, envia: `for the articles waiting to be screened that have no group yet, ${RESUMOS}`, nada: "All the articles already have a group." },
+  reseparar: { nome: "Redo the groups", conta: true, envia: `for the articles waiting to be screened, ${RESUMOS}`, nada: "No article is waiting to be screened.", explica: "Creates a new set of groups. The current groups are replaced, and comparisons with your research no longer appear in groups whose name changes." },
+  confrontar: { nome: "Compare with my research", envia: `your research summary (the text on the Project screen) and, for the selected articles, ${RESUMOS}`,
+    explica: "Shows what is close to your work, what challenges your choices, ideas for your limitations, recurring trends and which articles to look at first. It does not accept or reject anything." },
+  explicar: { nome: "Ask about the article", envia: "your question, the title and abstract of the open article, and the selected excerpt or, without one, the article text" },
+  classificar: { nome: "Fill in the matrix", conta: true, envia: `the unanswered questions and, for the articles, ${RESUMOS}`, nada: "The matrix is complete." },
+  agrupar: { nome: "Sort new articles by topic", conta: true, envia: RESUMOS, nada: "All the articles have already been sorted by topic." },
+  reclassificar: { nome: "Redo old answers", conta: true, envia: `the column questions and, for the articles, ${RESUMOS}`, nada: "All the answers come from the current version of the skill.",
+    explica: "Repeats the ones that came from another version of the skill." },
+  reagrupar: { nome: "Redo all topics", envia: RESUMOS, explica: "Creates a new set of topics for all the articles. The current topics are replaced." },
+  avaliar: { nome: "Evaluate the skill", conta: true, envia: "open abstracts and one text from arXiv", nada: "The current version of the skill has already been evaluated.",
+    explica: "Compares the answers to the six initial questions with the answer key. The result appears in the messages." },
+  texto: { nome: "Classify the full text", envia: "the column questions and the text file you choose" },
+  atualizar: { nome: "Add PDFs from the folder", explica: "Reads the project folder, identifies the new PDFs and downloads the abstract and references of each one. Does not use Claude." },
+  coletar: { nome: "Add to the map", principal: true },
+  buscar: { nome: "Search approved terms", principal: true, explica: "Searches all years for the terms that have not been searched that way yet or are missing a database. Does not use Claude." },
+  novidades: { nome: "Search for new articles", explica: "Repeats all the approved terms, only among articles from the last 12 months. Does not use Claude." },
+  tendencias: { nome: "Count works per year", explica: "Sends the approved terms to OpenAlex. Does not use Claude." },
+  vigiar: { nome: "Check alerts now", explica: "Runs the weekly alert search now. Does not use Claude." },
+  copiar: { nome: "Back up the data", explica: "Saves a copy of all the projects in another folder, without the PDFs." },
 };
 const INTERVALO = 1000;
-const FINAIS = { pronta: "terminou", erro: "terminou com erro", cancelada: "foi cancelada" };
+const FINAIS = { pronta: "finished", erro: "ended with an error", cancelada: "was canceled" };
 let situacao = { tarefa: null, previas: null, incluidos: [], termos: [], pendentes: [], recusados: [] }, semResposta = "", espera, desenhado = "";
 
 const rodando = () => situacao.tarefa?.estado === "rodando";
@@ -53,13 +53,13 @@ const aDecidir = () => situacao.pendentes.length + (situacao.versoes?.duvidas.le
 function mostraAcoes() {
   const daVista = ACOES_DA_VISTA[estado.modo] || {}, daDivisao = VISTAS_COM_GRUPO.includes(estado.modo) && estado.cores === "temas" ? DA_DIVISAO : {};
   const novas = [...(daVista.novas || []), ...(daDivisao.novas || [])], mais = [...(daVista.mais || []), ...(daDivisao.mais || [])];
-  const editar = botao("Editar colunas", "", abreColunas);
+  const editar = botao("Edit columns", "", abreColunas);
   editar.disabled = !podeAgir();
-  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
-  $("#mt").replaceChildren("Matriz", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} a preencher`, "selo")] : []));
-  $("#mb").replaceChildren("Buscar artigos", ...(aDecidir() ? [html("span", `${aDecidir()} a decidir`, "selo")] : []));
-  $("#desligado").textContent = !temServidor ? "Botões desligados: a página foi aberta direto do disco. Para usá-los, rode python3 -m mapa abrir."
-    : semResposta || (rodando() ? "Os botões voltam quando a tarefa atual terminar." : "");
+  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Redo", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
+  $("#mt").replaceChildren("Matrix", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} to fill in`, "selo")] : []));
+  $("#mb").replaceChildren("Search articles", ...(aDecidir() ? [html("span", `${aDecidir()} left`, "selo")] : []));
+  $("#desligado").textContent = !temServidor ? "Buttons are off: the page was opened straight from disk. To use them, run python3 -m mapa abrir."
+    : semResposta || (rodando() ? "The buttons come back when the current task ends." : "");
 }
 
 /** Com uma acao so, vira um botao direto. */
@@ -87,7 +87,7 @@ function botaoDaAcao(acao) {
   const { nome, envia, conta, nada, explica, principal } = ACOES[acao], quantos = situacao.previas?.[acao]?.chamadas;
   const b = botao(nome, envia ? "usa-claude" : principal ? "principal" : "", () => envia ? confirma(acao) : roda(acao));
   if (conta && quantos) b.append(` (${situacao.previas[acao].artigos})`);
-  if (acao === "atualizar" && situacao.pdfs_novos) b.append(` (${plural(situacao.pdfs_novos, "novo", "novos")})`);
+  if (acao === "atualizar" && situacao.pdfs_novos) b.append(` (${plural(situacao.pdfs_novos, "new", "new")})`);
   if (envia) b.append(" ", html("span", "Claude", "selo"));
   b.disabled = !podeAgir() || (conta && !quantos);
   b.title = conta && quantos === 0 ? nada : explica || "";
@@ -100,12 +100,12 @@ function confirma(acao, { doi, curto, texto: escrito, artigos: escolhidos, ancor
   const erro = html("p", "", "erro"), entrada = acao === "texto" ? campoDeArquivo() : null, quantos = escolhidos?.length ?? artigos;
   erro.setAttribute("role", "alert");
   const gasto = html("dl", null, "gasto");
-  [[quantos, quantos === 1 ? "artigo" : "artigos"], [chamadas, chamadas === 1 ? "chamada" : "chamadas"], [modelo[0].toUpperCase() + modelo.slice(1), "modelo"]].forEach(([valor, rotulo]) => {
+  [[quantos, quantos === 1 ? "article" : "articles"], [chamadas, chamadas === 1 ? "call" : "calls"], [modelo[0].toUpperCase() + modelo.slice(1), "model"]].forEach(([valor, rotulo]) => {
     const item = html("div");
     item.append(html("dt", rotulo), html("dd", valor));
     gasto.append(item);
   });
-  const enviar = botao("Usar o Claude", "usa-claude", async () => {
+  const enviar = botao("Use Claude", "usa-claude", async () => {
     enviar.disabled = true;
     try {
       const texto = entrada ? await entrada.le() : escrito || "";
@@ -117,9 +117,9 @@ function confirma(acao, { doi, curto, texto: escrito, artigos: escolhidos, ancor
       enviar.disabled = false;
     }
   });
-  abreDialogo(nome, [...(explica ? [html("p", explica)] : []), ...(curto ? [parteDoPedido("Artigo", curto)] : []), ...(entrada ? [entrada.campo] : []), ...(escrito && !escolhidos ? [parteDoPedido("Dúvida", escrito)] : []),
-    gasto, ...(escolhidos ? [listaDeEscolhidos(escolhidos)] : []), parteDoPedido("O que será enviado", envia[0].toUpperCase() + envia.slice(1) + "."),
-    html("p", "Gasta o plano da sua conta do Claude Code.", "s"), erro], [enviar], { fechar: "Cancelar", claude: true });
+  abreDialogo(nome, [...(explica ? [html("p", explica)] : []), ...(curto ? [parteDoPedido("Article", curto)] : []), ...(entrada ? [entrada.campo] : []), ...(escrito && !escolhidos ? [parteDoPedido("Question", escrito)] : []),
+    gasto, ...(escolhidos ? [listaDeEscolhidos(escolhidos)] : []), parteDoPedido("What will be sent", envia[0].toUpperCase() + envia.slice(1) + "."),
+    html("p", "Uses your Claude Code account's plan.", "s"), erro], [enviar], { fechar: "Cancel", claude: true });
   (entrada?.campo.querySelector("input") || $("#dialogo .pe button")).focus();
 }
 
@@ -132,16 +132,16 @@ function parteDoPedido(nome, texto) {
 function listaDeEscolhidos(artigos) {
   const caixa = html("details", null, "escolhidos"), lista = html("ul");
   lista.append(...artigos.map(a => html("li", a.titulo)));
-  caixa.append(html("summary", artigos.length === 1 ? "Ver o artigo selecionado" : `Ver os ${artigos.length} artigos selecionados`), lista);
+  caixa.append(html("summary", artigos.length === 1 ? "See the selected article" : `See the ${artigos.length} selected articles`), lista);
   return caixa;
 }
 
 function campoDeArquivo() {
-  const campo = html("label", "Arquivo .txt com o texto do artigo "), controle = html("input");
+  const campo = html("label", "A .txt file with the article text "), controle = html("input");
   controle.type = "file";
   controle.accept = ".txt,text/plain";
   campo.append(controle);
-  return { campo, vazio: "Escolha um arquivo que tenha texto.", le: async () => await controle.files[0]?.text() ?? "" };
+  return { campo, vazio: "Choose a file that contains text.", le: async () => await controle.files[0]?.text() ?? "" };
 }
 
 async function roda(acao, corpo = {}) {
@@ -149,7 +149,7 @@ async function roda(acao, corpo = {}) {
     situacao = { ...situacao, tarefa: await pede("rodar", { acao, ...corpo }), previas: null };
   } catch (e) {
     if (corpo.texto !== undefined) throw e;
-    abreDialogo("Não foi possível começar", [html("p", e.message)]);
+    abreDialogo("Could not start", [html("p", e.message)]);
     return;
   }
   $("#dialogo").close();
@@ -229,17 +229,17 @@ function mostraAviso() {
   const aviso = $("#aviso"), t = situacao.tarefa;
   aviso.hidden = !t || (t.acao === "explicar" && estado.modo === "lei") || (!rodando() && sessionStorage.getItem("avisoFechado") === `${CHAVE_DA_SESSAO}${t.id}`);
   if (aviso.hidden) return;
-  const { nome } = ACOES[t.acao], mensagens = botao("Ver mensagens", "", () => abreDialogo(nome, [html("pre", situacao.tarefa?.mensagens.join("\n") || "Nenhuma mensagem ainda.")], [], { larga: true }));
+  const { nome } = ACOES[t.acao], mensagens = botao("See messages", "", () => abreDialogo(nome, [html("pre", situacao.tarefa?.mensagens.join("\n") || "No messages yet.")], [], { larga: true }));
   aviso.classList.toggle("claude", t.claude && rodando());
   if (rodando()) {
-    const cancelar = botao("Cancelar", "", async () => {
+    const cancelar = botao("Cancel", "", async () => {
       cancelar.disabled = true;
       try { await pede("cancelar", {}); } finally { consulta(); }
     });
-    aviso.replaceChildren(html("span", null, "bolinha"), html("b", t.claude ? "Claude em uso" : "Em andamento, sem usar o Claude"), html("span", nome),
+    aviso.replaceChildren(html("span", null, "bolinha"), html("b", t.claude ? "Claude in use" : "In progress, without using Claude"), html("span", nome),
       html("span", t.mensagens.at(-1) || "", "ultima s"), mensagens, cancelar);
     return;
   }
-  const fechar = botao("Fechar", "", () => { sessionStorage.setItem("avisoFechado", `${CHAVE_DA_SESSAO}${t.id}`); mostraAviso(); ajustaAltura(); });
+  const fechar = botao("Close", "", () => { sessionStorage.setItem("avisoFechado", `${CHAVE_DA_SESSAO}${t.id}`); mostraAviso(); ajustaAltura(); });
   aviso.replaceChildren(html("b", `"${nome}" ${FINAIS[t.estado]}`), html("span", t.estado === "pronta" ? "" : t.mensagens.at(-1) || "", "ultima s"), mensagens, fechar);
 }

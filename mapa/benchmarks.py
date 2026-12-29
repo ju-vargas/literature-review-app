@@ -37,7 +37,7 @@ def trechos_do_artigo(con, chave):
 def confere(resposta, textos, conhecidos):
     """Devolve os itens de cada artigo, so com copias que existem, e com um nome so para cada coisa."""
     if sorted(a["numero"] for a in resposta["artigos"]) != list(range(1, len(textos) + 1)):
-        raise RuntimeError("A resposta repetiu ou esqueceu artigos. Os anteriores foram salvos; rode de novo.")
+        raise RuntimeError("The answer repeated or missed articles. The earlier ones were saved; run it again.")
     limpos = [None] * len(textos)
     for a in resposta["artigos"]:
         itens, base = {}, achatar(textos[a["numero"] - 1])
@@ -54,15 +54,15 @@ def extrai():
     leitura.atualiza()
     fila, salvos = por_ler(le_nos()), le_benchmarks()
     if not fila:
-        raise SystemExit("Todos os artigos com texto ja foram lidos. Nada foi enviado ao Claude.")
+        raise SystemExit("All the articles with text have already been read. Nothing was sent to Claude.")
     conhecidos = {(i["tipo"], achatar(i["nome"])): i["nome"] for a in salvos.values() for i in a["itens"]}
     with closing(abre_indice(leitura.le_leituras())) as con:
         textos = {chave_artigo(n): "\n\n".join(trechos_do_artigo(con, chave_artigo(n))) for n in fila}
     for i in range(0, len(fila), POR_CHAMADA):
         chaves = [chave_artigo(n) for n in fila[i:i + POR_CHAMADA]]
-        print(f"Claude ({MODELO_PERGUNTAR}): lendo a avaliação de {', '.join(n['curto'] for n in fila[i:i + POR_CHAMADA])}")
+        print(f"Claude ({MODELO_PERGUNTAR}): reading the evaluation in {', '.join(n['curto'] for n in fila[i:i + POR_CHAMADA])}")
         nomes = "\n".join(f"{tipo}: {nome}" for (tipo, _), nome in conhecidos.items())
-        artigos = "\n\n".join(f"[{j}]\n{textos[c] or '(sem trechos sobre avaliação)'}" for j, c in enumerate(chaves, 1))
+        artigos = "\n\n".join(f"[{j}]\n{textos[c] or '(no excerpts about evaluation)'}" for j, c in enumerate(chaves, 1))
         r = chama_skill("extrair-benchmarks", f"<nomes>\n{nomes}\n</nomes>\n<artigos>\n{artigos}\n</artigos>", MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
         for chave, itens in zip(chaves, confere(r, [textos[c] for c in chaves], conhecidos)):
             salvos[chave] = dict(texto=resumo_do_texto(textos[chave]), itens=itens)

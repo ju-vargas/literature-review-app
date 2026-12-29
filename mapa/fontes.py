@@ -30,7 +30,7 @@ def baixar(nome, url, metodo="get", opcional=False, **kw):
     if r.status_code == 404:
         return None
     if opcional and not r.ok:
-        print(f"AVISO: {nome} indisponivel (HTTP {r.status_code}); rode de novo mais tarde para completar")
+        print(f"WARNING: {nome} unavailable (HTTP {r.status_code}); run it again later to complete the data")
         return None
     r.raise_for_status()
     BRUTO.mkdir(parents=True, exist_ok=True)
@@ -104,5 +104,5 @@ def coleta_fontes(dois):
         semantic = ex.submit(obras_semantic, dois)
         crossref = obras_crossref(dois, ex)
         refs = referencias_openalex(ids, ex)
-        print(f"referencias distintas na OpenAlex: {len(ids)}, resolvidas: {len(refs)}")
+        print(f"distinct references on OpenAlex: {len(ids)}, resolved: {len(refs)}")
         return dict(openalex=openalex, semantic=semantic.result(), crossref=crossref, refs_openalex=refs)

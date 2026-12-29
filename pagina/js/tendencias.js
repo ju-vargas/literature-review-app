@@ -1,8 +1,8 @@
 const tendencias = typeof TENDENCIAS === "undefined" ? {} : TENDENCIAS;
 const benchmarks = typeof BENCHMARKS === "undefined" ? {} : BENCHMARKS;
-const TIPOS_DE_BENCHMARK = { plataforma: "Plataformas", cenario: "Cenários de teste", comparado: "Comparados com" };
+const TIPOS_DE_BENCHMARK = { plataforma: "Platforms", cenario: "Test scenarios", comparado: "Compared with" };
 const GRAFICO = { altura: 420, topo: 32, base: 28, esquerda: 48, direita: 24, linhas: 5, entreAnos: 44 };
-const RUMOS = { cresce: "Crescendo", cai: "Em queda", igual: "Sem mudança clara", poucos: "Poucos trabalhos para dizer" };
+const RUMOS = { cresce: "Growing", cai: "Declining", igual: "No clear change", poucos: "Too few works to tell" };
 const JANELA = 3, MUDANCA = 1.5, MINIMO_DE_TRABALHOS = 30;
 const MAIS_USADOS = 10, MINIMO_PARA_TENDENCIA = 4;
 
@@ -18,32 +18,32 @@ function secaoDaLiteratura() {
   const secao = html("section"), termos = Object.entries(tendencias).map(([termo, t]) => leTermo(termo, t)), acoes = html("div", null, "acoes"), contar = botaoDaAcao("tendencias");
   contar.disabled ||= !termosEm("aprovado").length;
   acoes.append(contar);
-  secao.append(html("h3", "Trabalhos por ano na OpenAlex"));
+  secao.append(html("h3", "Works per year on OpenAlex"));
   if (!termos.length) {
-    secao.append(html("p", termosEm("aprovado").length || !temServidor ? "Conte os trabalhos para ver se cada termo aprovado cresce ou diminui na área toda, e não só na sua pesquisa."
-      : "Aprove termos em Buscar artigos: cada um vira um gráfico.", "s"), acoes);
+    secao.append(html("p", termosEm("aprovado").length || !temServidor ? "Count the works to see whether each approved term is growing or declining in the whole field, not just in your project."
+      : "Approve terms in Search articles: each one becomes a chart.", "s"), acoes);
     return secao;
   }
   const semTrabalhos = termos.filter(t => !t.total), semContagem = termosEm("aprovado").filter(t => !tendencias[t.termo]).length;
   const grupos = Object.entries(RUMOS).map(([rumo, titulo]) => ({ rumo, titulo, termos: termos.filter(t => t.total && t.rumo === rumo).sort((a, b) => b.depois - a.depois || b.total - a.total) }));
   const quantos = Object.fromEntries(grupos.map(g => [g.rumo, g.termos.length]));
-  const outros = [[quantos.igual, "sem mudança clara"], [quantos.poucos, "com poucos trabalhos para dizer"], [semTrabalhos.length, "sem nenhum trabalho"]].filter(([q]) => q).map(([q, nome]) => `${q} ${nome}`);
-  secao.append(html("p", `${quantos.cresce || "Nenhum"} de ${plural(termos.length, "termo", "termos")} ${quantos.cresce > 1 ? "crescem" : "cresce"} e ${quantos.cai || "nenhum"} ${quantos.cai > 1 ? "caem" : "cai"}.${outros.length ? ` Os outros: ${outros.join(", ")}.` : ""}`, "resumo-das-tendencias"));
-  if (semContagem) secao.append(html("p", `${plural(semContagem, "termo aprovado ainda não foi contado", "termos aprovados ainda não foram contados")}.`));
+  const outros = [[quantos.igual, "with no clear change"], [quantos.poucos, "with too few works to tell"], [semTrabalhos.length, "with no works at all"]].filter(([q]) => q).map(([q, nome]) => `${q} ${nome}`);
+  secao.append(html("p", `${quantos.cresce || "None"} of ${plural(termos.length, "term", "terms")} ${quantos.cresce > 1 ? "are" : "is"} growing and ${quantos.cai || "none"} ${quantos.cai > 1 ? "are" : "is"} declining.${outros.length ? ` The others: ${outros.join(", ")}.` : ""}`, "resumo-das-tendencias"));
+  if (semContagem) secao.append(html("p", `${plural(semContagem, "approved term has not been counted yet", "approved terms have not been counted yet")}.`));
   if (semTrabalhos.length < termos.length) secao.append(escolhaDoTermo(grupos.filter(g => g.termos.length)));
-  if (semTrabalhos.length) secao.append(html("p", `Sem trabalhos nesse período: ${semTrabalhos.map(t => t.termo).join("; ")}.`, "s"));
+  if (semTrabalhos.length) secao.append(html("p", `No works in this period: ${semTrabalhos.map(t => t.termo).join("; ")}.`, "s"));
   secao.append(acoes, tabelaDosAnos(termos));
   return secao;
 }
 
-const decimal = n => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const decimal = n => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 /** O ultimo ano contado fica fora da comparacao, porque ainda nao tinha acabado. */
 function leTermo(termo, { anos }) {
-  const pares = Object.entries(anos), completos = pares.slice(0, -1), soma = lista => lista.reduce((a, [, q]) => a + q, 0), periodo = lista => `${lista[0][0]} a ${lista.at(-1)[0]}`;
+  const pares = Object.entries(anos), completos = pares.slice(0, -1), soma = lista => lista.reduce((a, [, q]) => a + q, 0), periodo = lista => `${lista[0][0]} to ${lista.at(-1)[0]}`;
   const novos = completos.slice(-JANELA), velhos = completos.slice(-2 * JANELA, -JANELA), depois = soma(novos), antes = soma(velhos);
   const rumo = antes + depois < MINIMO_DE_TRABALHOS ? "poucos" : depois >= MUDANCA * antes ? "cresce" : antes >= MUDANCA * depois ? "cai" : "igual";
-  const comparacao = `${depois} de ${periodo(novos)}; ${antes === 1 ? "era" : "eram"} ${antes} de ${periodo(velhos)}`;
+  const comparacao = `${depois} in ${periodo(novos)}; ${antes} in ${periodo(velhos)}`;
   return { termo, pares, total: soma(pares), antes, depois, rumo, comparacao };
 }
 
@@ -105,7 +105,7 @@ function desenhaTermo({ termo, pares, total, antes, depois, comparacao }, largur
   const { altura, topo, base, esquerda, direita, entreAnos } = GRAFICO, chao = altura - base, ultimo = pares.length - 1, vao = (largura - esquerda - direita) / ultimo;
   const maior = Math.max(...pares.map(([, q]) => q)), passo = passoDaEscala(maior), teto = Math.ceil(maior / passo) * passo, cadaAno = Math.ceil(entreAnos / vao);
   const x = i => esquerda + i * vao, y = q => chao - q / teto * (chao - topo);
-  const tela = svg("svg", { width: largura, height: altura, role: "img", tabindex: 0, "aria-label": `${termo}: ${comparacao}. ${plural(total, "trabalho", "trabalhos")} no total. Use as setas para ler cada ano.` });
+  const tela = svg("svg", { width: largura, height: altura, role: "img", tabindex: 0, "aria-label": `${termo}: ${comparacao}. ${plural(total, "work", "works")} in total. Use the arrow keys to read each year.` });
   const faixa = (de, soma) => tela.append(svg("rect", { x: x(de) - vao / 2 + 1, y: 0, width: JANELA * vao - 2, height: chao, class: "faixa" }), svg("text", { x: x(de + (JANELA - 1) / 2), y: 20, "text-anchor": "middle", class: "soma" }, soma));
   faixa(ultimo - 2 * JANELA, antes);
   faixa(ultimo - JANELA, depois);
@@ -123,7 +123,7 @@ function desenhaTermo({ termo, pares, total, antes, depois, comparacao }, largur
     marca.setAttribute("cx", x(atual)); marca.setAttribute("cy", y(q));
     leitura.setAttribute("x", x(atual) + (aEsquerda ? -12 : 12)); leitura.setAttribute("y", Math.max(topo + 16, y(q) - 12));
     leitura.setAttribute("text-anchor", aEsquerda ? "end" : "start");
-    leitura.textContent = `${ano}: ${plural(q, "trabalho", "trabalhos")}${atual === ultimo ? ", ano incompleto" : ""}`;
+    leitura.textContent = `${ano}: ${plural(q, "work", "works")}${atual === ultimo ? ", incomplete year" : ""}`;
   };
   const esconde = () => { for (const e of cursor) e.setAttribute("visibility", "hidden"); };
   esconde();
@@ -142,23 +142,23 @@ function desenhaTermo({ termo, pares, total, antes, depois, comparacao }, largur
 function tabelaDosAnos(termos) {
   const rolagem = html("div", null, "rola"), tabela = html("table"), anos = [...new Set(termos.flatMap(t => t.pares.map(([ano]) => ano)))].sort();
   const linha = (tag, valores) => { const tr = html("tr"); tr.append(...valores.map(v => html(tag, v))); return tr; };
-  tabela.append(linha("th", ["Termo", ...anos]), ...termos.map(({ termo, pares }) => { const q = Object.fromEntries(pares); return linha("td", [termo, ...anos.map(a => q[a] ?? "")]); }));
+  tabela.append(linha("th", ["Term", ...anos]), ...termos.map(({ termo, pares }) => { const q = Object.fromEntries(pares); return linha("td", [termo, ...anos.map(a => q[a] ?? "")]); }));
   rolagem.append(tabela);
-  return dobra("tendencia-tabela", "Ver os números em tabela", [rolagem]);
+  return dobra("tendencia-tabela", "See the numbers in a table", [rolagem]);
 }
 
 function secaoDosBenchmarks() {
   const secao = html("section"), acoes = html("div", null, "acoes"), lidos = nos.filter(n => benchmarks[chave(n)]), colunas = html("div", null, "colunas-de-barras");
   if (pendentes("benchmarks") || !lidos.length) acoes.append(botaoDaAcao("benchmarks"));
-  secao.append(html("h3", "Como os artigos são avaliados"), html("p", lidos.length ? `Em ${plural(lidos.length, "artigo lido", "artigos lidos")} por IA. Clique em uma barra para ver os artigos e a frase de cada um. Emergindo e em queda comparam a parte dos artigos que usa cada item na metade mais nova e na metade mais antiga da sua pesquisa, a partir de ${MINIMO_PARA_TENDENCIA} usos: são poucos artigos, então é um indício.` : "Mostra em que plataformas e cenários os artigos da sua pesquisa são avaliados, e contra quais algoritmos.", "s"), acoes);
+  secao.append(html("h3", "How articles are evaluated"), html("p", lidos.length ? `From ${plural(lidos.length, "article", "articles")} read by AI. Click a bar to see the articles and the sentence from each one. Emerging and declining compare the share of articles using each item in the newer half and the older half of your project, from ${MINIMO_PARA_TENDENCIA} uses up: there are few articles, so treat it as a hint.` : "Shows on which platforms and scenarios the articles in your project are evaluated, and against which algorithms.", "s"), acoes);
   if (!lidos.length) return secao;
   for (const [tipo, titulo] of Object.entries(TIPOS_DE_BENCHMARK)) {
     const usos = new Map();
     lidos.forEach(n => benchmarks[chave(n)].filter(i => i.tipo === tipo).forEach(i => usos.set(i.nome, [...(usos.get(i.nome) || []), { n, copia: i.copia }])));
     const ordem = [...usos].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])), coluna = html("div"), maior = ordem[0]?.[1].length;
     const barras = lista => lista.map(([nome, artigos]) => barraDeUso(nome, artigos, maior, rumoDoUso(artigos, lidos)));
-    coluna.append(html("h4", titulo), ...(ordem.length ? barras(ordem.slice(0, MAIS_USADOS)) : [html("p", "Nada achado nos textos.", "s")]));
-    if (ordem.length > MAIS_USADOS) coluna.append(dobra("usos-" + tipo, `Mais ${ordem.length - MAIS_USADOS}`, barras(ordem.slice(MAIS_USADOS))));
+    coluna.append(html("h4", titulo), ...(ordem.length ? barras(ordem.slice(0, MAIS_USADOS)) : [html("p", "Nothing found in the texts.", "s")]));
+    if (ordem.length > MAIS_USADOS) coluna.append(dobra("usos-" + tipo, `${ordem.length - MAIS_USADOS} more`, barras(ordem.slice(MAIS_USADOS))));
     colunas.append(coluna);
   }
   secao.append(colunas);
@@ -171,11 +171,11 @@ function rumoDoUso(artigos, lidos) {
   const parte = nova => { const total = anos.filter(a => (a >= corte) === nova).length; return total ? artigos.filter(({ n }) => n.ano && (n.ano >= corte) === nova).length / total : null; };
   const antes = parte(false), depois = parte(true);
   if (artigos.length < MINIMO_PARA_TENDENCIA || antes == null || depois == null) return "";
-  return depois >= 2 * antes ? "emergindo" : antes >= 2 * depois ? "em queda" : "";
+  return depois >= 2 * antes ? "emerging" : antes >= 2 * depois ? "declining" : "";
 }
 
 function barraDeUso(nome, artigos, maior, rumo) {
-  const b = botao("", "barra-de-uso", () => abreDialogo(nome, [html("p", "Lido por IA. A frase foi conferida no texto do artigo.", "s"), ...artigos.sort((a, b) => (b.n.ano || 0) - (a.n.ano || 0)).map(({ n, copia }) => {
+  const b = botao("", "barra-de-uso", () => abreDialogo(nome, [html("p", "Read by AI. The sentence was checked against the article text.", "s"), ...artigos.sort((a, b) => (b.n.ano || 0) - (a.n.ano || 0)).map(({ n, copia }) => {
     const item = html("div", null, "uso");
     item.append(botaoDoArtigo(n), html("blockquote", copia));
     return item;
@@ -184,7 +184,7 @@ function barraDeUso(nome, artigos, maior, rumo) {
   barra.style.setProperty("--parte", artigos.length / maior);
   const rotulo = html("span", nome), anos = artigos.map(a => a.n.ano).filter(Boolean), de = Math.min(...anos), ate = Math.max(...anos);
   if (rumo) rotulo.append(" ", html("span", rumo, "selo"));
-  b.append(rotulo, html("span", artigos.length, "s"), barra, ...(anos.length ? [html("span", de === ate ? `${de}` : `${de} a ${ate}`, "s anos")] : []));
+  b.append(rotulo, html("span", artigos.length, "s"), barra, ...(anos.length ? [html("span", de === ate ? `${de}` : `${de} to ${ate}`, "s anos")] : []));
   b.title = nomes(artigos.map(a => a.n));
   return b;
 }

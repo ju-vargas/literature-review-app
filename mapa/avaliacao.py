@@ -26,15 +26,15 @@ def avalia_modelo(modelo, nos):
     certos = total = gastos = 0
     for ((chave, tipo), esperado), r in zip(GABARITO.items(), classifica_varios(leituras, em_paralelo=3, refazer=True, perguntas=INICIAIS)):
         if isinstance(r, Exception):
-            print("ERRO", modelo, chave, r)
+            print("ERROR", modelo, chave, r)
             continue
         erradas = confere(r, esperado)
         certos, total, gastos = certos + len(esperado) - len(erradas), total + len(esperado), gastos + tokens(r)
         for p in erradas:
             dado = r["respostas"][p]
-            print(f"  DIFERE {modelo} {chave} {p}: esperado {esperado[p]}, veio {dado['resposta']} | {dado['trecho'][:160]} | {dado['justificativa']}")
-        print(f"{modelo:7} {chave:30} {tipo:9} {tokens(r):6} tokens {r['ms'] / 1000:5.1f}s problemas: {r['problemas']}")
-    print(f"== {modelo}: {certos}/{total} iguais ao gabarito, {gastos} tokens\n")
+            print(f"  DIFFERS {modelo} {chave} {p}: expected {esperado[p]}, got {dado['resposta']} | {dado['trecho'][:160]} | {dado['justificativa']}")
+        print(f"{modelo:7} {chave:30} {tipo:9} {tokens(r):6} tokens {r['ms'] / 1000:5.1f}s problems: {r['problemas']}")
+    print(f"== {modelo}: {certos}/{total} match the answer key, {gastos} tokens\n")
 
 
 def avalia():

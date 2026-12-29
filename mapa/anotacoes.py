@@ -52,9 +52,9 @@ def atualiza():
 
 def texto_limpo(texto, limite, nome, obrigatorio=True):
     if not isinstance(texto, str) or (obrigatorio and not texto.strip()):
-        raise ValueError(f"Falta {nome}.")
+        raise ValueError(f"Missing: {nome}.")
     if len(texto) > limite:
-        raise ValueError(f"Passou do limite de {limite} caracteres: {nome}.")
+        raise ValueError(f"Over the limit of {limite} characters: {nome}.")
     return texto.strip()
 
 
@@ -65,27 +65,27 @@ def numero(valor):
 def le_trecho(trecho):
     """Um pedaco de uma pagina. Os retangulos estao em coordenadas do PDF, que nao mudam com o zoom."""
     if not isinstance(trecho, dict):
-        raise ValueError("Trecho inválido.")
+        raise ValueError("Invalid excerpt.")
     pagina, retangulos = trecho.get("pagina"), trecho.get("retangulos")
     if type(pagina) is not int or pagina < 1:
-        raise ValueError("Página inválida.")
+        raise ValueError("Invalid page.")
     if not isinstance(retangulos, list) or not 1 <= len(retangulos) <= RETANGULOS or not all(isinstance(r, list) and len(r) == 4 and all(map(numero, r)) for r in retangulos):
-        raise ValueError("Posição inválida no PDF.")
-    entorno = {lado: texto_limpo(trecho.get(lado, ""), ENTORNO, "o texto em volta", False) for lado in ("antes", "depois")}
-    ancora = dict(retangulos=retangulos, **entorno, arquivo=texto_limpo(trecho.get("arquivo"), ENTORNO, "a identificação do PDF"))
-    return dict(texto=texto_limpo(trecho.get("texto"), TEXTO, "o texto do trecho"), pagina=pagina, ancora=ancora)
+        raise ValueError("Invalid position in the PDF.")
+    entorno = {lado: texto_limpo(trecho.get(lado, ""), ENTORNO, "the surrounding text", False) for lado in ("antes", "depois")}
+    ancora = dict(retangulos=retangulos, **entorno, arquivo=texto_limpo(trecho.get("arquivo"), ENTORNO, "the PDF identifier"))
+    return dict(texto=texto_limpo(trecho.get("texto"), TEXTO, "the excerpt text"), pagina=pagina, ancora=ancora)
 
 
 def acha(lista, id, nome):
     achado = next((x for x in lista if x["id"] == id), None)
     if not achado:
-        raise ValueError(f"{nome} não existe mais. Recarregue a página.")
+        raise ValueError(f"{nome} no longer exists. Reload the page.")
     return achado
 
 
 def confere_grupo(anotacoes, grupo):
     if grupo != SEM_GRUPO:
-        acha(anotacoes["grupos"], grupo, "O grupo")
+        acha(anotacoes["grupos"], grupo, "The group")
     return grupo
 
 
@@ -96,9 +96,9 @@ def novo(**campos):
 def grifa(anotacoes, artigo, cor, grupo, trechos):
     """Um item por pagina. Os pedacos da mesma selecao ficam ligados."""
     if cor not in CORES:
-        raise ValueError("Cor desconhecida.")
+        raise ValueError("Unknown color.")
     if not isinstance(trechos, list) or not 1 <= len(trechos) <= PAGINAS:
-        raise ValueError(f"Selecione um trecho de até {PAGINAS} páginas.")
+        raise ValueError(f"Select an excerpt of up to {PAGINAS} pages.")
     confere_grupo(anotacoes, grupo)
     itens = [novo(tipo=CITACAO, artigo=artigo, grupo=grupo, cor=cor, **le_trecho(t)) for t in trechos]
     anotacoes["itens"] += itens
@@ -108,21 +108,21 @@ def grifa(anotacoes, artigo, cor, grupo, trechos):
 def anota(anotacoes, artigo, grupo, texto, pergunta, trecho=None):
     """Guarda uma resposta do Claude. Com trecho, ela tambem leva de volta ao PDF."""
     consultado = le_trecho(trecho) if trecho else None
-    anotacoes["itens"].append(novo(tipo=NOTA, artigo=artigo, grupo=confere_grupo(anotacoes, grupo), texto=texto_limpo(texto, TEXTO, "a resposta"),
-                                   pergunta=texto_limpo(pergunta, PERGUNTA, "a pergunta"), citado=consultado and consultado["texto"],
+    anotacoes["itens"].append(novo(tipo=NOTA, artigo=artigo, grupo=confere_grupo(anotacoes, grupo), texto=texto_limpo(texto, TEXTO, "the answer"),
+                                   pergunta=texto_limpo(pergunta, PERGUNTA, "the question"), citado=consultado and consultado["texto"],
                                    pagina=consultado and consultado["pagina"], ancora=consultado and consultado["ancora"]))
 
 
 def pinta(anotacoes, id, cor):
-    item = acha(anotacoes["itens"], id, "O trecho")
+    item = acha(anotacoes["itens"], id, "The excerpt")
     if cor not in CORES or item["tipo"] != CITACAO:
-        raise ValueError("Cor desconhecida.")
+        raise ValueError("Unknown color.")
     item["cor"] = cor
 
 
 def comenta(anotacoes, id, texto):
     """A anotacao da propria pessoa no cartao. Vazia, sai do cartao."""
-    acha(anotacoes["itens"], id, "O trecho")["anotacao"] = texto_limpo(texto, TEXTO, "a anotação", False)
+    acha(anotacoes["itens"], id, "The excerpt")["anotacao"] = texto_limpo(texto, TEXTO, "the note", False)
 
 
 def poe_antes(lista, elemento, antes, nome):
@@ -136,46 +136,46 @@ def poe_antes(lista, elemento, antes, nome):
 
 
 def move(anotacoes, id, grupo, antes=""):
-    item = acha(anotacoes["itens"], id, "O trecho")
+    item = acha(anotacoes["itens"], id, "The excerpt")
     confere_grupo(anotacoes, grupo)
-    if antes and acha(anotacoes["itens"], antes, "O trecho")["grupo"] != grupo:
-        raise ValueError("O trecho mudou de grupo. Recarregue a página.")
-    poe_antes(anotacoes["itens"], item, antes, "O trecho")
+    if antes and acha(anotacoes["itens"], antes, "The excerpt")["grupo"] != grupo:
+        raise ValueError("The excerpt moved to another group. Reload the page.")
+    poe_antes(anotacoes["itens"], item, antes, "The excerpt")
     item["grupo"] = grupo
 
 
 def exclui(anotacoes, id):
-    anotacoes["itens"].remove(acha(anotacoes["itens"], id, "O trecho"))
+    anotacoes["itens"].remove(acha(anotacoes["itens"], id, "The excerpt"))
     anotacoes["ligacoes"] = [l for l in anotacoes["ligacoes"] if id not in (l["origem"], l["destino"])]
 
 
 def cria_grupo(anotacoes, titulo):
-    anotacoes["grupos"].append(dict(id=secrets.token_hex(6), titulo=texto_limpo(titulo, TITULO, "o título do grupo")))
+    anotacoes["grupos"].append(dict(id=secrets.token_hex(6), titulo=texto_limpo(titulo, TITULO, "the group title")))
 
 
 def renomeia_grupo(anotacoes, id, titulo):
-    acha(anotacoes["grupos"], id, "O grupo")["titulo"] = texto_limpo(titulo, TITULO, "o título do grupo")
+    acha(anotacoes["grupos"], id, "The group")["titulo"] = texto_limpo(titulo, TITULO, "the group title")
 
 
 def move_grupo(anotacoes, id, antes=""):
-    poe_antes(anotacoes["grupos"], acha(anotacoes["grupos"], id, "O grupo"), antes, "O grupo")
+    poe_antes(anotacoes["grupos"], acha(anotacoes["grupos"], id, "The group"), antes, "The group")
 
 
 def exclui_grupo(anotacoes, id):
     """Os itens vao para o fim de Sem grupo, na mesma ordem."""
-    anotacoes["grupos"].remove(acha(anotacoes["grupos"], id, "O grupo"))
+    anotacoes["grupos"].remove(acha(anotacoes["grupos"], id, "The group"))
     ficam, saem = ([i for i in anotacoes["itens"] if (i["grupo"] == id) == sai] for sai in (False, True))
     anotacoes["itens"] = ficam + [i | dict(grupo=SEM_GRUPO) for i in saem]
 
 
 def liga(anotacoes, origem, destino, rotulo=""):
     for id in (origem, destino):
-        acha(anotacoes["itens"], id, "O trecho")
+        acha(anotacoes["itens"], id, "The excerpt")
     if origem == destino:
-        raise ValueError("Escolha outro trecho para ligar.")
+        raise ValueError("Choose another excerpt to link to.")
     if any({l["origem"], l["destino"]} == {origem, destino} for l in anotacoes["ligacoes"]):
-        raise ValueError("Estes trechos já estão ligados.")
-    anotacoes["ligacoes"].append(dict(origem=origem, destino=destino, rotulo=texto_limpo(rotulo, ROTULO, "o rótulo", False)))
+        raise ValueError("These excerpts are already linked.")
+    anotacoes["ligacoes"].append(dict(origem=origem, destino=destino, rotulo=texto_limpo(rotulo, ROTULO, "the label", False)))
 
 
 def desliga(anotacoes, origem, destino):
@@ -202,10 +202,10 @@ COMPOSTOS = ("trechos", "trecho")
 def muda(acao, pedido):
     """Faz uma mudanca e devolve tudo. Se algo estiver errado, nada e gravado."""
     if acao not in ACOES:
-        raise ValueError("Ação desconhecida.")
+        raise ValueError("Unknown action.")
     funcao, campos = ACOES[acao]
     if any(not isinstance(pedido.get(c, ""), str) for c in campos if c not in COMPOSTOS):
-        raise ValueError("Pedido inválido.")
+        raise ValueError("Invalid request.")
     anotacoes = le_anotacoes()
     funcao(anotacoes, **{c: pedido.get(c, None if c in COMPOSTOS else "") for c in campos})
     publica(anotacoes)

@@ -35,10 +35,10 @@ def consulta(url, params):
             break
         pausa = pausa_pedida(r)
         if tentativa + 1 == TENTATIVAS or pausa > MAIOR_PAUSA:
-            raise Limite("limite de buscas atingido")
+            raise Limite("search limit reached")
         time.sleep(pausa)
     if not r.ok:
-        raise RuntimeError(f"erro HTTP {r.status_code}")
+        raise RuntimeError(f"HTTP error {r.status_code}")
     return r
 
 
@@ -53,7 +53,7 @@ def link_seguro(url):
 
 def artigo(doi, titulo, ano, autores, veiculo, citado, resumo, pdf_aberto=None):
     """pdf_aberto e o endereco do PDF gratuito, quando a base informa um."""
-    return dict(pdf_aberto=link_seguro(pdf_aberto), doi=limpa_doi(doi), titulo=limpa(titulo) or "Sem título", ano=ano, autores=autores, veiculo=limpa(veiculo), citado=citado, resumo=limpa(resumo))
+    return dict(pdf_aberto=link_seguro(pdf_aberto), doi=limpa_doi(doi), titulo=limpa(titulo) or "Untitled", ano=ano, autores=autores, veiculo=limpa(veiculo), citado=citado, resumo=limpa(resumo))
 
 
 def de_openalex(obra):
@@ -132,7 +132,7 @@ def busca_artigos(termo, desde=None, so=None):
         try:
             por_base[base] = pedido.result()
         except requests.RequestException:
-            falhas[base] = RuntimeError("sem resposta")
+            falhas[base] = RuntimeError("no response")
         except (RuntimeError, ValueError, KeyError, ET.ParseError) as e:
             falhas[base] = e
     return junta(por_base), falhas

@@ -22,9 +22,9 @@ def separa(refazer=False):
     divisao = dict(temas=[], artigos={}) if refazer else le_grupos()
     fila = sem_grupo(divisao)
     if not fila:
-        raise SystemExit("Nenhum artigo espera grupo. Nada foi enviado ao Claude.")
+        raise SystemExit("No article is waiting for a group. Nothing was sent to Claude.")
     for i in range(0, len(fila), POR_CHAMADA):
         divisao = agrupa(fila[i:i + POR_CHAMADA], divisao)
         grava(GRUPOS, para_json(divisao))  # cada chamada ja paga fica salva
         publica_candidatos()
-    print(len(fila), "artigos separados em", len(divisao["temas"]), "grupos")
+    print(len(fila), "articles sorted into", len(divisao["temas"]), "groups")

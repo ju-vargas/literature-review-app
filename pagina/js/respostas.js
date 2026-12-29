@@ -7,20 +7,20 @@ function respostasNaCapa() {
   if (!ultima) return [];
   if (!antigas.length) return [ultima];
   const caixa = html("details");
-  caixa.append(html("summary", `Perguntas anteriores (${antigas.length})`), ...antigas);
+  caixa.append(html("summary", `Earlier questions (${antigas.length})`), ...antigas);
   return [ultima, caixa];
 }
 
 const oQueLeu = r => r.tipo === "textos"
-  ? `lendo ${plural(r.trechos, "trecho", "trechos")} dos textos de ${plural(r.lidos, "artigo", "artigos")}. Procurou: ${r.expressoes.join(", ")}.${r.retiradas ? ` ${plural(r.retiradas, "citação foi retirada", "citações foram retiradas")} por não existir no texto.` : ""}`
-  : `lendo só os títulos e resumos de ${r.lidos} artigos.`;
+  ? `reading ${plural(r.trechos, "excerpt", "excerpts")} from the text of ${plural(r.lidos, "article", "articles")}. Searched for: ${r.expressoes.join(", ")}.${r.retiradas ? ` ${plural(r.retiradas, "quote was removed", "quotes were removed")} for not being in the text.` : ""}`
+  : `reading only the titles and abstracts of ${r.lidos} articles.`;
 
 /** A copia ja foi conferida no texto. O PDF abre na pagina, quando ela foi achada. */
 function trechoCitado({ artigo, copia, pagina }) {
   const caixa = html("div", null, "trecho-citado"), pe = html("div", null, "fontes"), n = artigoDaChave.get(artigo);
-  pe.append(html("span", "Trecho de", "s"), botaoDaFonte(artigo));
+  pe.append(html("span", "Excerpt from", "s"), botaoDaFonte(artigo));
   if (n?.pdf) {
-    pe.append(botao(pagina ? `Ver no PDF, p. ${pagina}` : "Ver no PDF", "", () => abreLeitor(artigo, { texto: copia, pagina })));
+    pe.append(botao(pagina ? `See in the PDF, p. ${pagina}` : "See in the PDF", "", () => abreLeitor(artigo, { texto: copia, pagina })));
   }
   caixa.append(pe, html("blockquote", copia));
   return caixa;
@@ -28,16 +28,16 @@ function trechoCitado({ artigo, copia, pagina }) {
 
 function blocoResposta(r) {
   const bloco = html("article", null, "resposta");
-  bloco.append(html("h3", r.pergunta), html("div", `${r.quando}. Respondido por IA (${r.modelo}) ${oQueLeu(r)} Confira nos artigos antes de citar.`, "s"));
-  if (r.partes.length) bloco.append(html("h4", "Resposta"));
+  bloco.append(html("h3", r.pergunta), html("div", `${r.quando}. Answered by AI (${r.modelo}) ${oQueLeu(r)} Check the articles before citing.`, "s"));
+  if (r.partes.length) bloco.append(html("h4", "Answer"));
   r.partes.forEach(({ texto, artigos, citacoes: trechos = [] }) => {
     const fontes = html("div", null, "fontes");
     fontes.append(...artigos.map(botaoDaFonte));
     bloco.append(html("p", texto), ...(trechos.length ? trechos.map(trechoCitado) : [fontes]));
   });
-  if (!r.partes.length) bloco.append(html("p", r.tipo === "textos" ? "Nenhum trecho achado responde a esta pergunta." : "Nenhum resumo da pesquisa responde a esta pergunta."));
-  if (r.leituras.length) bloco.append(html("h4", "O que ler para responder"), listaDeLeitura(r.leituras));
-  if (r.limites) bloco.append(html("h4", "Limites"), html("p", r.limites, "s"));
+  if (!r.partes.length) bloco.append(html("p", r.tipo === "textos" ? "No excerpt found answers this question." : "No abstract in the project answers this question."));
+  if (r.leituras.length) bloco.append(html("h4", "What to read for an answer"), listaDeLeitura(r.leituras));
+  if (r.limites) bloco.append(html("h4", "Limits"), html("p", r.limites, "s"));
   const procurar = botaoDaAcao("sugerir");
   procurar.onclick = () => confirma("sugerir", { texto: r.pergunta });
   bloco.append(procurar);
@@ -56,7 +56,7 @@ function listaDeLeitura(leituras) {
 
 function botaoDaFonte(chaveDoArtigo) {
   const n = artigoDaChave.get(chaveDoArtigo);
-  if (!n) return html("span", "artigo retirado da pesquisa", "s");
+  if (!n) return html("span", "article removed from the project", "s");
   const b = html("button", n.curto);
   b.title = n.titulo;
   b.style.setProperty("--cor", grupoDe(n).cor);

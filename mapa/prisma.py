@@ -5,7 +5,7 @@ from mapa import busca, leitura, marcas
 from mapa.classificacao import chave_artigo
 from mapa.config import BUSCAS
 
-SEM_MOTIVO = "Sem motivo anotado"
+SEM_MOTIVO = "No reason given"
 
 
 def le_buscas():

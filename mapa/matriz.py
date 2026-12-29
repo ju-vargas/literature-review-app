@@ -10,18 +10,18 @@ from mapa.saida import grava_js
 def classifica_resumos(nos, refazer):
     """Devolve quantos artigos falharam."""
     com_resumo = [n for n in nos if n["resumo"]]
-    print("sem resumo:", [n["curto"] for n in nos if not n["resumo"]])
+    print("no abstract:", [n["curto"] for n in nos if not n["resumo"]])
     leituras = [Leitura(chave_artigo(n), "resumo", texto_do_resumo(n), MODELO) for n in com_resumo]
     falhas = total = 0
     for n, r in zip(com_resumo, classifica_varios(leituras, em_paralelo=2, refazer=refazer)):
         if isinstance(r, Exception):
-            print("ERRO", n["curto"], r)
+            print("ERROR", n["curto"], r)
             falhas += 1
             continue
         if r["problemas"]:
-            print("CONFERIR", n["curto"], r["problemas"])
+            print("CHECK", n["curto"], r["problemas"])
         total += tokens(r)
-    print(total, "tokens nos resumos (inclui os ja feitos)")
+    print(total, "tokens for the abstracts (including the ones already done)")
     return falhas
 
 
@@ -52,8 +52,8 @@ def grava_matriz():
     matriz, perguntas = publica_matriz()
     antigas = sum(r["antiga"] for linha in matriz.values() for r in linha["respostas"].values())
     if antigas:
-        print(f"AVISO: {antigas} respostas vieram de outra versao da skill; use classificar --refazer para repetir as de resumo")
-    print(len(matriz), "artigos na matriz")
+        print(f"WARNING: {antigas} answers came from another version of the skill; use classificar --refazer to repeat the ones from abstracts")
+    print(len(matriz), "articles in the matrix")
     for p in perguntas:
         print(f"{p['nome'][:24]:24}", dict(Counter(linha["respostas"].get(p["id"], {}).get("resposta", "falta") for linha in matriz.values())))
 
@@ -62,4 +62,4 @@ def gera_matriz(refazer=False):
     falhas = classifica_resumos(em_uso(le_nos()), refazer)
     grava_matriz()
     if falhas:
-        raise SystemExit(f"{falhas} artigos falharam; os outros foram salvos. Rode de novo para completar.")
+        raise SystemExit(f"{falhas} articles failed; the others were saved. Run it again to complete them.")

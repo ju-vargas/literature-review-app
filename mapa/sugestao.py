@@ -17,11 +17,11 @@ def pedido(duvida, resumo, nos, conhecidos):
 def sugere(duvida=""):
     duvida, resumo = duvida.strip(), RESUMO.read_text().strip() if RESUMO.exists() else ""
     if not duvida and not resumo:
-        raise SystemExit(f"Escreva uma duvida ou crie o resumo da pesquisa em {RESUMO}. Nada foi enviado ao Claude.")
+        raise SystemExit(f"Write a question or create the research summary in {RESUMO}. Nothing was sent to Claude.")
     nos = em_uso(le_nos()) if GRAFO.exists() else []
-    print(f"Claude ({MODELO_PERGUNTAR}): sugerindo termos de pesquisa")
+    print(f"Claude ({MODELO_PERGUNTAR}): suggesting search terms")
     r = chama_skill("sugerir-termos", pedido(duvida, resumo, nos, termos.le_termos()), MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
     quantos = termos.sugere(r["termos"], duvida)
     if not quantos:
-        raise SystemExit("O Claude nao trouxe nenhum termo novo. Tente escrever a duvida com mais detalhes.")
-    print(quantos, "termos esperam a sua aprovacao")
+        raise SystemExit("Claude did not suggest any new term. Try writing the question in more detail.")
+    print(quantos, "terms are waiting for your approval")

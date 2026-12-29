@@ -89,4 +89,4 @@ def le_leituras():
 
 def mostra(achados):
     total = lambda *origens: sum(a["origem"] in origens for a in achados.values())
-    print(f"texto dos artigos: {total(MD)} em .md, {total(PDF)} so em PDF, {total(RESUMO, NADA)} por buscar; {sum(bool(a['fichamento']) for a in achados.values())} fichamentos")
+    print(f"article texts: {total(MD)} in .md, {total(PDF)} only in PDF, {total(RESUMO, NADA)} missing; {sum(bool(a['fichamento']) for a in achados.values())} with reading notes")

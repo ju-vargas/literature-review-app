@@ -19,7 +19,7 @@ def entre_aspas(texto):
 
 def unidades():
     servico = f"""[Unit]
-Description=Busca semanal de artigos novos
+Description=Weekly search for new articles
 
 [Service]
 Type=oneshot
@@ -27,7 +27,7 @@ WorkingDirectory={str(projetos.RAIZ).replace("%", "%%")}
 ExecStart={entre_aspas(sys.executable)} -m mapa vigiar --todos
 """
     relogio = f"""[Unit]
-Description=Busca semanal de artigos novos
+Description=Weekly search for new articles
 
 [Timer]
 OnCalendar={QUANDO}
@@ -43,9 +43,9 @@ def systemctl(*partes):
     try:
         r = subprocess.run(["systemctl", "--user", *partes], capture_output=True, text=True, timeout=30)
     except (FileNotFoundError, subprocess.TimeoutExpired):
-        raise ValueError("O agendador do sistema (systemd) não respondeu. Os alertas não mudaram.")
+        raise ValueError("The system scheduler (systemd) did not respond. The alerts did not change.")
     if r.returncode:
-        raise ValueError(f"O agendador do sistema recusou: {r.stderr.strip()[:300]}")
+        raise ValueError(f"The system scheduler refused: {r.stderr.strip()[:300]}")
 
 
 def instala():

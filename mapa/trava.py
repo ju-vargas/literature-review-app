@@ -25,6 +25,6 @@ def travado(espera=0, pasta=None):
                 break
             except BlockingIOError:
                 if time.monotonic() >= limite:
-                    raise EmUso("Outra tarefa está usando este projeto. Pode ser a busca dos alertas: tente de novo em alguns minutos.") from None
+                    raise EmUso("Another task is using this project. It may be the alert search: try again in a few minutes.") from None
                 time.sleep(PAUSA)
         yield

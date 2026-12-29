@@ -27,13 +27,13 @@ def por_ano(termo):
 def coleta():
     fila, salvas, falhas = [t["termo"] for t in termos.aprovados()], le_tendencias(), 0
     if not fila:
-        raise SystemExit("Cadastre e aprove termos de pesquisa em Buscar artigos: cada termo vira uma linha de tendência.")
+        raise SystemExit("Add and approve search terms in Search articles: each term becomes a trend line.")
     for termo in fila:
         try:
             salvas[termo] = dict(quando=str(date.today()), anos=por_ano(termo))
             print(termo, sum(salvas[termo]["anos"].values()))
         except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
-            print(f"AVISO: {termo}: {e}")
+            print(f"WARNING: {termo}: {e}")
             falhas += 1
             if isinstance(e, Limite):
                 falhas = sum(t not in salvas for t in fila) or 1
@@ -41,4 +41,4 @@ def coleta():
     grava(TENDENCIAS, para_json({t: v for t, v in salvas.items() if t in fila}))
     grava_js(GERADOS / "tendencias.js", TENDENCIAS=le_tendencias())
     if falhas:
-        raise SystemExit(f"{falhas} de {len(fila)} termos ficaram sem contagem; o resto foi salvo. Tente de novo mais tarde.")
+        raise SystemExit(f"{falhas} of {len(fila)} terms were not counted; the rest was saved. Try again later.")

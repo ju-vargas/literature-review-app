@@ -5,11 +5,11 @@ porta=${MAPA_PORTA:-8765}
 servico=pesquisa-bibliografica-$porta
 endereco=http://127.0.0.1:$porta/projetos.html
 
-no_ar() { curl -sf --max-time 2 "$endereco" | grep -q "Pesquisa bibliográfica"; }
+no_ar() { curl -sf --max-time 2 "$endereco" | grep -q "Literature Review"; }
 
 avisa() {
   echo "$1" >&2
-  command -v notify-send >/dev/null && notify-send -i "$pasta/pagina/icone.svg" "Pesquisa bibliográfica" "$1"
+  command -v notify-send >/dev/null && notify-send -i "$pasta/pagina/icone.svg" "Literature Review" "$1"
 }
 
 liga() {
@@ -29,8 +29,8 @@ instala() {
   cat > "$menu/pesquisa-bibliografica.desktop" <<FIM
 [Desktop Entry]
 Type=Application
-Name=Pesquisa bibliográfica
-Comment=Artigos, leituras e tendências da sua pesquisa
+Name=Literature Review
+Comment=Articles, readings and trends for your research
 Exec="$pasta/atalho.sh" abrir
 Icon=$pasta/pagina/icone.svg
 Terminal=false
@@ -39,22 +39,22 @@ StartupWMClass=chrome-127.0.0.1__projetos.html-Default
 Actions=encerrar;
 
 [Desktop Action encerrar]
-Name=Encerrar o programa
+Name=Stop the program
 Exec="$pasta/atalho.sh" encerrar
 FIM
   install -m 755 "$menu/pesquisa-bibliografica.desktop" "$mesa/pesquisa-bibliografica.desktop"
   # sem isto, o GNOME pede para permitir a execucao no primeiro clique
   gio set "$mesa/pesquisa-bibliografica.desktop" metadata::trusted true
-  echo "Atalho criado na área de trabalho e no menu de aplicativos."
+  echo "Shortcut created on the desktop and in the application menu."
 }
 
 case ${1:-abrir} in
   abrir)
-    liga || { avisa "O programa não abriu. Veja o motivo com: journalctl --user -u $servico"; exit 1; }
+    liga || { avisa "The program did not open. See why with: journalctl --user -u $servico"; exit 1; }
     if command -v google-chrome >/dev/null; then exec google-chrome --app="$endereco"; else exec xdg-open "$endereco"; fi ;;
   encerrar)
-    if systemctl --user --quiet is-active "$servico"; then systemctl --user stop "$servico" && avisa "Programa encerrado."
-    else avisa "Nada para encerrar. Se o programa foi aberto em um terminal, use Ctrl+C nele."; fi ;;
+    if systemctl --user --quiet is-active "$servico"; then systemctl --user stop "$servico" && avisa "Program stopped."
+    else avisa "Nothing to stop. If the program was opened in a terminal, use Ctrl+C there."; fi ;;
   instalar) instala ;;
-  *) echo "Uso: $0 [abrir|encerrar|instalar]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [abrir|encerrar|instalar]" >&2; exit 2 ;;
 esac

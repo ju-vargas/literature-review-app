@@ -99,7 +99,7 @@ def guarda_duvidas(artigos):
 
 def decide(preprint, publicado, decisao):
     if not e_preprint(preprint) or not publicado or e_preprint(publicado) or decisao not in (MESMA, DIFERENTES, REVER):
-        raise ValueError("Versão ou decisão desconhecida. Recarregue a página.")
+        raise ValueError("Unknown version or decision. Reload the page.")
     versoes, par = le_versoes(), [preprint, publicado]
     for qual in (MESMA, DIFERENTES):
         versoes[qual] = [p for p in versoes[qual] if p != par] + ([par] if qual == decisao else [])

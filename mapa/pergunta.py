@@ -20,9 +20,9 @@ def pedido(pergunta, nos):
 def confere(resposta, quantos):
     citados = [a for p in resposta["partes"] for a in p["artigos"]] + [l["artigo"] for l in resposta["leituras"]]
     if any(not 1 <= a <= quantos for a in citados):
-        raise RuntimeError("A resposta citou um artigo que nao existe na pesquisa. Nada foi salvo; pergunte de novo.")
+        raise RuntimeError("The answer cited an article that is not in the project. Nothing was saved; ask again.")
     if any(not p["artigos"] for p in resposta["partes"]):
-        raise RuntimeError("Parte da resposta veio sem artigo. Nada foi salvo; pergunte de novo.")
+        raise RuntimeError("Part of the answer came without an article. Nothing was saved; ask again.")
 
 
 def le_respostas():
@@ -32,11 +32,11 @@ def le_respostas():
 def responde(pergunta):
     pergunta = pergunta.strip()
     if not pergunta:
-        raise SystemExit("Escreva uma pergunta. Nada foi enviado ao Claude.")
+        raise SystemExit("Write a question. Nothing was sent to Claude.")
     nos = em_uso(le_nos())
     if not nos:
-        raise SystemExit("Nenhum artigo em uso. Nada foi enviado ao Claude.")
-    print(f"Claude ({MODELO_PERGUNTAR}): respondendo com {len(nos)} artigos")
+        raise SystemExit("No articles in use. Nothing was sent to Claude.")
+    print(f"Claude ({MODELO_PERGUNTAR}): answering from {len(nos)} articles")
     r = chama_skill("perguntar-acervo", pedido(pergunta, nos), MODELO_PERGUNTAR, ESQUEMA, ESPERA)["structured_output"]
     confere(r, len(nos))
     partes = [dict(texto=p["texto"], artigos=[chave_artigo(nos[a - 1]) for a in dict.fromkeys(p["artigos"])]) for p in r["partes"]]

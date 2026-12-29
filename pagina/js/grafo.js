@@ -3,11 +3,11 @@ const LARGURA_ROTULO = 112, ALTURA_ROTULO = 44, ALTURA_LINHA_SOLTOS = 52, PASSOS
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
 const arestas = () => ({ cit: () => citacoes, ref: () => comuns.filter(e => e.peso >= +$("#min").value) })[estado.modo]();
-const TITULO_FAIXA = { cit: "Sem citação de ou para outro artigo da pesquisa", ref: "Abaixo do mínimo de referências em comum" };
-const TAMANHO = " Tamanho: quantos artigos da pesquisa o citam.";
+const TITULO_FAIXA = { cit: "No citation to or from another article in the project", ref: "Below the minimum of shared references" };
+const TAMANHO = " Size: how many articles in the project cite it.";
 const NOTAS = {
-  cit: "Seta: quem cita aponta para quem é citado." + TAMANHO,
-  ref: "Linha mais grossa: mais referências em comum." + TAMANHO,
+  cit: "Arrow: points from the citing article to the cited one." + TAMANHO,
+  ref: "Thicker line: more shared references." + TAMANHO,
 };
 let posicoes = [], alturaDesenhada = 0, arrastou = false;
 
@@ -155,7 +155,7 @@ function desenhaNo(n) {
   const g = svg("g", { class: "no", tabindex: 0, role: "button", "aria-label": n.curto + ": " + n.titulo });
   g.no = n;
   g.append(svg("circle", { r: 18, fill: "transparent" }), simbolo(grupoDe(n), raio(n)),
-    svg("text", { y: raio(n) + 14 }, n.curto + (n.nrefs ? "" : " (sem dados)")));
+    svg("text", { y: raio(n) + 14 }, n.curto + (n.nrefs ? "" : " (no data)")));
   permiteArrastar(g, n);
   g.onkeydown = ev => {
     if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); seleciona(n.id); }
@@ -184,7 +184,7 @@ const escondeDica = () => $("#dica").style.display = "none";
 
 function mostraDica(n, ev) {
   const dica = $("#dica"), folga = 14, margem = 8;
-  dica.textContent = `${n.titulo} (${n.veiculo || "sem veículo"}, ${n.ano ?? "sem ano"})`;
+  dica.textContent = `${n.titulo} (${n.veiculo || "no venue"}, ${n.ano ?? "no year"})`;
   dica.style.display = "block";
   const { width, height } = dica.getBoundingClientRect(), { clientWidth, clientHeight } = document.documentElement;
   const abaixo = ev.clientY + folga, cabeAbaixo = abaixo + height + margem <= clientHeight;

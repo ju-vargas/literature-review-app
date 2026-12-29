@@ -16,7 +16,7 @@ def confere(destino, origem):
         copiados = {m.name: tar.extractfile(m).read() for m in tar if m.isfile()}
     originais = {str(a.relative_to(origem.parent)): a.read_bytes() for a in origem.rglob("*") if a.is_file() and a.relative_to(origem).parts[1:2] != (PASTA_DOS_PDFS,)}
     if copiados != originais:
-        raise RuntimeError(f"a copia {destino} nao confere com {origem}")
+        raise RuntimeError(f"the copy {destino} does not match {origem}")
     return len(copiados)
 
 
@@ -26,5 +26,5 @@ def copia_dados(origem=PROJETOS, pasta=COPIAS):
     with tarfile.open(destino, "x:gz") as tar:
         tar.add(origem, arcname=origem.name, filter=sem_pdfs)
     destino.chmod(0o600)
-    print(confere(destino, origem), "arquivos copiados e conferidos em", destino)
+    print(confere(destino, origem), "files copied and verified in", destino)
     return destino
