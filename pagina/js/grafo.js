@@ -1,4 +1,4 @@
-const LARGURA_ROTULO = 105, ALTURA_ROTULO = 44, ALTURA_LINHA_SOLTOS = 52, PASSOS_LAYOUT = 600;
+const LARGURA_ROTULO = 112, ALTURA_ROTULO = 44, ALTURA_LINHA_SOLTOS = 52, PASSOS_LAYOUT = 600;
 
 const citadoPor = nos.map(n => citacoes.filter(e => e.para === n.id).length);
 const raio = n => 7 + 2.2 * Math.sqrt(citadoPor[n.id]);
@@ -75,14 +75,14 @@ function atrai(ars, p, k, forcas, indice) {
 
 const separaGrupos = () => !VISTAS[estado.modo].painel && $("#separar").checked;
 
-/** Divide a area entre os grupos, na proporcao do numero de artigos: corta sempre o lado mais comprido. */
+/** Divide a area entre os grupos, na proporcao do numero de artigos: corta o lado mais comprido, com folga para a largura, porque os nomes sao largos. */
 function areasDosGrupos(grupos, area) {
   if (grupos.length < 2) return grupos.map(g => ({ g, ...area }));
   const peso = g => g.artigos.size + 2, total = grupos.reduce((s, g) => s + peso(g), 0);
   let corte = 0, antes = 0;
   while (corte < grupos.length - 1 && (!corte || antes + peso(grupos[corte]) / 2 < total / 2)) antes += peso(grupos[corte++]);
   const { x, y, w, h } = area, parte = antes / total;
-  const [a, b] = w > h ? [{ x, y, w: w * parte, h }, { x: x + w * parte, y, w: w * (1 - parte), h }]
+  const [a, b] = w > 1.25 * h ? [{ x, y, w: w * parte, h }, { x: x + w * parte, y, w: w * (1 - parte), h }]
     : [{ x, y, w, h: h * parte }, { x, y: y + h * parte, w, h: h * (1 - parte) }];
   return [...areasDosGrupos(grupos.slice(0, corte), a), ...areasDosGrupos(grupos.slice(corte), b)];
 }
@@ -95,7 +95,7 @@ function calculaGrupos(ars, W, H) {
   areas.forEach(({ g, x, y, w, h }) => {
     const dentro = nos.filter(n => g.artigos.has(n.id)), indice = new Map(dentro.map((n, i) => [n.id, i]));
     const proprias = ars.filter(e => indice.has(e.de) && indice.has(e.para));
-    const esquerda = x + 66, direita = Math.max(esquerda, x + w - 66), topo = y + 58, fundo = Math.max(topo, y + h - 38);
+    const esquerda = x + 76, direita = Math.max(esquerda, x + w - 76), topo = y + 58, fundo = Math.max(topo, y + h - 38);
     const cx = (esquerda + direita) / 2, cy = (topo + fundo) / 2, k = .8 * Math.sqrt((direita - esquerda + 60) * (fundo - topo + 40) / dentro.length);
     dentro.forEach((n, i) => p[n.id] = { x: cx + Math.cos(i * 2.4) * (10 + i * 8), y: cy + Math.sin(i * 2.4) * (8 + i * 6) });
     for (let t = 0; t < PASSOS_LAYOUT; t++) {
@@ -119,7 +119,7 @@ function ajustaAltura() {
 }
 
 function desenhaArea({ g, x, y, w, h }) {
-  const area = svg("g", { class: "area" }), cabem = Math.floor((w - 60) / 7.6);
+  const area = svg("g", { class: "area" }), cabem = Math.floor((w - 60) / 8.7);
   const curto = g.nome.length > cabem ? g.nome.slice(0, Math.max(cabem - 1, 1)).trimEnd() + "…" : g.nome;
   const nome = svg("text", { x: x + 18, y: y + 26 }, `${curto} (${g.artigos.size})`);
   area.append(svg("title", {}, g.nome), svg("rect", { x: x + 4, y: y + 4, width: Math.max(w - 8, 0), height: Math.max(h - 8, 0), rx: 12, style: `--cor:${g.cor}` }), nome);

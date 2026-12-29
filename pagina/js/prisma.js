@@ -1,4 +1,4 @@
-const PRISMA = { largura: 860, coluna: 300, lateral: 250, vao: 34, linha: 18, folga: 12, letras: 44, letrasLateral: 36 };
+const PRISMA = { largura: 860, coluna: 300, lateral: 250, vao: 34, linha: 20, folga: 12, letras: 38, letrasLateral: 31 };
 
 async function montaPrisma() {
   const painel = $("#prisma");
@@ -67,7 +67,7 @@ function desenhaPrisma(n) {
     ["Inclusão", [`Estudos incluídos: ${n.incluidos}`, `Da busca: ${b.incluidos}`, `De outras fontes: ${o.incluidos}`], null, null],
   ];
   const [tinta, apoio, papel, contorno] = ["t1", "t2", "papel", "aresta"].map(corDaPagina);
-  const larguras = [coluna, lateral, 236], tela = svg("svg", { xmlns: "http://www.w3.org/2000/svg", role: "img", "aria-label": `Diagrama PRISMA: ${n.incluidos} estudos incluídos`, "font-family": "Times New Roman, Times, Liberation Serif, serif", "font-size": 14 });
+  const larguras = [coluna, lateral, 236], tela = svg("svg", { xmlns: "http://www.w3.org/2000/svg", role: "img", "aria-label": `Diagrama PRISMA: ${n.incluidos} estudos incluídos`, "font-family": "Times New Roman, Times, Liberation Serif, serif", "font-size": 16 });
   const defs = svg("defs"), ponta = svg("marker", { id: "ponta", viewBox: "0 0 8 8", refX: 8, refY: 4, markerWidth: 8, markerHeight: 8, orient: "auto", markerUnits: "userSpaceOnUse" });
   ponta.append(svg("path", { d: "M0 0L8 4L0 8z", fill: tinta }));
   defs.append(ponta);
@@ -84,7 +84,7 @@ function desenhaPrisma(n) {
     textos.forEach((t, k) => {
       if (!t) return;
       tela.append(svg("rect", { x: x[k] + 1, y: y + 1, width: larguras[k] - 2, height: alto, rx: 12, fill: papel, ...(k === 0 && i === linhas.length - 1 ? { stroke: tinta, "stroke-width": 2 } : { stroke: contorno }) }));
-      t.forEach((texto, l) => tela.append(svg("text", { x: x[k] + folga, y: y + folga + 13 + l * linha, fill: tinta, "font-weight": l ? 400 : 600 }, texto)));
+      t.forEach((texto, l) => tela.append(svg("text", { x: x[k] + folga, y: y + folga + 14 + l * linha, fill: tinta, "font-weight": l ? 400 : 600 }, texto)));
       const meio = x[k] + larguras[k] / 2;
       if (k === 1) seta(`M${coluna} ${y + alto / 2}H${x[1]}`);
       else if (antes[k] != null) seta(`M${meio} ${antes[k]}V${y}`);
