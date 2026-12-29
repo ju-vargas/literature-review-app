@@ -22,6 +22,35 @@ function preencheFaixa(faixa, principal, detalhe) {
   faixa.replaceChildren(html("b", principal), " ", html("span", detalhe, "s"));
 }
 
+/** O nome da coluna e o proprio filtro: a lista de opcoes fica transparente, por cima dele. O valor escolhido fica em onde[campo]. */
+function cabecalhoComFiltro({ onde, campo, nome, explica }, atualiza) {
+  const th = html("th"), caixa = html("label", null, "filtro-da-coluna"), lista = html("select");
+  caixa.title = explica;
+  lista.dataset.campo = campo;
+  lista.setAttribute("aria-label", "Filter: " + nome);
+  lista.onchange = () => { onde[campo] = lista.value; atualiza(); };
+  caixa.append(html("span", nome), lista);
+  th.append(caixa);
+  return th;
+}
+
+function atualizaFiltros(painel, filtros) {
+  for (const { onde, campo, opcoes } of filtros) {
+    const lista = $(`${painel} select[data-campo="${campo}"]`);
+    lista.replaceChildren(...opcoes().map(([valor, rotulo]) => new Option(rotulo, valor)));
+    lista.value = onde[campo] || "";
+    lista.parentElement.classList.toggle("ligado", !!onde[campo]);
+  }
+}
+
+function botoesDosFiltros(filtros, atualiza) {
+  return filtros.filter(f => f.onde[f.campo]).map(({ onde, campo, nome, opcoes }) => {
+    const rotulo = opcoes().find(([valor]) => valor === onde[campo])[1], b = botao(`${nome}: ${rotulo} ×`, "filtro-ligado", () => { onde[campo] = ""; atualiza(); });
+    b.setAttribute("aria-label", `Remove the filter ${nome}: ${rotulo}`);
+    return b;
+  });
+}
+
 /** Autores e, embaixo, veiculo, ano e citacoes. Serve para artigos da pesquisa e para os achados na busca. */
 function dadosDoArtigo({ autores = [], veiculo, ano, citado }) {
   const nomesDosAutores = autores.slice(0, AUTORES_NA_LINHA).join(", ") + (autores.length > AUTORES_NA_LINHA ? ` and ${autores.length - AUTORES_NA_LINHA} more` : "");

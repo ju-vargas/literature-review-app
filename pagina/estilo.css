@@ -257,23 +257,22 @@ aside{background:var(--papel)}
 /* tabelas: cabecalho em faixa, linhas entre as colunas */
 :is(#matriz,#lista) table{border-collapse:separate;border-spacing:0;width:100%;background:var(--papel);border:1px solid var(--linha);border-radius:12px}
 :is(#matriz,#lista) :is(th,td){text-align:left;vertical-align:top;border-bottom:1px solid var(--linha)}#matriz :is(th,td):not(:last-child){border-right:1px solid var(--linha)}:is(#matriz,#lista) tbody tr:last-child>*{border-bottom:0}
-:is(#matriz,#lista) thead th{position:sticky;top:0;z-index:2;background:var(--painel);padding:8px 12px;font-size:var(--f-texto);line-height:1.25}
+/* o cabecalho e mais quieto que os titulos dos artigos; cada nome que filtra e o proprio controle */
+:is(#matriz,#lista) thead th{position:sticky;top:0;z-index:2;height:44px;padding:0 12px;vertical-align:middle;background:var(--painel);font-size:var(--f-nota);font-weight:600;line-height:1.25;color:var(--t2);border-bottom-color:var(--controle)}
 :is(#matriz,#lista) thead th:first-child{border-top-left-radius:11px}:is(#matriz,#lista) thead th:last-child{border-top-right-radius:11px}
-:is(#matriz,#lista) th select{display:block;margin-top:8px;padding:2px 8px;font-size:var(--f-nota);font-weight:400;width:100%}
 :is(#matriz,#lista) td{padding:12px}
 @container vista (min-width:1300px){#lista td:last-child{white-space:nowrap}#lista td:last-child .marca{display:inline-flex;margin-right:16px}}
 :is(#matriz,#lista) tbody tr{cursor:pointer;scroll-margin:110px 0 20px}#lista tbody tr:hover,#matriz tbody tr:not(.linha-do-grupo):hover td:first-child{background:color-mix(in srgb,var(--painel) 45%,var(--papel))}
 /* a selecao e so contorno: o fundo da celula ja diz a resposta */
 :is(#matriz,#lista) tr.sel{--topo-e-pe:inset 0 2px var(--t1),inset 0 -2px var(--t1)}:is(#matriz,#lista) tr.sel>td{box-shadow:var(--topo-e-pe)}
 :is(#matriz,#lista) tr.sel>td:first-child{box-shadow:inset 4px 0 var(--t1),var(--topo-e-pe)}:is(#matriz,#lista) tr.sel>td:last-child{box-shadow:inset -2px 0 var(--t1),var(--topo-e-pe)}
-/* lista: o cabecalho e uma linha so, mais quieta que os titulos dos artigos; cada nome que filtra e o proprio controle */
-#lista thead th{height:44px;padding:0 12px;vertical-align:middle;font-size:var(--f-nota);font-weight:600;color:var(--t2);white-space:nowrap;border-bottom-color:var(--controle)}
+#lista thead th{white-space:nowrap}
 #lista td:nth-child(2){min-width:220px}#lista td:nth-child(3){min-width:110px}#lista td:nth-child(4){min-width:130px}#lista .para-escolher{width:40px}
 .filtro-da-coluna{position:relative;display:inline-flex;align-items:center;gap:8px;margin-left:-8px;padding:4px 8px;border-radius:8px;cursor:pointer}
-.filtro-da-coluna::after{content:"";width:6px;height:6px;margin-top:-3px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.filtro-da-coluna::after{content:"";flex:none;width:6px;height:6px;margin-top:-3px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .filtro-da-coluna:hover{background:var(--papel);color:var(--t1)}.filtro-da-coluna.ligado{background:var(--t1);color:var(--papel)}.filtro-da-coluna:focus-within:has(:focus-visible){outline:2px solid var(--t1);outline-offset:2px}
-#lista .filtro-da-coluna select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}.filtro-da-coluna option{color:var(--t1);background:var(--papel)}
-#lista>.faixa-de-situacao{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:34px;margin:16px 0 12px}#lista .faixa-de-situacao b{margin:0}.filtro-ligado{padding:2px 12px;font-size:var(--f-nota)}
+.filtro-da-coluna select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;font-weight:400;cursor:pointer}.filtro-da-coluna option{color:var(--t1);background:var(--papel)}
+:is(#matriz,#lista)>.faixa-de-situacao{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:34px;margin:16px 0 12px}:is(#matriz,#lista)>.faixa-de-situacao b{margin:0}.filtro-ligado{padding:2px 12px;font-size:var(--f-nota)}
 #lista td:last-child .marca{color:var(--t2)}#lista td:last-child .marca:has(:checked){color:var(--t1)}
 .etiquetas{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.etiqueta{max-width:100%;padding:0 8px;border-radius:6px;background:var(--grifo);font-size:var(--f-nota);overflow-wrap:anywhere}
 .etiquetar,.etiquetar:disabled{padding:0 4px;margin-left:-4px;border:0;border-radius:6px;background:none;font-size:var(--f-nota);color:var(--t2);white-space:nowrap}.etiquetar:hover:enabled{background:var(--painel);color:var(--t1)}
@@ -286,7 +285,10 @@ aside{background:var(--papel)}
 @container vista (max-width:960px){#lista :is(thead th,td){padding-inline:8px}#lista td:nth-child(2){min-width:160px}#lista td:nth-child(4){min-width:112px}}
 /* sem espaco, o assunto sai: ele continua na ficha e nos botoes dos grupos */
 @container vista (max-width:780px){#lista :is(th,td):nth-child(3){display:none}}
-#matriz thead th{min-width:132px}#matriz thead th:first-child{min-width:230px}#matriz thead th.mais-colunas,#matriz .mais-colunas{min-width:0;width:44px;padding:8px}.mais-colunas button{padding:1px 8px;font-size:var(--f-parte)}
+/* colunas de largura fixa, para nao pularem ao filtrar; os nomes das perguntas quebram linha, porque sao da pessoa e podem ser longos */
+#matriz table{table-layout:fixed;min-width:calc(240px + var(--perguntas)*140px)}#matriz thead th{padding-block:6px}#matriz thead th:first-child{width:240px}#matriz thead th:not(:last-child){border-right:0}
+#matriz .filtro-da-coluna{display:flex;justify-content:space-between;margin-right:-8px}#matriz .filtro-da-coluna span{min-width:0;overflow-wrap:anywhere}
+#matriz tbody tr:last-child>:first-child{border-bottom-left-radius:11px}#matriz tbody tr:last-child>:last-child{border-bottom-right-radius:11px}
 #matriz td:first-child{position:sticky;left:calc(-1*var(--margem));z-index:1;background:var(--papel)}#matriz thead th:first-child{left:calc(-1*var(--margem));z-index:3}
 /* a primeira coluna fica por cima das outras: so o conteudo esmaece */
 #matriz tr.fora td:first-child{opacity:1}#matriz tr.fora td:first-child>*{opacity:.4}
