@@ -1,5 +1,5 @@
 """Busca os termos aprovados e guarda os artigos achados ate a pessoa aceitar ou recusar cada um."""
-import json
+import json, re
 from datetime import date, timedelta
 from mapa import termos, versoes
 from mapa.bases import BASES, Limite, busca_artigos
@@ -61,12 +61,25 @@ def pendentes():
     return [a for a in le_candidatos() if a["doi"] not in fora and base.isdisjoint(chaves(a))]
 
 
-def registra(termo, achados):
+def le_periodo(texto):
+    """De "2018-2022", "2018-" ou "-2022" para o primeiro e o ultimo dia. Vazio: todos os anos."""
+    if not texto.strip():
+        return None, None
+    anos = re.fullmatch(r"((?:19|20)[0-9]{2})?-((?:19|20)[0-9]{2})?", texto.strip())
+    if not anos or not any(anos.groups()):
+        raise ValueError("Write the period with four-digit years, such as 2018-2022, 2018- or -2022.")
+    de, ate = (int(ano) if ano else None for ano in anos.groups())
+    if de and ate and de > ate:
+        raise ValueError("The first year of the period comes after the last one.")
+    return de and date(de, 1, 1), ate and date(ate, 12, 31)
+
+
+def registra(termo, achados, periodo=""):
     """Junta os achados aos candidatos e devolve as contagens da busca. Sem DOI nao entra: a coleta precisa dele."""
     candidatos, base = le_candidatos(), chaves_da_base()
     dono = {c: a for a in candidatos for c in chaves(a)}
     decididos = {r["doi"] for r in [*le_recusados(), *le_incluidos()]}
-    contagem = dict(termo=termo, quando=str(date.today()), bases={}, novos=0, duplicados=0, ja_na_base=0, sem_doi=0)
+    contagem = dict(termo=termo, quando=str(date.today()), bases={}, novos=0, duplicados=0, ja_na_base=0, sem_doi=0) | (dict(periodo=periodo) if periodo else {})
     for a in achados:
         a = dict(a)
         registros = a.pop("registros", None) or {b: 1 for b in a["bases"]}
@@ -111,16 +124,16 @@ class Rodada:
     def __init__(self):
         self.paradas, self.falhas = set(), 0
 
-    def busca(self, termo, bases, desde=None):
+    def busca(self, termo, bases, desde=None, ate=None, periodo=""):
         """Devolve (quantos achados, bases que faltam)."""
         disponiveis = [b for b in bases if b not in self.paradas]
-        achados, falhas = busca_artigos(termo, desde, disponiveis)
+        achados, falhas = busca_artigos(termo, desde, disponiveis, ate)
         for base, erro in falhas.items():
             print(f"WARNING: {base}: {erro}" + ("; left for the next search" if isinstance(erro, Limite) else ""))
         self.paradas |= {b for b, erro in falhas.items() if isinstance(erro, Limite)}
         faltam = [b for b in bases if b in falhas or b not in disponiveis]
         self.falhas += bool(faltam)
-        contagem = registra(termo, achados)
+        contagem = registra(termo, achados, periodo)
         novos, sem_doi = contagem["novos"], contagem["sem_doi"]
         print(f"  {len(achados)} found, {novos} new" + (f", {sem_doi} without DOI left out" if sem_doi else ""))
         return len(achados), faltam
@@ -145,17 +158,31 @@ def busca_pendentes():
 
 
 def termos_e_buscas():
-    """Os termos, com os achados dos que so passaram por Buscar novidades ou pelos alertas; a busca completa deles ainda falta."""
-    recentes = {b["termo"]: sum(b["bases"].values()) for b in le_json(BUSCAS, [])}
-    return [t | dict(recentes=None if t["buscado"] else recentes.get(t["termo"])) for t in termos.le_termos()]
+    """Os termos, com os achados e o periodo dos que so passaram por uma busca parcial: periodo, novidades ou alertas. A busca completa deles ainda falta."""
+    parciais = {b["termo"]: dict(recentes=sum(b["bases"].values()), periodo=b.get("periodo", "")) for b in le_json(BUSCAS, [])}
+    vazio = dict(recentes=None, periodo="")
+    return [t | (vazio if t["buscado"] else parciais.get(t["termo"], vazio)) for t in termos.le_termos()]
+
+
+def repete_aprovados(desde, ate=None, periodo=""):
+    """Nao conta como a busca em todos os anos, que continua faltando para quem ainda nao passou por ela."""
+    fila, rodada = termos.aprovados(), Rodada()
+    if not fila:
+        raise SystemExit("No approved terms. Nothing was searched.")
+    for i, t in enumerate(fila, 1):
+        print(f"{i} of {len(fila)}: {t['termo']}")
+        rodada.busca(t["termo"], list(BASES), desde, ate, periodo)
+    rodada.termina(len(fila))
 
 
 def busca_novidades():
-    fila, desde, rodada = termos.aprovados(), date.today() - JANELA_DAS_NOVIDADES, Rodada()
-    for i, t in enumerate(fila, 1):
-        print(f"{i} of {len(fila)}: {t['termo']}")
-        rodada.busca(t["termo"], list(BASES), desde)
-    rodada.termina(len(fila))
+    repete_aprovados(date.today() - JANELA_DAS_NOVIDADES)
+
+
+def busca_no_periodo(texto):
+    """Sem periodo, busca em todos os anos o que ainda falta."""
+    desde, ate = le_periodo(texto)
+    repete_aprovados(desde, ate, texto.strip()) if desde or ate else busca_pendentes()
 
 
 def decide(dois, decisao, motivo=""):

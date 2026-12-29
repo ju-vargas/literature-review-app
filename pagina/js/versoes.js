@@ -22,7 +22,7 @@ function versoesParaConferir() {
     partes.push(linha);
   });
   if (esperam) {
-    const p = html("p", `${plural(esperam, "version decision is", "version decisions are")} waiting to be applied to the map. `);
+    const p = html("p", `${plural(esperam, "version decision is", "version decisions are")} waiting to be applied to the bibliography. `);
     p.append(botaoDaAcao("coletar"));
     partes.push(p);
   }

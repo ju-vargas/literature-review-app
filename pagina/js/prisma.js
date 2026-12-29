@@ -12,20 +12,12 @@ async function montaPrisma() {
 
 /** O mesmo diagrama em tres numeros. Achados = ficaram de fora + sem decisao + incluidos. */
 function cascataDoPrisma(n) {
-  const b = n.da_busca, o = n.outras, soma = lista => lista.reduce((s, r) => s + r.quantos, 0), cascata = html("ol", null, "cascata");
+  const b = n.da_busca, o = n.outras, soma = lista => lista.reduce((s, r) => s + r.quantos, 0);
   const retirados = n.duplicados + n.ja_na_base + n.sem_doi, excluidos = soma(b.excluidos) + soma(o.excluidos), semTexto = b.sem_texto + o.sem_texto;
   const porLer = b.por_ler + o.por_ler;
-  const passos = [["Identification", n.registros + o.procurados, "records identified", `${n.registros} from databases, ${o.procurados} from other sources`],
+  return cascata([["Identification", n.registros + o.procurados, "records identified", `${n.registros} from databases, ${o.procurados} from other sources`],
     ["Screening", retirados + soma(n.recusados) + semTexto + excluidos, "left out", `${plural(retirados, "duplicate", "duplicates")} or without DOI, ${plural(soma(n.recusados), "rejected", "rejected")}, ${semTexto} without text, ${plural(excluidos, "excluded", "excluded")}${n.pendentes ? `. Awaiting decision: ${n.pendentes}` : ""}`],
-    ["Included", n.incluidos, "studies included", porLer ? `${porLer} still to read` : n.incluidos ? "all read" : ""]];
-  cascata.append(...passos.map(([etapa, quantos, nome, detalhe]) => {
-    const li = html("li"), cartao = html("div"), texto = html("div");
-    texto.append(html("b", nome), html("div", detalhe, "s"));
-    cartao.append(html("strong", quantos), texto);
-    li.append(html("span", etapa, "s"), cartao);
-    return li;
-  }));
-  return cascata;
+    ["Included", n.incluidos, "studies included", porLer ? `${porLer} still to read` : n.incluidos ? "all read" : ""]]);
 }
 
 function notasDoPrisma(n) {
@@ -33,7 +25,7 @@ function notasDoPrisma(n) {
   const notas = html("p", null, "s"), baixar = html("button", "Download SVG"), acoes = html("p");
   notas.textContent = "Counted from your searches and decisions. Other sources: articles you put in the folder without going through the search. "
     + (n.pendentes ? `${plural(n.pendentes, "article is", "articles are")} still waiting for a decision: the diagram is not final. ` : "")
-    + (n.fora_do_mapa ? `${plural(n.fora_do_mapa, "accepted article is", "accepted articles are")} not on the map yet and ${n.fora_do_mapa === 1 ? "counts" : "count"} as without text. ` : "")
+    + (n.fora_do_mapa ? `${plural(n.fora_do_mapa, "accepted article is", "accepted articles are")} not in the bibliography yet and ${n.fora_do_mapa === 1 ? "counts" : "count"} as without text. ` : "")
     + (b.por_ler + o.por_ler ? `${plural(b.por_ler + o.por_ler, "article with text is", "articles with text are")} not marked as read yet: the full-text assessment is not finished. ` : "")
     + "To change a reason, use the article details or the list of rejected articles.";
   baixar.id = "baixar-prisma";

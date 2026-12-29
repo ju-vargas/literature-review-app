@@ -49,7 +49,7 @@ const APOIO_DA_LISTA = $("#apoio").textContent;
 function mostraLista(visivel) {
   for (const id of ["#projetos", "#novo-projeto"]) $(id).hidden = !visivel;
   $("#criar").hidden = visivel;
-  $("main").classList.toggle("criando", !visivel);
+  $("#tela-projetos").classList.toggle("criando", !visivel);
   $("#erro").hidden = true;
   $("#titulo").textContent = visivel ? "Your research projects" : "New project";
   $("#apoio").textContent = visivel ? APOIO_DA_LISTA : "Only the name is required. The rest can be filled in later, in Project.";

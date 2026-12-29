@@ -1,9 +1,9 @@
 """Quantos trabalhos a OpenAlex tem por ano para cada termo aprovado: a tendencia da area, e nao so da pesquisa."""
-import json, os
+import json
 from datetime import date
 import requests
 from mapa import termos
-from mapa.bases import CHAVE_OPENALEX, Limite, consulta
+from mapa.bases import Limite, consulta
 from mapa.config import GERADOS, TENDENCIAS
 from mapa.fontes import OPENALEX
 from mapa.saida import grava, grava_js, para_json
@@ -17,8 +17,6 @@ def le_tendencias():
 
 def por_ano(termo):
     params = {"search": termo, "group_by": "publication_year"}
-    if os.environ.get(CHAVE_OPENALEX):
-        params["api_key"] = os.environ[CHAVE_OPENALEX]
     grupos, hoje = consulta(OPENALEX, params).json()["group_by"], date.today().year
     achados = {int(g["key"]): g["count"] for g in grupos if str(g["key"]).isdigit()}
     return {str(ano): achados.get(ano, 0) for ano in range(hoje - ANOS + 1, hoje + 1)}

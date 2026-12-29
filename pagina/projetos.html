@@ -5,14 +5,22 @@
 <link rel="icon" type="image/svg+xml" href="icone.svg">
 <link rel="stylesheet" href="estilo.css"></head><body class="projetos">
 <main>
+  <div class="abas" role="tablist" aria-label="Sections">
+    <button id="aba-projetos" type="button" role="tab" aria-controls="tela-projetos">Projects</button>
+    <button id="aba-uso" type="button" role="tab" aria-controls="tela-uso">APIs and usage</button>
+  </div>
+  <div id="tela-projetos" role="tabpanel" aria-labelledby="aba-projetos">
   <div class="topo"><h1 id="titulo">Your research projects</h1><button id="novo-projeto" class="principal" type="button" hidden>New project</button></div>
   <p id="apoio" class="s">Each project has its own articles, terms, marks and answers.</p>
   <div id="projetos"></div>
   <div id="criar" hidden></div>
   <p id="erro" class="erro" role="alert" hidden></p>
+  </div>
+  <div id="tela-uso" role="tabpanel" aria-labelledby="aba-uso" hidden></div>
 </main>
 <dialog id="dialogo"></dialog>
 <script src="js/base.js"></script>
 <script src="js/servidor.js"></script>
 <script src="js/formulario.js"></script>
+<script src="js/uso.js"></script>
 <script src="js/projetos.js"></script></body></html>

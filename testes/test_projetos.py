@@ -1,7 +1,9 @@
 import json, os, sys, tarfile, tempfile, unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import classificacao, cli, copia, fontes, projetos, servidor
+from mapa import classificacao, cli, copia, fontes, grafo, projetos, servidor
 from testes.test_servidor import ComServidor
 
 
@@ -151,3 +153,41 @@ class ProjetoVazio(unittest.TestCase):
         with patch.object(fontes.requests, "request") as rede:
             fontes.coleta_fontes([])
         rede.assert_not_called()
+
+    def test_limite_da_openalex_para_na_hora_com_uma_explicacao(self):
+        cheia = SimpleNamespace(status_code=429, ok=False, headers={"Retry-After": "22334"})
+        with tempfile.TemporaryDirectory() as pasta, patch.object(fontes, "BRUTO", Path(pasta)), patch.object(fontes.time, "sleep") as pausa, \
+                patch.dict(os.environ), patch.object(fontes.requests, "request", return_value=cheia) as rede:
+            os.environ.pop(fontes.CHAVE_OPENALEX, None)
+            with self.assertRaisesRegex(SystemExit, "api.openalex.org .* 6 h 13 min.*" + fontes.CHAVE_OPENALEX):
+                fontes.coleta_fontes(["10.1/a"])
+            self.assertEqual(rede.call_args.kwargs["headers"], {})
+            os.environ[fontes.CHAVE_OPENALEX] = "segredo"
+            with self.assertRaises(SystemExit) as erro:
+                fontes.coleta_fontes(["10.1/a"])
+            self.assertEqual(rede.call_args.kwargs["headers"], {"Authorization": "Bearer segredo"})
+            self.assertNotIn("segredo", str(rede.call_args.kwargs["params"]))
+            self.assertNotIn("segredo", str(erro.exception))
+            with ThreadPoolExecutor(2) as ex:
+                refs, faltas = fontes.referencias_openalex(["W1"], ex)
+            self.assertEqual(refs, {})
+            self.assertEqual((faltas["faltam"], faltas["total"], bool(faltas["volta"])), (1, 1, True))
+            self.assertIn("6 h 13 min", faltas["aviso"])
+        pausa.assert_not_called()
+        self.assertEqual(rede.call_count, 3)
+
+    def test_a_coleta_grava_o_que_faltou_baixar(self):
+        faltas = dict(faltam=50, total=120, volta=None, aviso="limite")
+        fontes_vazias = dict(openalex={}, semantic={}, crossref={}, refs_openalex={}, faltas=faltas)
+        with tempfile.TemporaryDirectory() as pasta, patch.multiple(grafo, ARTIGOS=Path(pasta) / "artigos.json", FALTAS=Path(pasta) / "faltas.json", GRAFO=Path(pasta) / "grafo.json", GERADOS=Path(pasta),
+                le_incluidos=lambda: [], coleta_fontes=lambda dois: fontes_vazias, une_versoes=lambda artigos, fontes: artigos, monta_grafo=lambda *a: dict(nos=[]), confere_versoes=lambda: None, mostra_resumo=lambda g: None,
+                poe_latex=lambda *a: None, textos_dos_bibs=lambda: []), patch.object(grafo.versoes, "solta_diferentes", side_effect=lambda a: a):
+            self.assertEqual(grafo.coleta(), "limite")
+            self.assertEqual(json.loads((Path(pasta) / "faltas.json").read_text()), faltas)
+
+    def test_coleta_os_aceitos_na_busca_mesmo_sem_nenhum_pdf_identificado(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(grafo, "ARTIGOS", Path(pasta) / "artigos.json"), \
+                patch.object(grafo, "le_incluidos", return_value=[dict(doi="10.1/n", titulo="Novo")]), patch.object(grafo.versoes, "solta_diferentes", side_effect=lambda a: a), \
+                patch.object(grafo, "coleta_fontes", side_effect=InterruptedError) as fontes_pedidas, self.assertRaises(InterruptedError):
+            grafo.coleta()
+        fontes_pedidas.assert_called_once_with(["10.1/n"])

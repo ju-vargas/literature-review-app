@@ -3,15 +3,17 @@
 Outro site aberto no navegador nao pode agir aqui: cada acao exige a chave da sessao, que so a propria pagina recebe.
 """
 import json, mimetypes, os, secrets, shutil, signal, sys, webbrowser
+import requests
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import url2pathname
-from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, etiquetas, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, versoes
+from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, etiquetas, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, uso, versoes
 from mapa.avaliacao import GABARITO
 from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
-from mapa.config import CONTEXTOS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
+from mapa.config import CONTEXTOS, FALTAS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
+from mapa.fontes import CHAVE_OPENALEX, confere_openalex
 from mapa.matriz import publica_matriz
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 from mapa.temas import le_divisao
@@ -79,11 +81,11 @@ class Pedido(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        self.atende({"/api/estado": self.estado, "/api/projetos": self.projetos, "/api/autores": self.autores, "/api/prisma": lambda: prisma.conta(self.nos())})
+        self.atende({"/api/estado": self.estado, "/api/projetos": self.projetos, "/api/autores": self.autores, "/api/uso": self.uso, "/api/plano": uso.le_plano, "/api/prisma": lambda: prisma.conta(self.nos())})
 
     def do_POST(self):
         self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/termos": self.muda_termos, "/api/decidir": self.decide,
-                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/etiquetas": self.muda_etiquetas, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas, "/api/anotacoes": self.muda_anotacoes})
+                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/etiquetas": self.muda_etiquetas, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas, "/api/anotacoes": self.muda_anotacoes, "/api/openalex": self.confere_openalex})
         if self.server.proximo:  # so depois de responder
             self.server.shutdown()
 
@@ -173,9 +175,20 @@ class Pedido(BaseHTTPRequestHandler):
         no_mapa = {c for n in nos for c in busca.chaves(n)}
         com_pdf = {c for n in nos if n["pdf"] for c in busca.chaves(n)}
         incluidos = [dict(doi=i["doi"], titulo=i["titulo"], pdf_aberto=i.get("pdf_aberto"), no_mapa=not no_mapa.isdisjoint(busca.chaves(i)), tem_pdf=not com_pdf.isdisjoint(busca.chaves(i))) for i in busca.le_incluidos()]
-        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, pdfs_novos=len(acervo.pdfs_novos()),
+        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, faltas=busca.le_json(FALTAS, None), pdfs_novos=len(acervo.pdfs_novos()),
                     termos=busca.termos_e_buscas(), pendentes=[a["doi"] for a in busca.pendentes()], recusados=[r["doi"] for r in recusados], motivos={r["doi"]: r["motivo"] for r in recusados},
                     versoes=self.versoes(nos), parecidos=redundancia.do_projeto(), alertas=alertas.le_alertas() | dict(ligados=bool(projetos.le(PROJETO).get("alertas"))), marcas=marcas.le_marcas(), limites=LIMITES)
+
+    @staticmethod
+    def uso():
+        return uso.resumo() | dict(chave_openalex=bool(os.environ.get(CHAVE_OPENALEX)), nome_da_chave=CHAVE_OPENALEX)
+
+    def confere_openalex(self):
+        try:
+            confere_openalex()
+        except requests.RequestException:
+            raise Erro(502, "OpenAlex did not answer. Check your connection and try again.")
+        return self.uso()
 
     def roda(self):
         pedido = self.corpo()
@@ -194,6 +207,8 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, "The chosen articles are no longer waiting to be screened in this group. Reload the page. Nothing was sent to Claude.")
         if acao == "explicar":
             self.confere_duvida(entrada)
+        if acao == "buscar":
+            self.confere_periodo(entrada)
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
         except Ocupado:
@@ -213,6 +228,13 @@ class Pedido(BaseHTTPRequestHandler):
                 explicacao.texto_do_artigo(no)
         except ValueError as e:
             raise Erro(400, f"{e} Nothing was sent to Claude.")
+
+    @staticmethod
+    def confere_periodo(entrada):
+        try:
+            busca.le_periodo(entrada)
+        except ValueError as e:
+            raise Erro(400, f"{e} Nothing was searched.")
 
     def cancela(self):
         self.server.tarefas.cancela()

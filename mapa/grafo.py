@@ -7,7 +7,7 @@ from mapa import versoes
 from mapa.acervo import textos_dos_bibs
 from mapa.busca import chaves as chaves_da_obra, confere_versoes, le_incluidos
 from mapa.caminho import monta_evolucao
-from mapa.config import ARTIGOS, GRAFO, NOMES_LINHAS, GERADOS
+from mapa.config import ARTIGOS, FALTAS, GRAFO, NOMES_LINHAS, GERADOS
 from mapa.fontes import busca_openalex, coleta_fontes, resumo_openalex
 from mapa.latex import chaves_dos_bibs, poe_latex
 from mapa.linhas import monta_linhas
@@ -174,7 +174,8 @@ def une_versoes(artigos, fontes):
 
 
 def coleta():
-    artigos = json.loads(ARTIGOS.read_text())
+    """Devolve o aviso do que faltou baixar, ou vazio. As faltas ficam gravadas, para a pagina mostrar ate a proxima coleta."""
+    artigos = json.loads(ARTIGOS.read_text()) if ARTIGOS.exists() else []  # sem PDFs, so ha os aceitos na busca
     completa_sem_doi(artigos)
     artigos = junta_incluidos(artigos, le_incluidos())
     artigos = versoes.solta_diferentes(artigos)
@@ -183,6 +184,8 @@ def coleta():
     grafo = monta_grafo(artigos, fontes)
     poe_latex(grafo["nos"], fontes["crossref"], chaves_dos_bibs(textos_dos_bibs()))
     grava(GRAFO, para_json(grafo))
+    grava(FALTAS, para_json(fontes["faltas"]))
     grava_js(GERADOS / "dados.js", DADOS=grafo)
     confere_versoes()
     mostra_resumo(grafo)
+    return fontes["faltas"]["aviso"]

@@ -24,6 +24,8 @@ In the terminal, the commands use the last project opened. To use another one, s
 
 ## Screens
 
+The opening screen, outside the projects, has two tabs: **Projects** and **APIs and usage**. The second one shows how much of your Claude plan is used, the calls and tokens spent by each action, and the calls, limits and last answer of each database. Counting is local, in `projetos/uso.jsonl`, and covers all the projects.
+
 - **Home**: the project in numbers, the question box and the answers.
 - **Project**: the research summary, the PDF folder, the `.bib` file and the data backup.
 - **Search articles**: from search terms to the articles that enter the collection.
@@ -47,14 +49,14 @@ Unchecking **Use** does not delete an article: it just stops being sent to Claud
 ## Search articles
 
 1. **Search terms.** Add your own, with AND, OR, quotes and parentheses, or ask for suggestions. Only approved terms are searched.
-2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one.
+2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one. Fill in **From year** and **To year** to search only that period, or leave them blank for all years. A period repeats all the approved terms and does not count as the search of all years.
 3. **Articles to screen.** Accept or reject them one by one or a whole group. The reason for rejecting appears in PRISMA.
-4. **Decisions.** **Add to the map** takes the accepted articles into the collection. You can undo it.
+4. **Decisions.** **Add to the bibliography** takes the accepted articles into the collection, and each accepted article shows whether it is already there. If OpenAlex reaches its limit, a notice shows how many cited references are missing and when you can download the rest. You can undo it.
 5. **Download the PDFs.** Lists the accepted articles without a PDF, with the links.
 
 Articles without a DOI are left out. Crossref misses the ones that have no abstract. A preprint and the published version of the same work become a single article, and you can separate them later.
 
-OpenAlex sometimes refuses searches without a key. A free key from [openalex.org](https://openalex.org) avoids this: set `MAPA_OPENALEX_CHAVE` before opening the app.
+OpenAlex has a daily limit for requests without a key, shared by everyone on your network, which searching and adding articles to the bibliography can use up. A free key from [openalex.org](https://openalex.org) has its own limit: set `MAPA_OPENALEX_CHAVE` before opening the app.
 
 **Search every week** repeats the search on Mondays at 9 am, even with the page closed, and includes the authors you follow. It uses your user's systemd, which does not see the terminal variables: for it, set the key in `~/.config/environment.d/`. If you move the program folder, uncheck it and check it again.
 
@@ -89,6 +91,7 @@ All of them also run in the terminal, after `python3 -m mapa`.
 |---|---|
 | Add PDFs from the folder | `identificar` and then `coletar` |
 | Search approved terms | `buscar` |
+| Search approved terms in a period | `buscar --periodo 2018-2022` |
 | Search for new articles from the last 12 months | `buscar --novidades` |
 | Run the weekly search now | `vigiar` |
 | Count works per year | `tendencias` |
@@ -125,6 +128,8 @@ In the code, "topic" appears as `temas` and "shared sources" as `linhas`.
 The tests run without internet and without using your plan: `python3 -m unittest -b`.
 
 ## Privacy
+
+The usage record keeps the date, project, service, result and token counts of each call. It does not keep terms, questions, addresses or keys.
 
 The page is only served on this computer, and other websites cannot read the data or trigger the buttons.
 

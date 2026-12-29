@@ -2,6 +2,7 @@
 import hashlib, json, os, re, subprocess, unicodedata
 from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
+from mapa import uso
 from mapa.colunas import INICIAIS, ativas
 from mapa.config import CLASSIFICACOES, GRAFO, RAIZ, SKILL
 from mapa.saida import grava, para_json
@@ -83,16 +84,15 @@ def problemas(respostas, texto, tipo):
 def chama_skill(skill, entrada, modelo, esquema, espera=ESPERA):
     if os.environ.get(SEM_CLAUDE):
         raise RuntimeError("This action cannot use Claude. Nothing was sent.")
-    # sem chave de API: usa somente o plano da conta logada
-    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not k.startswith("CLAUDECODE")}
     comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(esquema), "--tools=",
                "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--permission-prompts", "none"]
     r = subprocess.run(comando, input=f"/{skill} {entrada}",
-                       capture_output=True, text=True, cwd=RAIZ, env=env, timeout=espera)
+                       capture_output=True, text=True, cwd=RAIZ, env=uso.ambiente_do_claude(), timeout=espera)
     try:
         resposta = json.loads(r.stdout)
     except json.JSONDecodeError:
         raise RuntimeError((r.stderr or r.stdout)[:500])
+    uso.registra_claude(skill, modelo, resposta)
     if resposta.get("is_error") or "structured_output" not in resposta:
         raise RuntimeError(str(resposta.get("result"))[:500])
     return resposta

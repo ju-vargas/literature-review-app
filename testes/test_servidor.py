@@ -36,6 +36,7 @@ class ComPasta(unittest.TestCase):
         self.troca(anotacoes, ANOTACOES=self.pasta / "anotacoes.json", GERADOS=self.pasta)
         self.troca(benchmarks, BENCHMARKS=self.pasta / "benchmarks.json")
         self.troca(prisma, BUSCAS=self.pasta / "buscas.json")
+        self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
         self.troca(grupos, GRUPOS=self.pasta / "grupos.json")
         self.troca(confronto, RESUMO=self.pasta / "resumo.txt", CONFRONTOS=self.pasta / "confrontos.json", GERADOS=self.pasta)
         self.troca(sugestao, RESUMO=self.pasta / "resumo.txt", GRAFO=self.pasta, le_nos=lambda: NOS)
@@ -103,7 +104,7 @@ class ComServidor(ComPasta):
     def setUp(self):
         super().setUp()
         (self.pasta / "bruto").mkdir()
-        self.troca(servidor, GRAFO=self.pasta, le_nos=lambda: NOS, le_divisao=lambda: dict(temas=[], artigos={}))
+        self.troca(servidor, GRAFO=self.pasta, FALTAS=self.pasta / "faltas.json", le_nos=lambda: NOS, le_divisao=lambda: dict(temas=[], artigos={}))
         self.servidor = servidor.Servidor(0, Tarefas(programa("print('feito')")))
         threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
         self.addCleanup(self.servidor.server_close)
@@ -137,7 +138,7 @@ class ServePagina(ComServidor):
             self.assertEqual(self.pede(rota)[0], 404, rota)
 
     def test_recusa_antes_de_gastar(self):
-        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="sugerir", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), []):
+        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="sugerir", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), dict(acao="buscar", texto="2022-2018"), []):
             self.assertEqual(self.pede("/api/rodar", corpo)[0], 400, corpo)
         self.assertIsNone(self.servidor.tarefas.atual)
 
@@ -158,6 +159,12 @@ class ServePagina(ComServidor):
         self.assertEqual(estado["tarefa"]["mensagens"], ["feito"])
         self.assertEqual(estado["limites"], servidor.LIMITES)
         self.assertEqual({a: p["artigos"] for a, p in estado["previas"].items() if a in ("classificar", "agrupar")}, dict(classificar=1, agrupar=2))
+
+    def test_mostra_as_referencias_que_a_ultima_coleta_nao_baixou(self):
+        self.assertIsNone(json.loads(self.pede("/api/estado")[1])["faltas"])
+        faltas = dict(faltam=50, total=120, volta=None, aviso="limite")
+        (self.pasta / "faltas.json").write_text(json.dumps(faltas))
+        self.assertEqual(json.loads(self.pede("/api/estado")[1])["faltas"], faltas)
 
     def test_aceita_recusa_e_reabre_so_o_que_veio_da_busca(self):
         self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="aceitar"))[0], 400)
@@ -214,7 +221,6 @@ class ServePagina(ComServidor):
         self.assertEqual(muda(acao="excluir", id=nova["id"])[1]["marcas"]["etiquetas"], [])
 
     def test_adiciona_tira_e_repoe_colunas_sem_usar_o_claude(self):
-        self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")
         self.troca(classificacao, CLASSIFICACOES=self.pasta)
         self.troca(matriz, GERADOS=self.pasta, le_nos=lambda: NOS)
         muda = lambda **pedido: self.pede("/api/coluna", pedido)
@@ -393,6 +399,27 @@ class Busca(ComPasta):
         self.assertEqual([t["recentes"] for t in busca.termos_e_buscas()], [None, None, None])
 
 
+    def test_periodo_repete_os_aprovados_e_nao_vale_como_todos_os_anos(self):
+        termos.cadastra("um\ndois")
+        self.busca(([], {}), ([], {}))
+        termos.cadastra("tres")
+        self.busca(([achado("10.1/k")], {}), ([], {}), ([achado("10.1/k")], {}), acao=lambda: busca.busca_no_periodo("2018-2022\n"))
+        self.assertEqual({(str(c.args[1]), str(c.args[3])) for c in self.api.call_args_list}, {("2018-01-01", "2022-12-31")})
+        self.assertEqual([t["termo"] for t in termos.por_buscar()], ["tres"])
+        self.assertEqual([(t["recentes"], t["periodo"]) for t in busca.termos_e_buscas()], [(None, ""), (None, ""), (1, "2018-2022")])
+        self.assertEqual([b.get("periodo") for b in busca.le_json(busca.BUSCAS, [])], [None] * 2 + ["2018-2022"] * 3)
+        self.busca(([], {}), acao=lambda: busca.busca_no_periodo(""))
+        self.assertEqual(self.api.call_args.args[1:], (None, ["OpenAlex", "Crossref", "arXiv"], None))
+        self.assertEqual(termos.por_buscar(), [])
+
+    def test_le_o_periodo(self):
+        self.assertEqual([[d and str(d) for d in busca.le_periodo(p)] for p in ("", "2020-2020", "2018-", "-2022")],
+                         [[None, None], ["2020-01-01", "2020-12-31"], ["2018-01-01", None], [None, "2022-12-31"]])
+        for errado in ("-", "2018", "2022-2018", "20-22", "abc", "2018-2022-2023"):
+            with self.assertRaises(ValueError, msg=errado):
+                busca.le_periodo(errado)
+
+
 class Grupos(ComPasta):
     def separa(self, *respostas, **opcoes):
         self.troca(grupos, POR_CHAMADA=1)
@@ -520,6 +547,20 @@ class Bases(unittest.TestCase):
             api.return_value.json.return_value = {"message": {"items": obras}}
             self.assertEqual([a["doi"] for a in bases.busca_crossref('"massive MIMO" AND FPGA', None)], ["10.1/0"])
             self.assertEqual(len(bases.busca_crossref("massive mimo", None)), 2)
+
+    def test_cada_base_recebe_o_periodo(self):
+        de, ate = bases.date(2018, 1, 1), bases.date(2022, 12, 31)
+        casos = [(de, ate, "from_publication_date:2018-01-01,to_publication_date:2022-12-31", ",from-pub-date:2018-01-01,until-pub-date:2022-12-31", "[201801010000 TO 202212312359]"),
+                 (de, None, "from_publication_date:2018-01-01", ",from-pub-date:2018-01-01", "[201801010000 TO 299912312359]"),
+                 (None, ate, "to_publication_date:2022-12-31", ",until-pub-date:2022-12-31", "[190001010000 TO 202212312359]")]
+        with patch.object(bases, "consulta") as api, patch.object(bases.time, "sleep"):
+            api.return_value.json.return_value = {"results": [], "message": {"items": []}}
+            api.return_value.content = b"<feed/>"
+            for inicio, fim, openalex, crossref, arxiv in casos:
+                pedidos = [(busca_na_base("x", inicio, fim), api.call_args.args[1])[1] for busca_na_base in bases.BASES.values()]
+                self.assertEqual(pedidos[0]["filter"], openalex)
+                self.assertEqual(pedidos[1]["filter"], "type:journal-article,type:proceedings-article" + crossref)
+                self.assertEqual(pedidos[2]["search_query"], "all:x AND submittedDate:" + arxiv)
 
     def test_espera_o_tempo_pedido_e_depois_desiste(self):
         cheia, boa = (SimpleNamespace(status_code=c, ok=c == 200, headers={"Retry-After": "7"}) for c in (429, 200))

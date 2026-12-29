@@ -11,6 +11,20 @@ function ladoALado(...blocos) {
   return caixa;
 }
 
+/** Numeros em sequencia: o que vem em cima do cartao, quantos, de que e o detalhe. */
+function cascata(passos) {
+  const lista = html("ol", null, "cascata");
+  lista.append(...passos.map(([topo, quantos, nome, detalhe]) => {
+    const li = html("li"), cartao = html("div"), texto = html("div"), cabeca = html("span", null, "s");
+    cabeca.append(topo);
+    texto.append(html("b", nome), html("div", detalhe, "s"));
+    cartao.append(html("strong", quantos), texto);
+    li.append(cabeca, cartao);
+    return li;
+  }));
+  return lista;
+}
+
 function bloco(classe, ...conteudo) {
   const caixa = html("div", null, classe);
   caixa.append(...conteudo);

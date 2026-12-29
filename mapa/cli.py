@@ -36,6 +36,8 @@ def cria_leitor():
     c = comandos.add_parser("sugerir", help="suggests search terms, which wait for your approval (uses your Claude plan)")
     c.add_argument("duvida", nargs="?", default="", help="a question in quotes, or - to read from standard input; without it, uses only the research summary")
     c = comandos.add_parser("buscar", help="searches the databases for the approved terms still missing")
+    c = c.add_mutually_exclusive_group()
+    c.add_argument("--periodo", default="", help="repeats all the approved terms, only among articles from these years: 2018-2022, 2018- or, with an equals sign, --periodo=-2022; - reads from standard input, and an empty one searches all years")
     c.add_argument("--novidades", action="store_true", help="repeats all the approved terms, only among recent articles")
     c = comandos.add_parser("separar", help="sorts the articles waiting to be screened into groups (uses your Claude plan)")
     c.add_argument("--refazer", action="store_true", help="creates a new set of groups")
@@ -92,12 +94,14 @@ def roda(a):
         from mapa.grafo import coleta
         from mapa.matriz import grava_matriz
         from mapa.temas import grava_temas, le_divisao
-        coleta()
+        aviso = coleta()
         grava_matriz()
         grava_temas(le_nos(), le_divisao())
         leitura.mostra(leitura.atualiza())
         citacoes.atualiza()
         comunidades.publica(json.loads(GRAFO.read_text()), le_divisao())
+        if aviso:
+            raise SystemExit(f"The articles are in the bibliography, but some cited references are missing. To complete them later, use Download the missing data, in Search articles, Decisions. {aviso}")
     elif a.comando == "classificar":
         from mapa.matriz import gera_matriz
         gera_matriz(a.refazer)
@@ -144,8 +148,11 @@ def roda(a):
         from mapa.sugestao import sugere
         sugere(sys.stdin.read() if a.duvida == "-" else a.duvida)
     elif a.comando == "buscar":
-        from mapa.busca import busca_novidades, busca_pendentes
-        busca_novidades() if a.novidades else busca_pendentes()
+        from mapa.busca import busca_no_periodo, busca_novidades
+        try:
+            busca_novidades() if a.novidades else busca_no_periodo(sys.stdin.read() if a.periodo == "-" else a.periodo)
+        except ValueError as e:
+            raise SystemExit(str(e))
     elif a.comando == "separar":
         from mapa.grupos import separa
         separa(a.refazer)
