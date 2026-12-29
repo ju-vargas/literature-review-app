@@ -174,7 +174,7 @@ def une_versoes(artigos, fontes):
 
 
 def coleta():
-    artigos = json.loads(ARTIGOS.read_text())
+    artigos = json.loads(ARTIGOS.read_text()) if ARTIGOS.exists() else []  # sem PDFs, so ha os aceitos na busca
     completa_sem_doi(artigos)
     artigos = junta_incluidos(artigos, le_incluidos())
     artigos = versoes.solta_diferentes(artigos)

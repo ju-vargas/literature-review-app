@@ -1,7 +1,7 @@
 import json, os, sys, tarfile, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from mapa import classificacao, cli, copia, fontes, projetos, servidor
+from mapa import classificacao, cli, copia, fontes, grafo, projetos, servidor
 from testes.test_servidor import ComServidor
 
 
@@ -151,3 +151,10 @@ class ProjetoVazio(unittest.TestCase):
         with patch.object(fontes.requests, "request") as rede:
             fontes.coleta_fontes([])
         rede.assert_not_called()
+
+    def test_coleta_os_aceitos_na_busca_mesmo_sem_nenhum_pdf_identificado(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(grafo, "ARTIGOS", Path(pasta) / "artigos.json"), \
+                patch.object(grafo, "le_incluidos", return_value=[dict(doi="10.1/n", titulo="Novo")]), patch.object(grafo.versoes, "solta_diferentes", side_effect=lambda a: a), \
+                patch.object(grafo, "coleta_fontes", side_effect=InterruptedError) as fontes_pedidas, self.assertRaises(InterruptedError):
+            grafo.coleta()
+        fontes_pedidas.assert_called_once_with(["10.1/n"])
