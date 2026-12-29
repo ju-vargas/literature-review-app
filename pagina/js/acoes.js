@@ -28,7 +28,7 @@ const ACOES = {
   texto: { nome: "Classify the full text", envia: "the column questions and the text file you choose" },
   atualizar: { nome: "Add PDFs from the folder", explica: "Reads the project folder, identifies the new PDFs and downloads the abstract and references of each one. Does not use Claude." },
   coletar: { nome: "Add to the map", principal: true },
-  buscar: { nome: "Search approved terms", principal: true, explica: "Searches all years for the terms that have not been searched that way yet or are missing a database. Does not use Claude." },
+  buscar: { nome: "Search approved terms", principal: true, explica: "Searches all years for the terms that have not been searched that way yet or are missing a database. With a period, repeats all the approved terms, only among articles from those years. Does not use Claude." },
   novidades: { nome: "Search for new articles", explica: "Repeats all the approved terms, only among articles from the last 12 months. Does not use Claude." },
   tendencias: { nome: "Count works per year", explica: "Sends the approved terms to OpenAlex. Does not use Claude." },
   vigiar: { nome: "Check alerts now", explica: "Runs the weekly alert search now. Does not use Claude." },

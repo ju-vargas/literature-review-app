@@ -161,13 +161,14 @@ classDiagram
     <<módulo>>
     +busca_pendentes()
     +busca_novidades()
+    +busca_no_periodo(texto)
     +registra(termo, achados)
     +pendentes()
     +decide(dois, decisao)
   }
   class bases {
     <<módulo>>
-    +busca_artigos(termo, desde, so)
+    +busca_artigos(termo, desde, so, ate)
     +junta(por_base)
   }
   class grupos {

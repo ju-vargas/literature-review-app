@@ -23,7 +23,7 @@ function montaBusca() {
   $("#busca").replaceChildren(erro,
     parte("alertas", "Alerts"),
     parte("termos", "Search terms", ladoALado(formularioDeTermos(), formularioDeSugestao())),
-    parte("nas-bases", "Database search"),
+    parte("nas-bases", "Database search", formularioDoPeriodo()),
     parte("candidatos", "Articles to screen"),
     parte("decididos", "Decisions"),
     parte("pdfs", "Download the PDFs"));
@@ -47,6 +47,33 @@ function formularioDeTermos() {
     });
   };
   return form;
+}
+
+/** Fica fora de #nas-bases, que e redesenhado enquanto a pessoa digita. */
+function formularioDoPeriodo() {
+  const form = html("form", null, "periodo");
+  form.id = "periodo";
+  form.append(...[["de", "From year"], ["ate", "To year"]].map(([ponta, nome]) => {
+    const rotulo = html("label", nome), campo = html("input");
+    Object.assign(campo, { type: "number", min: 1900, max: 2099, placeholder: "Any", value: estado.periodo[ponta] });
+    campo.oninput = () => { estado.periodo[ponta] = campo.value; $("#nas-bases").replaceChildren(...buscaNasBases()); };
+    campo.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("#nas-bases .principal:enabled")?.click(); } };
+    rotulo.append(campo);
+    return rotulo;
+  }), html("p", "Leave both blank to search all years.", "s"));
+  return form;
+}
+
+/** Como o comando recebe: 2018-2022, 2018- ou -2022. Vazio: todos os anos. */
+const periodoEscolhido = () => { const { de, ate } = estado.periodo; return de || ate ? `${de}-${ate}` : ""; };
+
+function periodoPorExtenso(periodo) {
+  const [de, ate] = periodo.split("-");
+  return de === ate ? `only ${de}` : de && ate ? `only ${de} to ${ate}` : de ? `only since ${de}` : `only up to ${ate}`;
+}
+
+function buscaNoPeriodo() {
+  if ($("#periodo").reportValidity()) tenta(() => roda("buscar", { texto: periodoEscolhido() }));
 }
 
 function formularioDeSugestao() {
@@ -82,16 +109,16 @@ function atualizaBusca() {
   $("#busca").scrollTop = rolagem;
 }
 
-/** Passou por Buscar novidades ou pelos alertas, mas nao pela busca em todos os anos. */
-const soRecentes = t => !t.buscado && t.recentes != null;
+/** Passou por um periodo, por Buscar novidades ou pelos alertas, mas nao pela busca em todos os anos. */
+const soParte = t => !t.buscado && t.recentes != null;
 
-/** Uma linha por passo, com o que ja foi feito. O sinal fica cheio quando nao falta nada; a busca so entre os recentes tambem conta. */
+/** Uma linha por passo, com o que ja foi feito. O sinal fica cheio quando nao falta nada; a busca so em parte dos anos tambem conta. */
 function mostraPassos() {
   const aprovados = termosEm("aprovado"), porBuscar = aprovados.filter(t => t.faltam.length), faltam = porBuscar.length, sugeridos = termosEm("sugerido").length;
   const decidir = aDecidir(), decididos = situacao.incluidos.length + situacao.recusados.length, foraDoMapa = situacao.incluidos.filter(i => !i.no_mapa).length;
   const passos = {
     termos: [aprovados.length && !sugeridos, `${plural(aprovados.length, "approved", "approved")}${sugeridos ? `, ${plural(sugeridos, "suggestion", "suggestions")} to review` : ""}`],
-    "nas-bases": [aprovados.length && porBuscar.every(soRecentes), !aprovados.length ? "needs an approved term" : faltam ? porBuscar.every(soRecentes) ? `${plural(faltam, "term searched", "terms searched")} only among recent articles` : plural(faltam, "term to search", "terms to search") : "all the terms have been searched"],
+    "nas-bases": [aprovados.length && porBuscar.every(soParte), !aprovados.length ? "needs an approved term" : faltam ? porBuscar.every(soParte) ? `${plural(faltam, "term searched", "terms searched")} only in some years` : plural(faltam, "term to search", "terms to search") : "all the terms have been searched"],
     candidatos: [candidatos.length && !decidir, decidir ? `${decidir} to screen` : candidatos.length ? "all screened" : "nothing found yet"],
     decididos: [decididos && !foraDoMapa, decididos ? `${plural(situacao.incluidos.length, "accepted", "accepted")}, ${plural(situacao.recusados.length, "rejected", "rejected")}` : "none yet"],
     pdfs: [situacao.incluidos.length && !semPdf().length && !situacao.pdfs_novos, situacaoDosPdfs()],
@@ -183,8 +210,8 @@ function termosSugeridos() {
   }), ...(sugeridos.length > 1 ? [todos] : [])];
 }
 
-function situacaoDoTermo({ buscado, faltam, achados, recentes }) {
-  if (!buscado) return recentes == null ? "not searched yet" : `recent articles only: ${plural(recentes, "found", "found")}`;
+function situacaoDoTermo({ buscado, faltam, achados, recentes, periodo }) {
+  if (!buscado) return recentes == null ? "not searched yet" : `${periodo ? periodoPorExtenso(periodo) : "recent articles only"}: ${plural(recentes, "found", "found")}`;
   return plural(achados, "found", "found") + (faltam.length ? `, missing ${faltam.join(" and ")}` : "");
 }
 
@@ -195,7 +222,7 @@ function termosAprovados() {
   lista.append(...aprovados.map(t => {
     const item = html("li"), tirar = botao("×", "", () => tenta(() => mudaTermos("recusar", [t.termo])));
     tirar.setAttribute("aria-label", "Remove from approved: " + t.termo);
-    item.append(html("span", t.termo), pilula(situacaoDoTermo(t), soRecentes(t) ? "bom" : !t.buscado ? "neutro" : t.faltam.length ? "medio" : "bom"), tirar);
+    item.append(html("span", t.termo), pilula(situacaoDoTermo(t), soParte(t) ? "bom" : !t.buscado ? "neutro" : t.faltam.length ? "medio" : "bom"), tirar);
     return item;
   }));
   return [lista];
@@ -212,10 +239,12 @@ function termosRecusados() {
 
 function buscaNasBases() {
   const acoes = html("div", null, "manutencao"), aprovados = termosEm("aprovado"), faltam = aprovados.filter(t => t.faltam.length).length;
+  const aBuscar = periodoEscolhido() ? aprovados.length : faltam;
   acoes.append(...["buscar", "novidades"].map(acao => {
     const item = html("div", null, "cartao-de-acao"), b = botaoDaAcao(acao);
-    b.disabled ||= acao === "buscar" ? !faltam : !aprovados.length;
-    if (acao === "buscar" && faltam) b.append(` (${faltam})`);
+    b.disabled ||= acao === "buscar" ? !aBuscar : !aprovados.length;
+    if (acao === "buscar") b.onclick = buscaNoPeriodo;
+    if (acao === "buscar" && aBuscar) b.append(` (${aBuscar})`);
     item.append(b, html("p", ACOES[acao].explica, "s"));
     return item;
   }));

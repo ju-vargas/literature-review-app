@@ -47,7 +47,7 @@ Unchecking **Use** does not delete an article: it just stops being sent to Claud
 ## Search articles
 
 1. **Search terms.** Add your own, with AND, OR, quotes and parentheses, or ask for suggestions. Only approved terms are searched.
-2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one.
+2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one. Fill in **From year** and **To year** to search only that period, or leave them blank for all years. A period repeats all the approved terms and does not count as the search of all years.
 3. **Articles to screen.** Accept or reject them one by one or a whole group. The reason for rejecting appears in PRISMA.
 4. **Decisions.** **Add to the map** takes the accepted articles into the collection. You can undo it.
 5. **Download the PDFs.** Lists the accepted articles without a PDF, with the links.
@@ -89,6 +89,7 @@ All of them also run in the terminal, after `python3 -m mapa`.
 |---|---|
 | Add PDFs from the folder | `identificar` and then `coletar` |
 | Search approved terms | `buscar` |
+| Search approved terms in a period | `buscar --periodo 2018-2022` |
 | Search for new articles from the last 12 months | `buscar --novidades` |
 | Run the weekly search now | `vigiar` |
 | Count works per year | `tendencias` |

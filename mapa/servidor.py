@@ -194,6 +194,8 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, "The chosen articles are no longer waiting to be screened in this group. Reload the page. Nothing was sent to Claude.")
         if acao == "explicar":
             self.confere_duvida(entrada)
+        if acao == "buscar":
+            self.confere_periodo(entrada)
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
         except Ocupado:
@@ -213,6 +215,13 @@ class Pedido(BaseHTTPRequestHandler):
                 explicacao.texto_do_artigo(no)
         except ValueError as e:
             raise Erro(400, f"{e} Nothing was sent to Claude.")
+
+    @staticmethod
+    def confere_periodo(entrada):
+        try:
+            busca.le_periodo(entrada)
+        except ValueError as e:
+            raise Erro(400, f"{e} Nothing was searched.")
 
     def cancela(self):
         self.server.tarefas.cancela()

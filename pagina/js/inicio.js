@@ -92,19 +92,20 @@ function trocaCores(criterio) {
 
 /** A pagina recarrega quando uma tarefa termina; vista, cores e artigo escolhido voltam como estavam. */
 function guardaEstado() {
-  const { modo, cores, selecionado, duvida, rascunho, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho } = estado, separar = $("#separar").checked;
-  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
+  const { modo, cores, selecionado, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho } = estado, separar = $("#separar").checked;
+  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
     paraBaixar: [...estado.paraBaixar].map(id => chave(nos[id])), paraComparar: [...estado.paraComparar] }));
 }
 
 function retomaEstado() {
-  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", dobras = [], abas: abertas = {}, modoDaDuvida, leitor: aberto = null, antesDoLeitor = "art", zoomDoLeitor = "page-width", explicacao = null, grupoDoTrecho = "" } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
+  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", periodo = estado.periodo, dobras = [], abas: abertas = {}, modoDaDuvida, leitor: aberto = null, antesDoLeitor = "art", zoomDoLeitor = "page-width", explicacao = null, grupoDoTrecho = "" } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
   $("#separar").checked = separar;
   if (modo in VISTAS) estado.modo = modo;
   if (modo === "lei" && !(temServidor && artigoDaChave.get(aberto?.artigo)?.pdf)) estado.modo = antesDoLeitor in VISTAS ? antesDoLeitor : "art";
   if (cores in GRUPOS) estado.cores = cores;
   estado.duvida = duvida;
   estado.rascunho = rascunho;
+  estado.periodo = periodo;
   Object.assign(estado, { leitor: artigoDaChave.has(aberto?.artigo) ? aberto : null, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho: anotacoes.grupos.some(g => g.id === grupoDoTrecho) ? grupoDoTrecho : "" });
   estado.abas = abertas;
   if (modoDaDuvida in EXPLICA_DUVIDA) estado.modoDaDuvida = modoDaDuvida;

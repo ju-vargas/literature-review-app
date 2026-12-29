@@ -137,7 +137,7 @@ class ServePagina(ComServidor):
             self.assertEqual(self.pede(rota)[0], 404, rota)
 
     def test_recusa_antes_de_gastar(self):
-        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="sugerir", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), []):
+        for corpo in (dict(acao="rm"), dict(acao="perguntar", texto=" "), dict(acao="sugerir", texto="x" * 2001), dict(acao="texto", doi="10.1/fora", texto="x"), dict(acao=["avaliar"]), dict(acao="buscar", texto="2022-2018"), []):
             self.assertEqual(self.pede("/api/rodar", corpo)[0], 400, corpo)
         self.assertIsNone(self.servidor.tarefas.atual)
 
@@ -393,6 +393,27 @@ class Busca(ComPasta):
         self.assertEqual([t["recentes"] for t in busca.termos_e_buscas()], [None, None, None])
 
 
+    def test_periodo_repete_os_aprovados_e_nao_vale_como_todos_os_anos(self):
+        termos.cadastra("um\ndois")
+        self.busca(([], {}), ([], {}))
+        termos.cadastra("tres")
+        self.busca(([achado("10.1/k")], {}), ([], {}), ([achado("10.1/k")], {}), acao=lambda: busca.busca_no_periodo("2018-2022\n"))
+        self.assertEqual({(str(c.args[1]), str(c.args[3])) for c in self.api.call_args_list}, {("2018-01-01", "2022-12-31")})
+        self.assertEqual([t["termo"] for t in termos.por_buscar()], ["tres"])
+        self.assertEqual([(t["recentes"], t["periodo"]) for t in busca.termos_e_buscas()], [(None, ""), (None, ""), (1, "2018-2022")])
+        self.assertEqual([b.get("periodo") for b in busca.le_json(busca.BUSCAS, [])], [None] * 2 + ["2018-2022"] * 3)
+        self.busca(([], {}), acao=lambda: busca.busca_no_periodo(""))
+        self.assertEqual(self.api.call_args.args[1:], (None, ["OpenAlex", "Crossref", "arXiv"], None))
+        self.assertEqual(termos.por_buscar(), [])
+
+    def test_le_o_periodo(self):
+        self.assertEqual([[d and str(d) for d in busca.le_periodo(p)] for p in ("", "2020-2020", "2018-", "-2022")],
+                         [[None, None], ["2020-01-01", "2020-12-31"], ["2018-01-01", None], [None, "2022-12-31"]])
+        for errado in ("-", "2018", "2022-2018", "20-22", "abc", "2018-2022-2023"):
+            with self.assertRaises(ValueError, msg=errado):
+                busca.le_periodo(errado)
+
+
 class Grupos(ComPasta):
     def separa(self, *respostas, **opcoes):
         self.troca(grupos, POR_CHAMADA=1)
@@ -520,6 +541,20 @@ class Bases(unittest.TestCase):
             api.return_value.json.return_value = {"message": {"items": obras}}
             self.assertEqual([a["doi"] for a in bases.busca_crossref('"massive MIMO" AND FPGA', None)], ["10.1/0"])
             self.assertEqual(len(bases.busca_crossref("massive mimo", None)), 2)
+
+    def test_cada_base_recebe_o_periodo(self):
+        de, ate = bases.date(2018, 1, 1), bases.date(2022, 12, 31)
+        casos = [(de, ate, "from_publication_date:2018-01-01,to_publication_date:2022-12-31", ",from-pub-date:2018-01-01,until-pub-date:2022-12-31", "[201801010000 TO 202212312359]"),
+                 (de, None, "from_publication_date:2018-01-01", ",from-pub-date:2018-01-01", "[201801010000 TO 299912312359]"),
+                 (None, ate, "to_publication_date:2022-12-31", ",until-pub-date:2022-12-31", "[190001010000 TO 202212312359]")]
+        with patch.object(bases, "consulta") as api, patch.object(bases.time, "sleep"):
+            api.return_value.json.return_value = {"results": [], "message": {"items": []}}
+            api.return_value.content = b"<feed/>"
+            for inicio, fim, openalex, crossref, arxiv in casos:
+                pedidos = [(busca_na_base("x", inicio, fim), api.call_args.args[1])[1] for busca_na_base in bases.BASES.values()]
+                self.assertEqual(pedidos[0]["filter"], openalex)
+                self.assertEqual(pedidos[1]["filter"], "type:journal-article,type:proceedings-article" + crossref)
+                self.assertEqual(pedidos[2]["search_query"], "all:x AND submittedDate:" + arxiv)
 
     def test_espera_o_tempo_pedido_e_depois_desiste(self):
         cheia, boa = (SimpleNamespace(status_code=c, ok=c == 200, headers={"Retry-After": "7"}) for c in (429, 200))

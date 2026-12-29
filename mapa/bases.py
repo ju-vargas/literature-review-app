@@ -2,6 +2,7 @@
 import html, os, re, time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 import requests
 from mapa import consulta as consultas
 from mapa.fontes import CAMPOS_OA, CROSSREF, ESPERA, OPENALEX, resumo_openalex
@@ -75,25 +76,27 @@ def de_arxiv(entrada):
                   texto("x:journal_ref") or "arXiv", None, texto("a:summary"), f"https://arxiv.org/pdf/{numero}")
 
 
-def busca_openalex(termo, desde):
+def busca_openalex(termo, desde, ate=None):
     params = {"search": termo, "per-page": RESULTADOS, "select": CAMPOS_DA_BUSCA}
-    if desde:
-        params["filter"] = f"from_publication_date:{desde}"
+    if filtros := [f"{nome}:{dia}" for nome, dia in (("from_publication_date", desde), ("to_publication_date", ate)) if dia]:
+        params["filter"] = ",".join(filtros)
     if os.environ.get(CHAVE_OPENALEX):
         params["api_key"] = os.environ[CHAVE_OPENALEX]
     return [de_openalex(o) for o in consulta(OPENALEX, params).json()["results"]]
 
 
-def busca_crossref(termo, desde):
+def busca_crossref(termo, desde, ate=None):
     arvore, conferir = consultas.le(termo), consultas.estruturado(termo)
-    filtro = "type:journal-article,type:proceedings-article" + (f",from-pub-date:{desde}" if desde else "")
+    filtro = "type:journal-article,type:proceedings-article" + (f",from-pub-date:{desde}" if desde else "") + (f",until-pub-date:{ate}" if ate else "")
     params = {"query.bibliographic": consultas.em_palavras(arvore), "rows": CONFERIDOS_CROSSREF if conferir else RESULTADOS, "filter": filtro, "select": CAMPOS_CR}
     artigos = [de_crossref(o) for o in consulta(CROSSREF, params).json()["message"]["items"]]
     return [a for a in artigos if not conferir or consultas.casa(arvore, a["titulo"] + " " + a["resumo"])][:RESULTADOS]
 
 
-def busca_arxiv(termo, desde):
-    pedido = consultas.para_arxiv(consultas.le(termo)) + (f" AND submittedDate:[{desde:%Y%m%d}0000 TO 299912312359]" if desde else "")
+def busca_arxiv(termo, desde, ate=None):
+    pedido = consultas.para_arxiv(consultas.le(termo))
+    if desde or ate:
+        pedido += f" AND submittedDate:[{desde or date(1900, 1, 1):%Y%m%d}0000 TO {ate or date(2999, 12, 31):%Y%m%d}2359]"
     r = consulta(ARXIV, {"search_query": pedido, "max_results": RESULTADOS, "sortBy": "relevance"})
     time.sleep(INTERVALO_ARXIV)
     return [de_arxiv(e) for e in ET.fromstring(r.content).findall("a:entry", ATOM)]
@@ -122,12 +125,12 @@ def junta(por_base):
     return [{k: v for k, v in a.items() if k != "posicao"} for a in juntos]
 
 
-def busca_artigos(termo, desde=None, so=None):
+def busca_artigos(termo, desde=None, so=None, ate=None):
     """Devolve (artigos, falhas por base). Uma base fora do ar nao impede as outras."""
     por_base, falhas = {}, {}
     escolhidas = {base: busca for base, busca in BASES.items() if so is None or base in so}
     with ThreadPoolExecutor(len(BASES)) as ex:
-        pedidos = {base: ex.submit(busca, termo, desde) for base, busca in escolhidas.items()}
+        pedidos = {base: ex.submit(busca, termo, desde, ate) for base, busca in escolhidas.items()}
     for base, pedido in pedidos.items():
         try:
             por_base[base] = pedido.result()
