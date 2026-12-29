@@ -1,6 +1,20 @@
 # resumos e PDFs podem ser das editoras: nao publicar
 /dados/
+/projetos/
+/pagina/projeto
+/pagina/projeto.tmp
 /pagina/dados.js
 /pagina/matriz.js
+/pagina/temas.js
 __pycache__/
 *.swp
+# referencias visuais de terceiros
+/inspiracoes-ui/
+/design-elicit/
+/pagina/respostas.js
+*.tmp
+/pagina/marcas.js
+/pagina/candidatos.js
+# resumo e termos da pesquisa: ficam so neste computador
+/resumo_tcc.txt
+/termos_de_busca.txt

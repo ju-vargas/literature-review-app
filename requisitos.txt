@@ -1,2 +1,21 @@
  - clusterização do grafo por assunto
  - escrever uma pergunta, e o programa chama a minha skill, e responde a pergunta com artigos
+
+ - sistema de "pastas" ou "projetos": a partir de uma tela inicial, eu quero poder selecionar em qual projeto/pesquisa estou trabalhando (e aí todos os artigos e as páginas de agora são acessíveis dentro do contexto do projeto/pesquisa que selecionei). o resumo da pesquisa aparece na pagina inicial que já existe agora e está dentro do contexto
+ - adaptacao do diagrama PRISMA dentro da aplicação
+ - deduplicação e resolução de versões: unir preprints (arXiv) com a versão publicada em conferência/periódico (IEEE/ACM) para não poluir o grafo nem duplicar fichamentos
+ - Fila de leitura inteligente (Next Best Paper): ranquear artigos não lidos pelo ganho de cobertura (ex.: artigos citados por vários trabalhos que você já marcou como essenciais, ou pontes entre duas subáreas do seu recorte).
+ - Detecção de redundância: avisar quando um artigo novo é apenas uma extensão incremental de outro que você já fichou, sugerindo ler apenas o delta (diferença de método/resultados).
+ - Análise de citações em contexto: mostrar não apenas quem cita quem, mas o trecho exato onde o artigo foi citado (usando Semantic Scholar / GROBID) classificado por intenção (apoio/baseline, extensão, crítica/limitação)
+ - Busca semântica sobre os seus próprios fichamentos: perguntar em linguagem natural "quais artigos que eu li reportam latência ou consumo de hardware em matrizes maiores?" e receber respostas ancoradas nos trechos exatos dos seus PDFs.
+
+ NOTA: quando necessário ler artigos. priorize ler os .md, o que menos gastar tokens. como voce só tem acesso aos resumos, podemos ter uma indicação de quais artigos o PDF ou .md não está disponível, porque eu posso buscá-lo. 
+
+ - Radar de maturidade / tendências: gráficos mostrando volume de publicações por abordagem ao longo dos anos, quais benchmarks estão caindo em desuso e quais estão emergindo.
+ - Visão de "bolhas" de comunidade: identificar grupos de autores/laboratórios que se citam mutuamente mas ignoram outras linhas paralelas sobre o mesmo problema.
+ - Alertas de monitoramento contínuo: rodar periodicamente uma consulta nos termos/autores-chave do seu núcleo para avisar quando sair um trabalho novo relevante enquanto você já está na fase de experimentos ou escrita.
+
+
+ exemplos de interface/UI/UX:
+
+ https://www.behance.net/gallery/247174839/Clarimol-AI-Driven-Drug-Discovery-Platform?tracking_source=search_projects|data+platform&l=2

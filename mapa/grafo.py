@@ -3,14 +3,18 @@ import json
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
+from mapa import versoes
+from mapa.acervo import textos_dos_bibs
+from mapa.busca import chaves as chaves_da_obra, confere_versoes, le_incluidos
 from mapa.caminho import monta_evolucao
-from mapa.config import ARTIGOS, GRAFO, NOMES_LINHAS, PAGINA
-from mapa.fontes import busca_openalex, coleta_fontes
+from mapa.config import ARTIGOS, GRAFO, NOMES_LINHAS, GERADOS
+from mapa.fontes import busca_openalex, coleta_fontes, resumo_openalex
+from mapa.latex import chaves_dos_bibs, poe_latex
 from mapa.linhas import monta_linhas
-from mapa.saida import grava_js, para_json
+from mapa.saida import grava, grava_js, para_json
 from mapa.textos import MESMA_REFERENCIA, limpa_doi, norm, parecido
 
-CAMPOS_NO = ("titulo", "curto", "autores", "ano", "veiculo", "tema", "doi", "resumo", "citado", "pdf", "contagem")
+CAMPOS_NO = ("titulo", "curto", "autores", "ano", "veiculo", "doi", "resumo", "citado", "pdf", "contagem")
 TITULO_CURTO_DEMAIS = 20
 
 
@@ -50,12 +54,6 @@ def completa_sem_doi(artigos):
         print("sem DOI na Crossref:", a["titulo"][:60], "->", a["doi"], obra and obra["id"])
 
 
-def resumo_openalex(indice):
-    if not indice:
-        return ""
-    return " ".join(p for _, p in sorted((i, p) for p, posicoes in indice.items() for i in posicoes))
-
-
 def listas_de_referencias(oa, s2, cr, refs_openalex):
     """Referencias de um artigo em cada base, como pares (doi, titulo)."""
     return dict(
@@ -64,15 +62,16 @@ def listas_de_referencias(oa, s2, cr, refs_openalex):
         crossref=[(limpa_doi(r.get("DOI")), r.get("article-title")) for r in cr.get("reference", [])])
 
 
-def metadados(oa, s2, cr):
+def metadados(oa, s2, cr, da_busca):
+    """O que a busca trouxe so entra onde as bases da coleta nao tem nada, como em artigos que so estao no arXiv."""
     autores = [f"{x.get('given', '')} {x.get('family', '')}".strip() for x in cr.get("author", [])] or \
-              [x["author"]["display_name"] for x in oa.get("authorships", [])] or [x["name"] for x in s2.get("authors") or []]
+              [x["author"]["display_name"] for x in oa.get("authorships", [])] or [x["name"] for x in s2.get("authors") or []] or da_busca.get("autores") or []
     sobrenome = (cr.get("author") or [{}])[0].get("family") or (autores[0].split()[-1] if autores else "?")
-    ano = ((cr.get("issued") or {}).get("date-parts") or [[None]])[0][0] or oa.get("publication_year") or s2.get("year")
+    ano = ((cr.get("issued") or {}).get("date-parts") or [[None]])[0][0] or oa.get("publication_year") or s2.get("year") or da_busca.get("ano")
     return dict(autores=autores, ano=ano, curto=f"{sobrenome} {ano}",
-                veiculo=(cr.get("container-title") or [""])[0] or s2.get("venue") or "",
-                citado=max(oa.get("cited_by_count") or 0, s2.get("citationCount") or 0),
-                resumo=resumo_openalex(oa.get("abstract_inverted_index")) or s2.get("abstract") or "")
+                veiculo=(cr.get("container-title") or [""])[0] or s2.get("venue") or da_busca.get("veiculo") or "",
+                citado=max(oa.get("cited_by_count") or 0, s2.get("citationCount") or 0, da_busca.get("citado") or 0),
+                resumo=resumo_openalex(oa.get("abstract_inverted_index")) or s2.get("abstract") or da_busca.get("resumo") or "")
 
 
 def registra_referencias(uniao, listas):
@@ -110,8 +109,15 @@ def monta_grafo(artigos, fontes):
         oa, s2, cr = (fontes[base].get(a["doi"]) or {} for base in ("openalex", "semantic", "crossref"))
         listas = listas_de_referencias(oa, s2, cr, fontes["refs_openalex"])
         chaves.append(uniao.add(a["doi"], a["titulo"]))
+        da_busca = dict(a.get("da_busca") or {})
+        for doi in a.get("outros_dois", []):  # o preprint soma as referencias dele e recebe as citacoes que apontam para ele
+            outras = [fontes[base].get(doi) or {} for base in ("openalex", "semantic", "crossref")]
+            for base, refs in listas_de_referencias(*outras, fontes["refs_openalex"]).items():
+                listas[base] = listas[base] + [r for r in refs if r not in listas[base]]
+            uniao.junta(chaves[-1], uniao.add(doi, None))
+            da_busca["resumo"] = da_busca.get("resumo") or metadados(*outras, {})["resumo"]
         nomes_por_artigo.append(registra_referencias(uniao, listas))
-        a.update(metadados(oa, s2, cr), contagem={base: len(refs) for base, refs in listas.items()})
+        a.update(metadados(oa, s2, cr, da_busca), contagem={base: len(refs) for base, refs in listas.items()})
     for nomes in nomes_por_artigo:
         junta_titulos_parecidos(uniao, nomes)
     for a, curto in zip(artigos, distingue_repetidos([a["curto"] for a in artigos])):
@@ -122,7 +128,7 @@ def monta_grafo(artigos, fontes):
         for chave, titulo in nomes.items():
             titulos.setdefault(uniao.raiz(chave), titulo)
     refs = [{uniao.raiz(k) for k in nomes} - {uniao.raiz(chave)} for nomes, chave in zip(nomes_por_artigo, chaves)]
-    nos = [{k: a[k] for k in CAMPOS_NO} | dict(pdf=Path(a["pdf"]).as_uri(), id=i, nrefs=len(refs[i])) for i, a in enumerate(artigos)]
+    nos = [{k: a[k] for k in CAMPOS_NO} | dict(pdf=Path(a["pdf"]).as_uri() if a["pdf"] else None, id=i, nrefs=len(refs[i])) | ({"outros_dois": a["outros_dois"]} if a.get("outros_dois") else {}) for i, a in enumerate(artigos)]
     citacoes = citacoes_internas(refs, [uniao.raiz(c) for c in chaves])
     return dict(nos=nos, citacoes=citacoes, comuns=referencias_em_comum(refs, titulos),
                 evolucao=monta_evolucao(citacoes, [n["ano"] for n in nos]),
@@ -149,10 +155,34 @@ def mostra_resumo(grafo):
     print("caminho principal:", " -> ".join(grafo["nos"][i]["curto"] for i in grafo["evolucao"]["principal"]))
 
 
+def junta_incluidos(artigos, incluidos):
+    """O artigo incluido pela busca sai da lista extra quando o PDF dele entra no acervo."""
+    com_pdf = {c for a in artigos for c in chaves_da_obra(a)}
+    preprints = {c for a in artigos if versoes.e_preprint(a["doi"]) for c in chaves_da_obra(a)}
+    publicado = lambda i: not versoes.e_preprint(i["doi"]) and i["doi"] not in com_pdf and not preprints.isdisjoint(chaves_da_obra(i))
+    return artigos + [dict(pdf=None, titulo=i["titulo"], doi=i["doi"], da_busca=i, **({"outros_dois": i["outros_dois"]} if i.get("outros_dois") else {})) for i in incluidos if com_pdf.isdisjoint(chaves_da_obra(i)) or publicado(i)]
+
+
+def une_versoes(artigos, fontes):
+    """So depois da coleta ha autores e ano para comparar."""
+    dados = [a | {c: v for c, v in metadados(*(fontes[b].get(a["doi"]) or {} for b in ("openalex", "semantic", "crossref")), a.get("da_busca") or {}).items() if c in ("autores", "ano")} for a in artigos]
+    unidos, trocas = versoes.une(dados)
+    for de, para in trocas.items():
+        print("versoes do mesmo trabalho:", de, "->", para)
+    versoes.leva_o_que_ja_foi_feito(trocas)
+    return unidos
+
+
 def coleta():
     artigos = json.loads(ARTIGOS.read_text())
     completa_sem_doi(artigos)
-    grafo = monta_grafo(artigos, coleta_fontes([a["doi"] for a in artigos if a["doi"]]))
-    GRAFO.write_text(para_json(grafo))
-    grava_js(PAGINA / "dados.js", DADOS=grafo)
+    artigos = junta_incluidos(artigos, le_incluidos())
+    artigos = versoes.solta_diferentes(artigos)
+    fontes = coleta_fontes([d for a in artigos if a["doi"] for d in (a["doi"], *a.get("outros_dois", []))])
+    artigos = une_versoes(artigos, fontes)
+    grafo = monta_grafo(artigos, fontes)
+    poe_latex(grafo["nos"], fontes["crossref"], chaves_dos_bibs(textos_dos_bibs()))
+    grava(GRAFO, para_json(grafo))
+    grava_js(GERADOS / "dados.js", DADOS=grafo)
+    confere_versoes()
     mostra_resumo(grafo)

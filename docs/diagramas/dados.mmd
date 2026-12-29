@@ -3,10 +3,117 @@ classDiagram
   class Artigo {
     <<artigos.json>>
     +str pdf
-    +str tema
     +str titulo
     +str doi
     +str origem
+  }
+  class Incluido {
+    <<incluidos.json>>
+    +str doi
+    +str titulo
+    +int ano
+    +str[] autores
+    +str veiculo
+    +int citado
+    +str resumo
+  }
+  class Termo {
+    <<termos.json>>
+    +str termo
+    +str estado
+    +str origem
+    +str motivo
+    +str duvida
+    +str[] faltam
+    +str buscado
+    +int achados
+  }
+  class Candidato {
+    <<candidatos.json>>
+    +str doi
+    +str titulo
+    +str resumo
+    +str[] bases
+    +str[] termos
+    +str desde
+  }
+  class Recusados {
+    <<recusados.json>>
+    +str doi
+    +str motivo
+    +str quando
+  }
+  class Versoes {
+    <<versoes.json>>
+    +par[] mesma
+    +par[] diferentes
+    +dict[] duvidas
+  }
+  class Busca {
+    <<buscas.json>>
+    +str termo
+    +str quando
+    +dict bases
+    +int novos
+    +int duplicados
+    +int ja_na_base
+    +int sem_doi
+  }
+  class Leitura {
+    <<leituras.json>>
+    +str origem
+    +str arquivo
+    +str fichamento
+  }
+  class Grupos {
+    <<grupos.json>>
+    +Tema[] temas
+    +dict artigos
+  }
+  class Marcas {
+    <<marcas.json>>
+    +str[] fora
+    +str[] lido
+    +str[] essencial
+    +str[] fichado
+    +dict motivos
+  }
+  class RespostaDoAcervo {
+    <<respostas.json>>
+    +str pergunta
+    +str quando
+    +str modelo
+    +int lidos
+    +dict[] partes
+    +dict[] leituras
+    +str limites
+  }
+  class Anotacao {
+    <<anotacoes.json>>
+    +str id
+    +str tipo
+    +str artigo
+    +str texto
+    +str pergunta
+    +str cor
+    +int pagina
+    +dict ancora
+    +str resposta_de
+    +str anotacao
+    +str grupo
+    +int ordem
+  }
+  class GrupoDeTrechos {
+    <<anotacoes.json>>
+    +str id
+    +str titulo
+    +int ordem
+  }
+  class LigacaoDeTrechos {
+    <<anotacoes.json>>
+    +str origem
+    +str destino
+    +str rotulo
   }
   class Grafo {
     <<grafo.json>>
@@ -23,13 +130,13 @@ classDiagram
     +str[] autores
     +int ano
     +str veiculo
-    +str tema
     +str doi
     +str resumo
     +int citado
     +str pdf
     +dict contagem
     +int nrefs
+    +dict latex
   }
   class Citacao {
     +int de
@@ -67,7 +174,7 @@ classDiagram
   class Classificacao {
     <<classificacao/*.json>>
     +str chave
-    +str skill
+    +dict versoes
     +str tipo
     +str modelo
     +dict respostas
@@ -84,9 +191,34 @@ classDiagram
     <<perguntas.json>>
     +str id
     +str nome
-    +str tcc
+    +str texto
+    +bool ativa
+  }
+  class Divisao {
+    <<temas.json>>
+    +Tema[] temas
+    +dict artigos
+  }
+  class Tema {
+    +str nome
+    +str descricao
   }
   Artigo "1" --> "1" No : vira
+  Incluido "1" --> "0..1" No : vira, sem PDF
+  Termo "1..*" --> "*" Candidato : achou
+  Candidato "1" --> "0..1" Incluido : aceito
+  Recusados "1" --> "*" Candidato : chave = DOI
+  Grupos "1" --> "*" Candidato : chave = DOI
+  Leitura "1" --> "1" No : chave = DOI
+  Versoes "1" --> "*" Candidato : une preprints
+  Busca "*" --> "*" Candidato : conta
+  Marcas "1" --> "*" No : chave = DOI
+  RespostaDoAcervo "*" --> "*" No : chave = DOI
+  Anotacao "*" --> "1" No : chave = DOI
+  GrupoDeTrechos "0..1" --> "*" Anotacao : reúne
+  LigacaoDeTrechos "*" --> "2" Anotacao : origem e destino
+  Divisao "1" *-- "*" Tema
+  Divisao "1" --> "*" No : chave = DOI
   Grafo "1" *-- "*" No
   Grafo "1" *-- "*" Citacao
   Grafo "1" *-- "*" ReferenciaComum
@@ -99,5 +231,5 @@ classDiagram
   Citacao "*" --> "2" No : de e para
   ReferenciaComum "*" --> "2" No : de e para
   No "1" <-- "*" Classificacao : chave = DOI
-  Classificacao "1" *-- "6" Resposta
+  Classificacao "1" *-- "*" Resposta
   Resposta "*" --> "1" Pergunta : responde

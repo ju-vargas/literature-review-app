@@ -1,14 +1,19 @@
-"""Classifica um artigo com a skill /classificar-artigo, usando o login local do Claude Code."""
+"""Chama as skills do projeto e classifica um artigo com a /classificar-artigo, usando o login local do Claude Code."""
 import hashlib, json, os, re, subprocess, unicodedata
+from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
-from mapa.config import CLASSIFICACOES, GRAFO, IDS_PERGUNTAS, RAIZ, SKILL
-from mapa.saida import para_json
+from mapa.colunas import INICIAIS, ativas
+from mapa.config import CLASSIFICACOES, GRAFO, RAIZ, SKILL
+from mapa.saida import grava, para_json
 from mapa.textos import limpa_doi
 
 ITEM = {"type": "object", "additionalProperties": False, "required": ["resposta", "trecho", "justificativa"],
         "properties": {"resposta": {"enum": ["sim", "nao", "nao_informado"]}, "trecho": {"type": "string"}, "justificativa": {"type": "string"}}}
-ESQUEMA = {"type": "object", "additionalProperties": False, "required": IDS_PERGUNTAS, "properties": {p: ITEM for p in IDS_PERGUNTAS}}
+# as duas versoes da skill fazem as mesmas perguntas com as mesmas regras: resposta de uma vale para a outra
+SKILL_COM_PERGUNTAS, SKILL_EQUIVALENTE = "a55c21874abd", "392604df6b9d"
 ESPERA = 150
+Leitura = namedtuple("Leitura", "chave tipo texto modelo")  # um artigo a ler; tipo: resumo ou completo
+SEM_CLAUDE = "MAPA_SEM_CLAUDE"  # o servidor liga nas acoes que nao podem gastar o plano
 
 
 def le_nos():
@@ -24,8 +29,35 @@ def texto_do_resumo(no):
     return no["titulo"] + "\n\n" + no["resumo"]
 
 
-def versao_skill():
-    return hashlib.sha256(SKILL.read_bytes()).hexdigest()[:12]
+def esquema_das_respostas(perguntas):
+    ids = [p["id"] for p in perguntas]
+    return {"type": "object", "additionalProperties": False, "required": ids, "properties": {i: ITEM for i in ids}}
+
+
+def resumo_do_texto(texto):
+    return hashlib.sha256(texto.encode()).hexdigest()[:12]
+
+
+def versao(pergunta, skill=None):
+    return f"{skill or resumo_do_texto(SKILL.read_text())}-{resumo_do_texto(pergunta['texto'])}"
+
+
+def le_salvo(chave, tipo, modelo):
+    saida = arquivo(chave, tipo, modelo)
+    if not saida.exists():
+        return None
+    salvo = json.loads(saida.read_text())
+    if "versoes" not in salvo:
+        skill = salvo.pop("skill")
+        salvo["versoes"] = {p["id"]: versao(p, SKILL_EQUIVALENTE if skill == SKILL_COM_PERGUNTAS else skill) for p in INICIAIS}
+    return salvo
+
+
+def perguntas_que_faltam(salvo, perguntas, refazer=False):
+    """Com refazer, entram tambem as respondidas com outra versao da skill."""
+    if not salvo:
+        return perguntas
+    return [p for p in perguntas if p["id"] not in salvo["respostas"] or (refazer and salvo["versoes"].get(p["id"]) != versao(p))]
 
 
 def arquivo(chave, tipo, modelo):
@@ -48,13 +80,15 @@ def problemas(respostas, texto, tipo):
     return erros
 
 
-def chama_skill(tipo, texto, modelo):
+def chama_skill(skill, entrada, modelo, esquema, espera=ESPERA):
+    if os.environ.get(SEM_CLAUDE):
+        raise RuntimeError("Esta acao nao pode usar o Claude. Nada foi enviado.")
     # sem chave de API: usa somente o plano da conta logada
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not k.startswith("CLAUDECODE")}
-    comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(ESQUEMA), "--tools=",
+    comando = ["claude", "-p", "--model", modelo, "--output-format", "json", "--json-schema", json.dumps(esquema), "--tools=",
                "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--permission-prompts", "none"]
-    r = subprocess.run(comando, input=f"/classificar-artigo tipo: {tipo}\n<artigo>\n{texto}\n</artigo>",
-                       capture_output=True, text=True, cwd=RAIZ, env=env, timeout=ESPERA)
+    r = subprocess.run(comando, input=f"/{skill} {entrada}",
+                       capture_output=True, text=True, cwd=RAIZ, env=env, timeout=espera)
     try:
         resposta = json.loads(r.stdout)
     except json.JSONDecodeError:
@@ -64,38 +98,46 @@ def chama_skill(tipo, texto, modelo):
     return resposta
 
 
-def classificar(chave, tipo, texto, modelo, refazer=False):
-    """Reaproveita o que ja foi classificado. Com refazer, repete so o que veio de outra versao da skill."""
-    saida = arquivo(chave, tipo, modelo)
-    if saida.exists():
-        salvo = json.loads(saida.read_text())
-        if not refazer or salvo["skill"] == versao_skill():
-            return salvo
-    r = chama_skill(tipo, texto, modelo)
-    res = dict(chave=chave, skill=versao_skill(), tipo=tipo, modelo=modelo, respostas=r["structured_output"], uso=r.get("usage"), ms=r.get("duration_ms"))
-    res["problemas"] = problemas(res["respostas"], texto, tipo)
+def pedido(perguntas, tipo, texto):
+    lista = "\n".join(f"- `{p['id']}`: {p['texto']}" for p in perguntas)
+    return f"tipo: {tipo}\n<perguntas>\n{lista}\n</perguntas>\n<artigo>\n{texto}\n</artigo>"
+
+
+def classificar(leitura, refazer=False, perguntas=None):
+    """Pergunta so o que ainda nao foi respondido para este artigo; sem perguntas, usa as colunas da matriz."""
+    chave, tipo, texto, modelo = leitura
+    salvo = le_salvo(chave, tipo, modelo)
+    faltam = perguntas_que_faltam(salvo, ativas() if perguntas is None else perguntas, refazer)
+    if not faltam:
+        return salvo or dict(chave=chave, tipo=tipo, modelo=modelo, respostas={}, versoes={}, problemas=[], uso={}, ms=0)
+    print(f"Claude ({modelo}): classificando {chave}, {tipo}, {len(faltam)} perguntas")
+    r = chama_skill("classificar-artigo", pedido(faltam, tipo, texto), modelo, esquema_das_respostas(faltam))
+    novas, antes = r["structured_output"], salvo or dict(respostas={}, versoes={}, problemas=[])
+    res = dict(chave=chave, tipo=tipo, modelo=modelo, respostas=antes["respostas"] | novas, versoes=antes["versoes"] | {p["id"]: versao(p) for p in faltam},
+               problemas=[e for e in antes["problemas"] if e.split(":")[0] not in novas] + problemas(novas, texto, tipo),
+               uso=r.get("usage"), ms=r.get("duration_ms"))
     CLASSIFICACOES.mkdir(parents=True, exist_ok=True)
-    saida.write_text(para_json(res))
+    grava(arquivo(chave, tipo, modelo), para_json(res))
     return res
 
 
 def classifica_texto_completo(doi, texto, modelo):
     chave = limpa_doi(doi)
     if chave not in {chave_artigo(n) for n in le_nos()}:
-        raise SystemExit(f"DOI fora do acervo: {chave}. Nada foi enviado ao Claude.")
-    return classificar(chave, "completo", texto, modelo)
+        raise SystemExit(f"DOI fora da pesquisa: {chave}. Nada foi enviado ao Claude.")
+    return classificar(Leitura(chave, "completo", texto, modelo))
 
 
-def classifica_varios(pedidos, em_paralelo, **opcoes):
-    """Recebe tuplas (chave, tipo, texto, modelo). Um erro vira resultado, para nao perder os outros artigos."""
-    def tenta(pedido):
+def classifica_varios(leituras, em_paralelo, **opcoes):
+    """Um erro vira resultado, para nao perder os outros artigos."""
+    def tenta(leitura):
         try:
-            return classificar(*pedido, **opcoes)
+            return classificar(leitura, **opcoes)
         except Exception as e:
             return e
 
     with ThreadPoolExecutor(em_paralelo) as ex:
-        return list(ex.map(tenta, pedidos))
+        return list(ex.map(tenta, leituras))
 
 
 def tokens(resultado):

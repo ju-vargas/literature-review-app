@@ -4,9 +4,50 @@ classDiagram
     <<módulo>>
     +main()
   }
+  class versoes {
+    <<módulo>>
+    +compara(a, b)
+    +une(artigos)
+    +decide(preprint, publicado, decisao)
+  }
+  class prisma {
+    <<módulo>>
+    +conta(nos)
+  }
+  class trechos {
+    <<módulo>>
+    +consulta(pergunta, so_lidos)
+    +busca(con, expressoes, chaves)
+    +confere(resposta, trechos, nos)
+  }
+  class citacoes {
+    <<módulo>>
+    +acha_contextos(nos, citacoes, leituras)
+    +classifica()
+  }
+  class redundancia {
+    <<módulo>>
+    +suspeitos(nos, comuns, conhecidos)
+    +compara()
+  }
+  class leitura {
+    <<módulo>>
+    +acha(nos, acervo)
+    +atualiza()
+  }
+  class projetos {
+    <<módulo>>
+    +atual()
+    +cria(nome, resumo, pdfs, bib)
+    +edita(id, nome, resumo, pdfs, bib)
+    +renomeia(id, nome)
+    +marca_atual(id)
+    +migra()
+  }
   class acervo {
     <<módulo>>
     +identifica_acervo()
+    +pdfs_novos()
     +identifica(titulo, doi_do_bib)
     +dois_do_bib(texto)
   }
@@ -49,17 +90,26 @@ classDiagram
   class matriz {
     <<módulo>>
     +gera_matriz(refazer)
+    +grava_matriz()
     +classifica_resumos(nos, refazer)
-    +textos_completos(chaves)
+    +publica_matriz()
   }
   class classificacao {
     <<módulo>>
-    +classificar(chave, tipo, texto, modelo, refazer)
-    +classifica_varios(pedidos, em_paralelo)
+    +classificar(leitura, refazer, perguntas)
+    +perguntas_que_faltam(salvo, perguntas, refazer)
+    +classifica_varios(leituras, em_paralelo)
     +classifica_texto_completo(doi, texto, modelo)
-    +chama_skill(tipo, texto, modelo)
+    +chama_skill(skill, entrada, modelo, esquema, espera)
     +problemas(respostas, texto, tipo)
     +chave_artigo(no)
+  }
+  class temas {
+    <<módulo>>
+    +gera_temas(refazer)
+    +grava_temas(nos, divisao)
+    +agrupa(nos, divisao)
+    +confere(resposta, temas, quantos)
   }
   class avaliacao {
     <<módulo>>
@@ -72,16 +122,210 @@ classDiagram
     +copia_dados(origem, pasta)
     +confere(destino, origem)
   }
+  class servidor {
+    <<módulo>>
+    +abre(porta, com_navegador)
+    +previas(nos)
+  }
+  class Servidor {
+    +str chave
+  }
+  class Pedido {
+    +do_GET()
+    +do_POST()
+    +confere_origem(caminho)
+  }
+  class Tarefas {
+    +dict atual
+    +inicia(acao, doi, entrada)
+    +cancela()
+  }
+  class termos {
+    <<módulo>>
+    +cadastra(texto)
+    +sugere(sugestoes, duvida)
+    +decide(escolhidos, estado)
+    +por_buscar()
+  }
+  class sugestao {
+    <<módulo>>
+    +sugere(duvida)
+  }
+  class consulta {
+    <<módulo>>
+    +le(termo)
+    +para_arxiv(arvore)
+    +casa(arvore, texto)
+  }
+  class busca {
+    <<módulo>>
+    +busca_pendentes()
+    +busca_novidades()
+    +registra(termo, achados)
+    +pendentes()
+    +decide(dois, decisao)
+  }
+  class bases {
+    <<módulo>>
+    +busca_artigos(termo, desde, so)
+    +junta(por_base)
+  }
+  class grupos {
+    <<módulo>>
+    +separa(refazer)
+    +sem_grupo(divisao)
+  }
+  class confronto {
+    <<módulo>>
+    +do_grupo(grupo)
+    +confronta(grupo)
+  }
+  class marcas {
+    <<módulo>>
+    +marca(chave, qual, ligada)
+    +em_uso(nos)
+  }
+  class latex {
+    <<módulo>>
+    +chaves_dos_bibs(textos)
+    +poe_latex(nos, crossref, chaves)
+  }
+  class colunas {
+    <<módulo>>
+    +ativas()
+    +adiciona(nome, texto)
+    +muda(id, ativa)
+  }
+  class anotacoes {
+    <<módulo>>
+    +muda(acao, pedido)
+    +le_anotacoes()
+  }
+  class explicacao {
+    <<módulo>>
+    +explica(entrada)
+    +le_pedido(entrada, nos)
+  }
+  class pergunta {
+    <<módulo>>
+    +responde(pergunta)
+    +confere(resposta, quantos)
+  }
+  cli ..> servidor : abrir
+  servidor *-- Servidor : contém
+  Servidor ..> Pedido
+  Servidor *-- Tarefas
+  servidor ..> projetos
+  servidor ..> leitura
+  servidor ..> prisma
+  servidor ..> versoes
+  prisma ..> busca
+  busca ..> versoes
+  bases ..> versoes
+  grafo ..> versoes
+  cli ..> trechos : consultar
+  cli ..> citacoes : intencoes
+  cli ..> redundancia : comparar
+  trechos ..> leitura
+  citacoes ..> leitura
+  redundancia ..> leitura
+  trechos ..> classificacao
+  citacoes ..> classificacao
+  redundancia ..> classificacao
+  cli ..> leitura : coletar
+  servidor ..> busca
+  servidor ..> colunas
+  servidor ..> marcas
+  matriz ..> marcas
+  temas ..> marcas
+  pergunta ..> marcas
+  grafo ..> latex
+  servidor ..> matriz
+  classificacao ..> colunas
+  matriz ..> colunas
+  Tarefas ..> cli : roda como processo
+  cli ..> pergunta : perguntar
+  cli ..> explicacao : explicar
+  servidor ..> anotacoes
+  servidor ..> explicacao
+  explicacao ..> classificacao
+  explicacao ..> leitura
+  pergunta ..> classificacao
+  busca ..> bases
+  bases ..> fontes
+  servidor ..> termos
+  servidor ..> grupos
+  cli ..> sugestao : sugerir
+  cli ..> busca : buscar
+  cli ..> grupos : separar
+  sugestao ..> termos
+  sugestao ..> classificacao
+  sugestao ..> marcas
+  busca ..> termos
+  termos ..> consulta
+  bases ..> consulta
+  grupos ..> busca
+  cli ..> confronto : confrontar
+  servidor ..> confronto
+  confronto ..> busca
+  confronto ..> classificacao
+  grupos ..> temas
+  grafo ..> busca
   cli ..> acervo : identificar
   cli ..> grafo : coletar
   cli ..> matriz : classificar
+  cli ..> temas : agrupar
   cli ..> classificacao : classificar-texto
   cli ..> avaliacao : avaliar
   cli ..> copia : copiar
   acervo ..> fontes
+  acervo ..> busca
+  servidor ..> acervo
   grafo ..> fontes
   grafo ..> caminho
   grafo ..> linhas
   grafo *-- Uniao : contém
   matriz ..> classificacao
+  temas ..> classificacao
   avaliacao ..> classificacao
+  class benchmarks {
+    <<módulo>>
+    +extrai()
+  }
+  class tendencias {
+    <<módulo>>
+    +coleta()
+  }
+  class comunidades {
+    <<módulo>>
+    +calcula(nos, citacoes, assuntos)
+  }
+  class alertas {
+    <<módulo>>
+    +vigia()
+    +vigia_todos()
+    +segue(id, nos)
+  }
+  class agenda {
+    <<módulo>>
+    +liga(id, sim)
+  }
+  class trava {
+    <<módulo>>
+    +travado(espera)
+  }
+  cli ..> benchmarks : benchmarks
+  cli ..> tendencias : tendencias
+  cli ..> alertas : vigiar
+  cli ..> comunidades : coletar
+  cli ..> trava
+  servidor ..> trava
+  servidor ..> agenda
+  servidor ..> alertas
+  agenda ..> projetos
+  alertas ..> busca
+  alertas ..> termos
+  tendencias ..> termos
+  tendencias ..> bases
+  benchmarks ..> trechos
+  benchmarks ..> classificacao

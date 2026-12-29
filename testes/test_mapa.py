@@ -1,18 +1,22 @@
-import json, re, tempfile, unittest
+import json, tempfile, unittest
 from json import dumps
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import classificacao, config, fontes as bases, grafo
+from mapa import classificacao, config, fontes as bases, grafo, temas
 from mapa.acervo import dois_do_bib
 from mapa.avaliacao import GABARITO
 from mapa.caminho import monta_evolucao
-from mapa.classificacao import arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
+from mapa.classificacao import Leitura, arquivo, chave_artigo, classifica_texto_completo, classificar, problemas
+from mapa.colunas import INICIAIS
 from mapa.copia import confere, copia_dados
+from mapa.latex import chaves_dos_bibs, poe_latex
 from mapa.linhas import autores_frequentes, da_nomes, divide
 from mapa.textos import limpa_doi, norm, parecido
 
-RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in config.IDS_PERGUNTAS}, "usage": {}, "duration_ms": 1}
+IDS = [p["id"] for p in INICIAIS]
+LEITURA = Leitura("10.1/a", "resumo", "texto", "haiku")
+RESPOSTA = {"structured_output": {p: dict(resposta="nao_informado", trecho="", justificativa="x") for p in IDS}, "usage": {}, "duration_ms": 1}
 
 
 def fontes(**crossref):
@@ -24,7 +28,7 @@ def obra(sobrenome, ano, *refs):
 
 
 def artigo(doi, titulo):
-    return dict(doi=doi, titulo=titulo, tema="t", pdf="/x/" + doi + ".pdf")
+    return dict(doi=doi, titulo=titulo, pdf="/x/" + doi + ".pdf")
 
 
 class Textos(unittest.TestCase):
@@ -154,10 +158,25 @@ class Copia(unittest.TestCase):
                 confere(destino, origem)
 
 
+class Latex(unittest.TestCase):
+    def test_usa_a_chave_do_bib_e_cria_uma_unica_para_os_outros(self):
+        chaves = chaves_dos_bibs(["@article{meu-li,\n title={A},\n doi = {10.1/A}\n}", "@ARTICLE{999,\n doi={10.1/a}}\n@misc{b,\n title={Sem DOI}\n}"])
+        self.assertEqual(chaves, {"10.1/a": "meu-li"})
+        nos = [dict(doi=d, titulo="On R&amp;D <i>costs</i> 50%", autores=["Ana Müller"], ano=2020, veiculo="Rev") for d in ("10.1/a", "10.1/b", "10.1/c")]
+        obra = {"type": "journal-article", "author": [{"family": "Müller", "given": "Ana"}], "volume": "3", "page": "1-9"}
+        poe_latex(nos, {"10.1/b": obra}, chaves)
+        self.assertEqual([n["latex"]["chave"] for n in nos], ["meu-li", "muller2020costs", "muller2020costs-2"])
+        self.assertEqual(nos[1]["latex"]["bibtex"], "@article{muller2020costs, author = {Müller, Ana}, title = {{On R\\&D costs 50\\%}}, "
+                         "journal = {Rev}, year = {2020}, volume = {3}, pages = {1--9}, doi = {10.1/b}}")
+
+
 class Classificacao(unittest.TestCase):
     def setUp(self):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
+        colunas = patch.object(classificacao, "ativas", return_value=INICIAIS)
+        colunas.start()
+        self.addCleanup(colunas.stop)
         for alvo, valor in (("CLASSIFICACOES", Path(pasta.name)), ("chama_skill", None)):
             p = patch.object(classificacao, alvo, valor) if valor else patch.object(classificacao, alvo, return_value=RESPOSTA)
             self.skill = p.start()
@@ -165,18 +184,36 @@ class Classificacao(unittest.TestCase):
 
     def test_reaproveita_o_que_ja_foi_classificado(self):
         for _ in range(2):
-            classificar("10.1/a", "resumo", "texto", "haiku")
+            classificar(LEITURA)
         self.assertEqual(self.skill.call_count, 1)
 
     def test_refazer_repete_so_o_que_veio_de_outra_skill(self):
-        classificar("10.1/a", "resumo", "texto", "haiku")
-        classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+        classificar(LEITURA)
+        classificar(LEITURA, refazer=True)
         self.assertEqual(self.skill.call_count, 1)
-        with patch.object(classificacao, "versao_skill", return_value="outra"):
-            classificar("10.1/a", "resumo", "texto", "haiku")
+        with patch.object(classificacao, "versao", return_value="outra"):
+            classificar(LEITURA)
             self.assertEqual(self.skill.call_count, 1)
-            classificar("10.1/a", "resumo", "texto", "haiku", refazer=True)
+            classificar(LEITURA, refazer=True)
         self.assertEqual(self.skill.call_count, 2)
+
+    def test_coluna_nova_pergunta_so_o_que_falta_e_guarda_o_resto(self):
+        classificar(LEITURA)
+        nova = dict(id="codigo", nome="Código", texto="ha codigo aberto?")
+        item = dict(resposta="sim", trecho="ausente", justificativa="x")
+        self.skill.return_value = dict(structured_output=dict(codigo=item), usage={}, duration_ms=1)
+        r = classificar(LEITURA, perguntas=[*INICIAIS, nova])
+        self.assertEqual(list(r["respostas"]), [*IDS, "codigo"])
+        self.assertEqual(r["problemas"], ["codigo: trecho nao existe no texto"])
+        self.assertIn("ha codigo aberto?", self.skill.call_args.args[1])
+        self.assertNotIn(INICIAIS[0]["texto"], self.skill.call_args.args[1])
+        self.assertEqual(self.skill.call_args.args[3]["required"], ["codigo"])
+
+    def test_respostas_de_quando_as_perguntas_ficavam_na_skill_continuam_valendo(self):
+        for skill, faltam in ((classificacao.SKILL_COM_PERGUNTAS, 0), ("outra", len(IDS))):
+            arquivo("10.1/a", "resumo", "haiku").write_text(dumps(dict(skill=skill, respostas=RESPOSTA["structured_output"], problemas=[])))
+            salvo = classificacao.le_salvo("10.1/a", "resumo", "haiku")
+            self.assertEqual(len(classificacao.perguntas_que_faltam(salvo, INICIAIS, True)), faltam)
 
     def test_texto_completo_aceita_link_e_recusa_doi_fora_do_acervo(self):
         with patch.object(classificacao, "le_nos", return_value=[dict(doi="10.1/a", titulo="A")]):
@@ -198,11 +235,37 @@ class Classificacao(unittest.TestCase):
         self.assertNotEqual(chave_artigo(dict(doi=None, titulo="A")), chave_artigo(dict(doi=None, titulo="B")))
 
 
+class Temas(unittest.TestCase):
+    A, B = (dict(doi=d, titulo=d.upper(), resumo="", pdf="/pasta-antiga/x.pdf") for d in "ab")
+    LISTA = [dict(nome="T1", descricao=""), dict(nome="T2", descricao="")]
+
+    def agrupa(self, nos, divisao, *escolhas, **resto):
+        resposta = dict(artigos=[dict(numero=n, tema=t) for n, t in escolhas], **resto)
+        with patch.object(temas, "chama_skill", return_value=dict(structured_output=resposta)) as self.skill:
+            return temas.agrupa(nos, divisao)
+
+    def test_cria_a_divisao_sem_enviar_a_pasta(self):
+        d = self.agrupa([self.A, self.B], dict(temas=[], artigos={}), (2, "T1"), (1, "T2"), temas=self.LISTA)
+        self.assertEqual(d, dict(temas=self.LISTA, artigos={"a": 1, "b": 0}))
+        self.assertNotIn("pasta-antiga", self.skill.call_args.args[1])
+
+    def test_so_o_artigo_novo_e_enviado_e_os_antigos_nao_mudam(self):
+        antiga = dict(temas=self.LISTA, artigos={"a": 1})
+        self.assertEqual(self.agrupa([self.A, self.B], antiga, (1, "nenhum"))["artigos"], {"a": 1, "b": None})
+        self.assertNotIn("] A", self.skill.call_args.args[1])
+        self.agrupa([self.A], antiga)
+        self.skill.assert_not_called()
+
+    def test_recusa_resposta_incompleta_ou_com_tema_inventado(self):
+        for escolhas in ([(1, "T1")], [(1, "T1"), (1, "T2")], [(1, "T1"), (2, "T9")]):
+            with self.assertRaises(RuntimeError):
+                self.agrupa([self.A, self.B], dict(temas=self.LISTA, artigos={}), *escolhas)
+
+
 class Perguntas(unittest.TestCase):
-    def test_skill_e_gabarito_usam_as_perguntas_do_json(self):
-        self.assertEqual(re.findall(r"^- `(\w+)`: .*\?", config.SKILL.read_text(), re.M), config.IDS_PERGUNTAS)
+    def test_gabarito_usa_as_perguntas_iniciais(self):
         for esperado in GABARITO.values():
-            self.assertEqual(list(esperado), config.IDS_PERGUNTAS)
+            self.assertEqual(list(esperado), IDS)
 
 
 @unittest.skipUnless(config.GRAFO.exists(), "sem dados locais")

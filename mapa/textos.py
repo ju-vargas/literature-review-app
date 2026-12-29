@@ -14,5 +14,9 @@ def parecido(a, b):
     return difflib.SequenceMatcher(None, norm(a), norm(b), autojunk=False).ratio()
 
 
+def entradas_do_bib(texto):
+    return re.split(r"(?=@[A-Za-z]+\s*\{)", texto)
+
+
 def limpa_doi(d):
     return re.sub(r"^https?://(dx\.)?doi\.org/", "", d.strip().lower()) if d else None

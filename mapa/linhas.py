@@ -139,7 +139,7 @@ def da_nomes(grupos, nos, nomes):
             com_nome.append((item["nome"], grupo))
             restantes.remove(grupo)
         else:
-            print(f"AVISO: a linha '{item['nome']}' ficou sem grupo proprio; reveja mapa/nomes_linhas.json")
+            print(f"AVISO: a linha '{item['nome']}' ficou sem grupo proprio; reveja nomes_linhas.json, na pasta do projeto")
     for g in restantes:
         central = max(g, key=lambda i: (nos[i]["citado"], -i))
         com_nome.append((f"Linha de {nos[central]['curto']}", g))

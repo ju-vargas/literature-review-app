@@ -1,94 +1,137 @@
-const ALTURA_ANO = 58, MARGEM_TEMPO = 70, PASSOS_TEMPO = 150, MINIMO_EM_COMUM = 3;
-const MEIA_LARGURA_ARTIGO = 58, MEIA_LARGURA_DESVIO = 9;
+const MINIMO_EM_COMUM = 3, MARGEM_TRILHO = 14, ALTURA_ESTACAO = 19, FAIXAS_DO_TRILHO = 5;
+const SEM_ANO = "Sem ano";
 const { evolucao } = DADOS;
-// So as ligacoes diretas ficam sempre visiveis; as outras aparecem ao escolher um artigo
-const ligacoesNoTempo = evolucao.ligacoes.map(l => ({ ...l, discreta: !l.direta && !l.principal }));
 const comLigacao = new Set(evolucao.ligacoes.flatMap(l => [l.de, l.para]));
 const noCaminho = new Set(evolucao.principal);
+const etapas = numeraCaminho();
+const anoDe = n => n.ano ?? SEM_ANO;
+const anosDoAcervo = [...new Set(nos.map(anoDe))].sort((a, b) => (a === SEM_ANO) - (b === SEM_ANO) || a - b);
 
-/**
- * Uma linha por ano, do mais antigo ao mais novo; na horizontal, cada artigo fica perto dos que se ligam a ele.
- * Ligacao que pula anos ganha um ponto de desvio em cada linha pulada, para nao passar por cima de outro artigo.
- */
-function calculaLinhaDoTempo(W, H) {
-  const soltos = nos.filter(n => !comLigacao.has(n.id)), vivos = nos.filter(n => comLigacao.has(n.id));
-  const anos = [...new Set(vivos.map(n => n.ano))].sort((a, b) => a - b);
-  const faixa = alturaDaFaixa(soltos, W);
-  const passo = Math.max(ALTURA_ANO, (H - faixa - 20) / Math.max(anos.length, 1));
-  const esquerda = MARGEM_TEMPO + 50, direita = W - 60, meio = (esquerda + direita) / 2;
-  const linhas = anos.map((ano, i) => ({ ano, y: 32 + i * passo, pontos: [] }));
-  const cria = (i, meia) => {
-    const q = { x: meio, y: linhas[i].y, meia, puxoes: [] };
-    linhas[i].pontos.push(q);
-    return q;
-  };
-  const p = [], rotas = new Map(), linhaDe = n => anos.indexOf(n.ano);
-  vivos.forEach(n => p[n.id] = cria(linhaDe(n), MEIA_LARGURA_ARTIGO));
-  ligacoesNoTempo.filter(l => !l.discreta).forEach(l => {
-    const i = linhaDe(nos[l.de]), j = linhaDe(nos[l.para]), sentido = Math.sign(j - i), desvios = [];
-    for (let k = i + sentido; sentido && k !== j; k += sentido) desvios.push(cria(k, MEIA_LARGURA_DESVIO));
-    rotas.set(l, desvios);
-    const rota = [p[l.de], ...desvios, p[l.para]], forca = l.principal ? 6 : 1;
-    rota.slice(1).forEach((q, k) => { q.puxoes.push([rota[k], forca]); rota[k].puxoes.push([q, forca]); });
+/** Etapa de cada artigo do caminho principal. Os que ficam no mesmo ponto, por bifurcacao, recebem letras: 8a e 8b. */
+function numeraCaminho() {
+  const etapa = new Map(), saida = new Map();
+  evolucao.principal.forEach(id => etapa.set(id, 1 + Math.max(0, ...evolucao.ligacoes.filter(l => l.principal && l.para === id).map(l => etapa.get(l.de)))));
+  etapa.forEach((numero, id) => {
+    const iguais = [...etapa].filter(([, outro]) => outro === numero).map(([outroId]) => outroId);
+    saida.set(id, numero + (iguais.length > 1 ? String.fromCharCode(97 + iguais.indexOf(id)) : ""));
   });
-  linhas.forEach(l => l.pontos.forEach((q, i) => q.x = meio + (i - (l.pontos.length - 1) / 2) * 60));
-  for (let t = 0; t < PASSOS_TEMPO; t++) (t % 2 ? [...linhas].reverse() : linhas).forEach(l => {
-    l.pontos.forEach(q => {
-      const peso = q.puxoes.reduce((s, [, f]) => s + f, 0);
-      q.x = (q.x + q.puxoes.reduce((s, [o, f]) => s + o.x * f, 0) / peso) / 2;
-    });
-    separa(l.pontos, esquerda, direita);
-  });
-  const altura = 20 + anos.length * passo + faixa;
-  posicionaSoltos(p, soltos, W, altura, faixa);
-  return { posicoes: p, rotas, temSoltos: soltos.length > 0, yFaixa: altura - faixa + 12, altura, linhas };
+  return saida;
 }
 
-/** Garante a distancia minima entre vizinhos da mesma linha, sem sair da area. Mexe o menos possivel no grupo. */
-function separa(pontos, esquerda, direita) {
-  pontos.sort((a, b) => a.x - b.x);
-  const vaos = pontos.slice(1).map((q, i) => q.meia + pontos[i].meia), total = vaos.reduce((s, v) => s + v, 0);
-  const aperto = Math.min(1, (direita - esquerda) / (total || 1)), desejado = pontos.map(q => q.x);
-  pontos.slice(1).forEach((q, i) => q.x = Math.max(q.x, pontos[i].x + vaos[i] * aperto));
-  const sobra = pontos.reduce((s, q, i) => s + q.x - desejado[i], 0) / pontos.length;
-  pontos.forEach(q => q.x -= sobra);
-  pontos.forEach((q, i) => q.x = Math.max(q.x, i ? pontos[i - 1].x + vaos[i - 1] * aperto : esquerda));
-  for (let i = pontos.length - 1; i >= 0; i--)
-    pontos[i].x = Math.min(pontos[i].x, i < pontos.length - 1 ? pontos[i + 1].x - vaos[i] * aperto : direita);
-}
+const colunasVisiveis = () => GRUPOS[estado.cores].filter(g => !estado.gruposOcultos.has(g));
 
-function desenhaAnos(linhas, W) {
-  return linhas.flatMap(({ ano, y }) => [
-    svg("line", { x1: MARGEM_TEMPO, x2: W - 16, y1: y, y2: y, class: "guia" }),
-    svg("text", { x: 16, y: y + 4, class: "faixa" }, ano)]);
-}
-
-function curvaNoTempo(a, b, folga, desvios = []) {
-  if (a.y === b.y) {
-    const lado = Math.sign(a.x - b.x);
-    return `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${a.y - 46} ${b.x + lado * folga * .7} ${b.y - folga * .7}`;
-  }
-  const desce = b.y > a.y, chegada = { x: b.x, y: desce ? b.y - folga : b.y + folga + 14 };
-  let anterior = a, caminho = `M${a.x} ${a.y}`;
-  [...desvios, chegada].forEach(q => {
-    const meio = (anterior.y + q.y) / 2;
-    caminho += `C${anterior.x} ${meio} ${q.x} ${meio} ${q.x} ${q.y}`;
-    anterior = q;
+/** Um ano por linha e um grupo por coluna. As ligacoes correm nos vaos entre os cartoes, nunca por cima deles. */
+function montaTempo() {
+  const colunas = colunasVisiveis(), quadro = html("div", null, "quadro"), painel = $("#tempo");
+  quadro.style.setProperty("--colunas", colunas.length);
+  quadro.append(html("div", null, "canto"), ...colunas.map(tituloDaColuna));
+  anosDoAcervo.forEach(ano => {
+    const doAno = nos.filter(n => anoDe(n) === ano);
+    if (!doAno.some(n => colunas.some(g => g.artigos.has(n.id)))) return;
+    quadro.append(html("div", ano, "ano"), ...colunas.map(g => {
+      const celula = html("div", null, "celula");
+      celula.append(...doAno.filter(n => g.artigos.has(n.id)).sort((a, b) => ordemNoAno(a) - ordemNoAno(b)).map(n => cartao(n, g)));
+      return celula;
+    }));
   });
-  return caminho;
+  quadro.append(svg("svg", { class: "trilhos", "aria-hidden": true }));
+  const rolagem = painel.scrollTop, primeiraVez = !painel.colunas;
+  painel.replaceChildren(quadro);
+  painel.scrollTop = rolagem;
+  painel.colunas = colunas;
+  atualizaTempo();
+  // comeca onde o caminho principal comeca; os anos anteriores ficam logo acima
+  if (primeiraVez) painel.querySelector(".cartao.inicio")?.scrollIntoView({ block: "start" });
+}
+
+const ordemNoAno = n => noCaminho.has(n.id) ? evolucao.principal.indexOf(n.id) : nos.length + n.id;
+
+function tituloDaColuna(g) {
+  const titulo = html("div", null, "coluna");
+  titulo.append(iconeDoGrupo(g, 18), g.nome);
+  return titulo;
+}
+
+function cartao(n, g) {
+  const b = html("button", null, comLigacao.has(n.id) ? "cartao" : "cartao solto");
+  b.classList.toggle("inicio", evolucao.principal[0] === n.id);
+  b.style.setProperty("--cor", g.cor);
+  b.artigo = n;
+  b.append(html("b", n.curto), html("span", n.titulo, "titulo"), html("span", "", "papel"));
+  b.title = n.titulo + (comLigacao.has(n.id) ? "" : " (sem citação de ou para outro artigo da pesquisa)");
+  b.onclick = () => seleciona(n.id);
+  return b;
+}
+
+function atualizaTempo() {
+  const painel = $("#tempo"), colunas = colunasVisiveis();
+  if (colunas.length !== painel.colunas?.length || colunas.some((g, i) => g !== painel.colunas[i])) return montaTempo();
+  const sel = estado.selecionado, busca = textoBuscado();
+  const citados = new Set(citacoes.filter(e => e.de === sel).map(e => e.para)), citam = new Set(citacoes.filter(e => e.para === sel).map(e => e.de));
+  painel.querySelectorAll(".cartao").forEach(b => {
+    b.classList.toggle("fora", foraDeUso(b.artigo));
+    const { id } = b.artigo, papel = citados.has(id) ? "citado" : citam.has(id) ? "cita" : "";
+    b.classList.toggle("sel", id === sel);
+    b.classList.toggle("citado", papel === "citado");
+    b.classList.toggle("cita", papel === "cita");
+    b.classList.toggle("apaga", !casaComBusca(b.artigo, busca) || (sel != null && !busca && id !== sel && !papel));
+    b.setAttribute("aria-pressed", id === sel);
+    b.lastChild.textContent = papel && `${papel} ${papel === "citado" ? "por " : ""}${nos[sel].curto}`;
+  });
+  desenhaTrilhos();
+  painel.querySelector(".cartao.sel")?.scrollIntoView({ block: "nearest" });
+  $("#nota").textContent = sel == null
+    ? "Linha preta: caminho principal, na ordem dos números (letras: ramos paralelos). Contorno tracejado: sem citação nesta pesquisa. Clique em um artigo para ver as citações dele."
+    : `Azul, linha cheia: artigos que ${nos[sel].curto} cita. Vermelho, linha tracejada: artigos que citam ${nos[sel].curto}.`;
+}
+
+/** Ponto do cartao no trilho a esquerda dele, com os vaos livres acima e abaixo da linha do ano. */
+function pontosDosCartoes() {
+  return new Map([...document.querySelectorAll("#tempo .cartao")].map(b => {
+    const linha = b.parentElement, vao = MARGEM_TRILHO / 2 + 2;
+    return [b.artigo.id, { x: b.offsetLeft - MARGEM_TRILHO, y: b.offsetTop + ALTURA_ESTACAO, cartao: b.offsetLeft,
+      topo: linha.offsetTop, acima: linha.offsetTop - vao, abaixo: linha.offsetTop + linha.offsetHeight + vao }];
+  }));
+}
+
+function percurso(a, b, desvio = 0, ateOCartao = false) {
+  const xa = a.x + desvio, xb = b.x + desvio, vao = (b.topo < a.topo ? b.abaixo : b.acima) + desvio / 2;
+  const meio = a.x === b.x ? `V${b.y}` : `V${vao}H${xb}V${b.y}`;
+  return ateOCartao ? `M${a.cartao} ${a.y}H${xa}${meio}H${b.cartao}` : `M${xa} ${a.y}${meio}`;
+}
+
+function desenhaTrilhos() {
+  const quadro = $("#tempo .quadro"), tela = quadro.querySelector(".trilhos"), p = pontosDosCartoes(), sel = estado.selecionado;
+  const visiveis = lista => lista.filter(e => p.has(e.de) && p.has(e.para));
+  tela.setAttribute("width", quadro.offsetWidth);
+  tela.setAttribute("height", quadro.offsetHeight);
+  tela.replaceChildren();
+  if ($("#todas").checked) visiveis(citacoes).forEach(e =>
+    tela.append(svg("path", { class: "trilho", d: percurso(p.get(e.para), p.get(e.de), (e.para % FAIXAS_DO_TRILHO - 2) * 2.5, true) })));
+  const caminho = svg("g", { class: sel == null ? "caminho" : "caminho longe" });
+  visiveis(evolucao.ligacoes.filter(l => l.principal)).forEach(l => caminho.append(svg("path", { d: percurso(p.get(l.de), p.get(l.para)) })));
+  etapas.forEach((numero, id) => {
+    if (!p.has(id)) return;
+    const { x, y } = p.get(id);
+    caminho.append(svg("circle", { cx: x, cy: y, r: 10 }), svg("text", { x, y: y + 4 }, numero));
+  });
+  tela.append(caminho);
+  if (sel == null) return;
+  visiveis(citacoes.filter(e => e.para === sel)).forEach(e => tela.append(svg("path", { class: "trilho cita", d: percurso(p.get(sel), p.get(e.de), 4, true) })));
+  visiveis(citacoes.filter(e => e.de === sel)).forEach(e => tela.append(svg("path", { class: "trilho citado", d: percurso(p.get(sel), p.get(e.para), -4, true) })));
 }
 
 function mostraCaminho(ficha) {
   ficha.append(html("h2", "Caminho principal"));
   if (!evolucao.principal.length) {
-    ficha.append(html("p", "Nenhum artigo do acervo cita outro.", "s"));
+    ficha.append(html("p", "Nenhum artigo da pesquisa cita outro.", "s"));
     return;
   }
-  ficha.append(html("p", "A rota de citações mais percorrida entre os artigos deste acervo. É uma ordem de leitura sugerida: "
+  ficha.append(html("p", "A rota de citações mais percorrida entre os artigos desta pesquisa. É uma ordem de leitura sugerida: "
     + "ela não mede qualidade e não vê artigos que você ainda não incluiu.", "s"));
   if (evolucao.retiradas.length)
     ficha.append(html("p", `Citações em círculo: ${evolucao.retiradas.length} ficaram fora da linha do tempo.`));
-  listaArtigos(ficha, "Ordem de leitura", evolucao.principal.map(id => ({ id })));
+  listaArtigos(ficha, "Ordem de leitura", evolucao.principal.map(id => ({ id, antes: etapas.get(id) })));
   listaArtigos(ficha, "Fora do caminho, com base parecida", parecidosComOCaminho().slice(0, MAIS_PROXIMOS).map(({ id, par, peso, parte }) => ({
     id, extra: ` (${Math.round(parte * 100)}% das referências em comum com ${nos[par].curto})`, dica: `${peso} de ${nos[id].nrefs} referências` })));
   ficha.append(html("p", "Citar as mesmas fontes sugere assunto próximo, não que o artigo seja dispensável. Leia o resumo antes de descartar.", "s"));

@@ -1,5 +1,30 @@
 flowchart LR
-  pdfs[/"PDFs e .bib do TCC"/] --> identificar(["identificar<br/>acervo.py"])
+  botoes["Botões da página"] --> servidor(["abrir<br/>servidor.py e tarefas.py"])
+  servidor -.->|"roda um comando por vez"| identificar & coletar & classificar & agrupar & perguntar & sugerir & buscar & separar & confrontar
+  servidor <-->|"cadastrar e aprovar"| termos[("dados/termos.json")]
+  tela["Tela de projetos"] -->|"abrir ou criar reinicia"| servidor
+  resumo[/"resumo.txt"/] --> sugerir(["sugerir<br/>sugestao.py e termos.py"])
+  sugerir <--> claude4{{"Claude Code<br/>skill /sugerir-termos"}}
+  sugerir -->|"esperam aprovação"| termos
+  termos -->|"só os aprovados"| buscar(["buscar<br/>busca.py e bases.py"])
+  buscar <--> abertas{{"OpenAlex, Crossref<br/>e arXiv"}}
+  buscar <--> candidatos[("dados/candidatos.json")]
+  candidatos --> separar(["separar<br/>grupos.py"])
+  separar <--> claude5{{"Claude Code<br/>skill /agrupar-artigos"}}
+  separar <--> gruposjson[("dados/grupos.json")]
+  candidatos & gruposjson & resumo --> confrontar(["confrontar<br/>confronto.py"])
+  confrontar <--> claude10{{"Claude Code<br/>skill /comparar-com-pesquisa"}}
+  confrontar <--> confrontosjson[("dados/confrontos.json")]
+  confrontar --> confrontosjs["pagina/confrontos.js"]
+  confrontosjs --> pagina
+  buscar & separar --> candidatosjs["pagina/candidatos.js"]
+  candidatosjs --> pagina
+  servidor -->|"aceitar"| incluidos[("dados/incluidos.json")]
+  servidor -->|"recusar"| recusados[("dados/recusados.json")]
+  servidor <--> marcas[("dados/marcas.json")]
+  marcas -->|"só os em uso"| classificar & agrupar & perguntar & sugerir
+  incluidos --> coletar
+  pdfs[/"PDFs e .bib do projeto"/] --> identificar(["identificar<br/>acervo.py"])
   identificar <--> crossref{{"Crossref"}}
   identificar --> artigos[("dados/artigos.json")]
   artigos --> coletar(["coletar<br/>grafo.py e fontes.py"])
@@ -13,3 +38,36 @@ flowchart LR
   classificar --> matrizjs["pagina/matriz.js"]
   dadosjs --> pagina["pagina/index.html"]
   matrizjs --> pagina
+  grafo --> agrupar(["agrupar<br/>temas.py"])
+  agrupar <--> claude2{{"Claude Code<br/>skill /agrupar-artigos"}}
+  agrupar <--> temas[("dados/temas.json")]
+  agrupar --> temasjs["pagina/temas.js"]
+  temasjs --> pagina
+  textos[/".md e PDFs"/] --> consultar(["consultar<br/>trechos.py"]) & intencoes(["intencoes<br/>citacoes.py"]) & comparar(["comparar<br/>redundancia.py"])
+  consultar <--> claude6{{"Claude Code<br/>skills /buscar-nos-textos<br/>e /responder-com-trechos"}}
+  intencoes <--> claude7{{"Claude Code<br/>skill /classificar-citacoes"}}
+  comparar <--> claude8{{"Claude Code<br/>skill /comparar-artigos"}}
+  consultar --> respostas
+  intencoes --> intencoesjson[("dados/intencoes.json")]
+  comparar --> comparacoes[("dados/comparacoes.json")]
+  grafo --> perguntar(["perguntar<br/>pergunta.py"])
+  perguntar <--> claude3{{"Claude Code<br/>skill /perguntar-acervo"}}
+  perguntar <--> respostas[("dados/respostas.json")]
+  perguntar --> respostasjs["pagina/respostas.js"]
+  respostasjs --> pagina
+  textos -->|"sem trecho selecionado"| explicar(["explicar<br/>explicacao.py"])
+  explicar <--> claude11{{"Claude Code<br/>skill /explicar-trecho"}}
+  explicar -->|"não fica salvo"| pagina
+  servidor <-->|"grifar, anotar, agrupar e ligar"| anotacoes[("dados/anotacoes.json")]
+  anotacoes --> pagina
+  textos --> benchmarks(["benchmarks<br/>benchmarks.py"])
+  benchmarks <--> claude9{{"Claude Code<br/>skill /extrair-benchmarks"}}
+  benchmarks <--> benchmarksjson[("dados/benchmarks.json")]
+  termos --> tendencias(["tendencias<br/>tendencias.py"])
+  tendencias <--> abertas
+  tendencias --> tendenciasjson[("dados/tendencias.json")]
+  systemd["systemd, toda semana"] --> vigiar(["vigiar<br/>alertas.py"])
+  termos --> vigiar
+  vigiar <--> abertas
+  vigiar --> candidatos
+  vigiar <--> alertas[("dados/alertas.json")]

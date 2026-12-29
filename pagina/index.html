@@ -1,66 +1,120 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa de artigos</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Pesquisa bibliográfica</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-:root{color-scheme:light;--fundo:#fff;--painel:#f6f6f6;--linha:#d5d5d5;--aresta:#8c8c8c;--t1:#191919;--t2:#555;
---c0:#257de0;--c1:#f2a600;--c2:#8a4b14;--c3:#ee7fac;--c4:#5a2ea6;--c5:#d92b2b;--neutra1:#5f5f5f;--neutra2:#8c8c8c}
-*{box-sizing:border-box}
-body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/1fr 400px;font:14px/1.45 system-ui,sans-serif;color:var(--t1);background:var(--fundo)}
-header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--linha)}
-h1{font-size:16px;margin:0}
-button,input,select{font:inherit;color:inherit;background:var(--fundo);border:1px solid var(--linha);border-radius:6px;padding:4px 10px}
-#cores{padding-block:3px}
-button{cursor:pointer}button[aria-pressed=true]{background:var(--t1);color:var(--fundo)}
-#temas button{display:inline-flex;align-items:center;gap:6px;margin:0 4px 4px 0}
-#temas button[aria-pressed=true]{background:var(--fundo);color:var(--t1);border-color:var(--t1)}
-#temas button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
-main{position:relative;min-width:0;min-height:0}
-#tela{height:100%;overflow:hidden}#tela.com-rolagem{height:calc(100% - 48px);overflow:auto;scrollbar-gutter:stable}
-svg#g{width:100%;height:100%;display:block}
-aside{border-left:1px solid var(--linha);overflow:auto;padding:16px;background:var(--painel)}
-aside h2{font-size:17px;line-height:1.3;margin:0 0 6px}aside h3{font-size:14px;margin:16px 0 4px}
-aside p{margin:4px 0}.s{color:var(--t2)}a{color:inherit}
-ul{margin:0;padding:0;list-style:none}li button{width:100%;text-align:left;margin:2px 0}
-.no{cursor:pointer}.no text{font-size:12px;fill:var(--t1);text-anchor:middle;paint-order:stroke;stroke:var(--fundo);stroke-width:3px}
-.no path{stroke:var(--fundo);stroke-width:1.5}.no.sel path,.no:focus path{stroke:var(--t1);stroke-width:3}.no:focus{outline:none}
-.ar{stroke:var(--aresta);fill:none;opacity:.45}.apaga{opacity:.1!important}.ar.viva{opacity:1;stroke:var(--t1)}
-#dica{position:absolute;z-index:2;pointer-events:none;background:var(--t1);color:var(--fundo);padding:6px 9px;border-radius:6px;max-width:320px;display:none}
-#nota{position:absolute;left:16px;bottom:8px;color:var(--t2);font-size:12px;margin:0;background:var(--fundo);border-radius:4px}
-.faixa{fill:var(--t2);font-size:12px}
-.guia{stroke:var(--linha);opacity:.6}.ar.principal{stroke:var(--t1);opacity:1}
-#egos{position:absolute;inset:0;overflow:auto;background:var(--fundo);padding:0 16px 16px}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.ego{display:grid;grid-template-columns:1fr;text-align:left;padding:8px 10px}.ego:hover{background:var(--painel)}.ego.sel{outline:2px solid var(--t1)}
-.ego svg{width:100%;display:block}.ego line{stroke:var(--aresta);stroke-width:1.4}.ego .entre{stroke:var(--linha);stroke-width:1}
-.ego .fora{fill:var(--linha)}.ego path{stroke:var(--fundo);stroke-width:1}.ego .centro path{stroke:var(--t1);stroke-width:2}
-[hidden]{display:none!important}
-#matriz{position:absolute;inset:0;overflow:auto;background:var(--fundo);padding:0 16px 16px}
-#matriz table{border-collapse:separate;border-spacing:0;width:100%}
-#matriz th{position:sticky;top:0;background:var(--fundo);text-align:left;vertical-align:bottom;padding:10px 6px;border-bottom:2px solid var(--t1);font-size:13px;z-index:1}
-#matriz th select{display:block;margin-top:6px;padding:2px 4px;font-weight:400;width:100%}
-#matriz td{padding:4px 6px;border-bottom:1px solid var(--linha)}
-#matriz tbody tr:not(.tcc){cursor:pointer}#matriz tbody tr:not(.tcc):hover,#matriz tr.sel{background:var(--painel)}
-#matriz td button{border:0;background:none;padding:0;text-align:left}
-#matriz .tcc td{border-bottom:2px solid var(--t1);font-weight:600}
-.r{display:inline-block;min-width:44px;text-align:center;border-radius:4px;padding:1px 8px;border:1px solid transparent}
-.r.sim{background:#1f5fae;color:#fff}.r.nao{border-color:#767676}.r.nao_informado{color:var(--t2)}
-blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--linha)}
-</style></head><body>
-<header><h1>Mapa de artigos</h1>
-<span><button id="mc" aria-pressed="true">Citações</button> <button id="mr" aria-pressed="false">Referências em comum</button> <button id="me" aria-pressed="false">Linha do tempo</button> <button id="mv" aria-pressed="false">Vizinhanças</button> <button id="mt" aria-pressed="false">Matriz</button></span>
-<label id="lm" hidden>Mínimo em comum: <input id="min" type="range" min="1" max="20" value="6" style="vertical-align:middle"> <b id="vm">6</b></label>
-<input id="q" type="search" placeholder="Buscar título, autor ou resumo" size="32">
-<label>Cores: <select id="cores"><option value="pastas">Minhas pastas</option><option value="linhas">Linhas de pesquisa</option></select></label>
-<div id="temas"></div></header>
-<main><div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
-<div id="dica"></div><p id="nota"></p><div id="egos" hidden></div><div id="matriz" hidden></div></main>
-<aside id="ficha"></aside>
-<script src="dados.js"></script><script src="matriz.js"></script>
+<meta name="chave" content="">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pdfjs/visor.css"><link rel="stylesheet" href="estilo.css"></head><body>
+<div id="aviso" role="status" hidden></div>
+<div id="lateral">
+  <div id="alto-do-menu"><h1 id="nome-do-projeto"></h1><button id="fecha-menu" class="do-menu" title="Fechar o menu" aria-label="Fechar o menu" aria-expanded="true" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <div id="do-projeto"><button id="mj" class="renomear" type="button">Projeto</button><a id="trocar" href="projetos.html" hidden>Trocar de projeto</a></div>
+  <nav aria-label="Vistas">
+    <button id="mi">Início</button>
+    <h2>Buscar</h2>
+    <button id="mb">Buscar artigos</button>
+    <button id="mp">PRISMA</button>
+    <h2>Ler</h2>
+    <button id="mf">Próximas leituras</button>
+    <button id="ma">Artigos</button>
+    <button id="mg">Meus trechos</button>
+    <button id="mt">Matriz</button>
+    <h2>Analisar</h2>
+    <button id="mc">Citações</button>
+    <button id="mr">Referências em comum</button>
+    <button id="me">Linha do tempo</button>
+    <button id="mv">Vizinhanças</button>
+    <button id="mn">Tendências</button>
+    <button id="mq">Equipes de autores</button>
+  </nav>
+  <p id="desligado" class="s"></p>
+</div>
+<main>
+  <header>
+    <div class="topo"><button id="abre-menu" class="do-menu" title="Abrir o menu" aria-label="Abrir o menu" aria-expanded="false" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><h2 id="titulo"></h2><div id="acoes-vista" class="acoes"></div></div>
+    <div class="controles">
+      <div class="filtros">
+      <input id="q" type="search" placeholder="Filtrar por título, autor ou resumo" aria-label="Filtrar artigos da pesquisa">
+      <label id="la">Agrupar por <select id="cores"><option value="temas">Assunto (pelo Claude)</option><option value="linhas">Fontes em comum (cálculo)</option></select></label>
+      <label id="lg" hidden><input id="separar" type="checkbox" checked> Separar os grupos</label>
+      <label id="lm" hidden>Mínimo em comum <input id="min" type="range" min="1" max="20" value="6"> <b id="vm">6</b></label>
+      <label id="lt" hidden><input id="todas" type="checkbox"> Mostrar todas as citações</label>
+      </div>
+      <div id="temas" role="group" aria-label="Grupos visíveis"></div>
+    </div>
+  </header>
+  <div id="vista">
+    <div id="tela"><svg id="g" role="group" aria-label="Grafo dos artigos"><defs><marker id="seta" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs><g id="mundo"></g></svg></div>
+    <div id="capa" class="painel" hidden></div>
+    <div id="projeto" class="painel" hidden></div>
+    <div id="busca" class="painel" hidden></div>
+    <div id="prisma" class="painel" hidden></div>
+    <div id="fila" class="painel" hidden></div>
+    <div id="lista" class="painel" hidden></div>
+    <div id="leitor" class="painel" hidden>
+      <div id="pdf-aberto">
+        <div id="barra-do-leitor" role="toolbar" aria-label="Leitor de PDF">
+          <button id="volta-do-leitor" type="button">Voltar</button>
+          <label>Página <input id="pagina-do-pdf" type="number" min="1" value="1"> <span id="paginas-do-pdf"></span></label>
+          <span class="zoom"><button id="menos-zoom" type="button" aria-label="Diminuir">−</button><span id="zoom-do-pdf"></span><button id="mais-zoom" type="button" aria-label="Aumentar">+</button><button id="ajusta-zoom" type="button">Ajustar à largura</button></span>
+          <span id="cor-da-pagina" role="group" aria-label="Cor da página">Cor da página</span>
+          <label title="Escurece os traços finos. Desligue para ver fotos e figuras com o tom original."><input id="letra-forte" type="checkbox"> Letra mais forte</label>
+          <a id="outra-aba" target="_blank" rel="noopener">Abrir em outra aba</a>
+        </div>
+        <p id="aviso-do-leitor" role="status"></p>
+        <div id="moldura-do-pdf"><div id="rolagem-do-pdf" tabindex="0" aria-label="Páginas do PDF"><div class="pdfViewer"></div></div></div>
+      </div>
+    </div>
+    <div id="trechos" class="painel" hidden></div>
+    <div id="tempo" class="painel" hidden></div>
+    <div id="egos" class="painel" hidden></div>
+    <div id="matriz" class="painel" hidden></div>
+    <div id="tendencias" class="painel" hidden></div>
+    <div id="equipes" class="painel" hidden></div>
+  </div>
+  <p id="nota"></p>
+</main>
+<aside id="ficha" aria-label="Ficha"></aside>
+<div id="divisa-esquerda" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
+<div id="divisa-direita" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura da ficha" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
+<div id="trecho" role="tooltip" hidden></div>
+<svg width="0" height="0" class="so-filtro" aria-hidden="true"><filter id="escurece" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="1.6"/><feFuncG type="gamma" exponent="1.6"/><feFuncB type="gamma" exponent="1.6"/></feComponentTransfer></filter></svg>
+<div id="barra-do-grifo" role="toolbar" aria-label="Trecho selecionado" hidden></div>
+<div id="dica"></div>
+<dialog id="dialogo"></dialog>
+<script src="projeto/projeto.js"></script><script src="projeto/dados.js"></script><script src="projeto/matriz.js"></script><script src="projeto/temas.js"></script><script src="projeto/respostas.js"></script><script src="projeto/contextos.js"></script><script src="projeto/comparacoes.js"></script><script src="projeto/benchmarks.js"></script><script src="projeto/tendencias.js"></script><script src="projeto/comunidades.js"></script><script src="projeto/leituras.js"></script><script src="projeto/marcas.js"></script><script src="projeto/candidatos.js"></script><script src="projeto/confrontos.js"></script><script src="projeto/anotacoes.js"></script>
+<script src="js/base.js"></script>
 <script src="js/estado.js"></script>
+<script src="js/pecas.js"></script>
+<script src="js/marcas.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/grafo.js"></script>
 <script src="js/tempo.js"></script>
 <script src="js/vizinhancas.js"></script>
+<script src="js/contextos.js"></script>
 <script src="js/ficha.js"></script>
 <script src="js/tabela.js"></script>
+<script src="js/respostas.js"></script>
+<script src="js/servidor.js"></script>
+<script src="js/acoes.js"></script>
+<script src="js/formulario.js"></script>
+<script src="js/anotacoes.js"></script>
+<script src="js/trechos.js"></script>
+<script src="js/texto-do-pdf.js"></script>
+<script src="js/leitor.js"></script>
+<script src="js/painel-do-leitor.js"></script>
+<script src="js/duvida.js"></script>
+<script src="js/versoes.js"></script>
+<script src="js/alertas.js"></script>
+<script src="js/busca.js"></script>
+<script src="js/confronto.js"></script>
+<script src="js/prisma.js"></script>
+<script src="js/capa.js"></script>
+<script src="js/projeto.js"></script>
+<script src="js/planilha.js"></script>
+<script src="js/lista.js"></script>
+<script src="js/fila.js"></script>
+<script src="js/tendencias.js"></script>
+<script src="js/equipes.js"></script>
+<script src="js/colunas.js"></script>
+<script src="js/divisas.js"></script>
 <script src="js/inicio.js"></script></body></html>
