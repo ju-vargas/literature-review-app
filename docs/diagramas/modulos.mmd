@@ -196,6 +196,16 @@ classDiagram
     +adiciona(nome, texto)
     +muda(id, ativa)
   }
+  class anotacoes {
+    <<módulo>>
+    +muda(acao, pedido)
+    +le_anotacoes()
+  }
+  class explicacao {
+    <<módulo>>
+    +explica(entrada)
+    +le_pedido(entrada, nos)
+  }
   class pergunta {
     <<módulo>>
     +responde(pergunta)
@@ -235,6 +245,11 @@ classDiagram
   matriz ..> colunas
   Tarefas ..> cli : roda como processo
   cli ..> pergunta : perguntar
+  cli ..> explicacao : explicar
+  servidor ..> anotacoes
+  servidor ..> explicacao
+  explicacao ..> classificacao
+  explicacao ..> leitura
   pergunta ..> classificacao
   busca ..> bases
   bases ..> fontes

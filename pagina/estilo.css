@@ -310,3 +310,46 @@ aside{background:var(--papel)}
 /* o que se abre aparece de cima, para o olho achar de onde veio */
 @keyframes surge{from{opacity:0;translate:0 -4px}}
 @media (prefers-reduced-motion:no-preference){aside,.passo[open]>:not(summary),.menu[open]>div{animation:surge .15s ease-out}}
+
+/* leitor de PDF. grifos em tons claros, fora das cores dos assuntos e do verde do Claude */
+:root{--g-amarelo:#ffe45c;--g-laranja:#ffc08a;--g-rosa:#ffb3d1;--g-lilas:#d3c2ff;--g-azul:#a9e1f2}
+#leitor:not([hidden]){display:grid;padding:0;overflow:hidden}#pdf-aberto{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;min-width:0}
+#barra-do-leitor{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px var(--margem);border-bottom:1px solid var(--linha)}#barra-do-leitor input[type=number]{width:72px;padding:4px 8px}#barra-do-leitor a{margin-left:auto}
+.zoom{display:inline-flex;align-items:center;gap:8px}#zoom-do-pdf{min-width:48px;text-align:center}
+#aviso-do-leitor{margin:0;padding:8px var(--margem)}#aviso-do-leitor:empty{display:none}
+#moldura-do-pdf{position:relative;grid-row:3;min-height:0}#rolagem-do-pdf{position:absolute;inset:0;overflow:auto;background:var(--painel)}
+.pdfViewer{--page-margin:0 auto 12px;--page-border:1px solid var(--linha);--pdfViewer-padding-bottom:0;padding-top:12px}
+/* o PDF.js conta com a borda por fora: por dentro, ela espreme o desenho e borra a letra */
+.pdfViewer .page{box-sizing:content-box;left:var(--acerto-x,0);background-color:var(--cor-da-pagina)}.pdfViewer .canvasWrapper{isolation:isolate}
+.pdfViewer .canvasWrapper::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--cor-da-pagina);mix-blend-mode:multiply}
+/* o branco e o preto nao mudam; so o cinza da borda das letras escurece */
+.letra-forte .canvasWrapper canvas{filter:url(#escurece)}.so-filtro{position:absolute}
+#cor-da-pagina{display:inline-flex;align-items:center;gap:8px}
+.grifos{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}.grifos>div{position:absolute;border-radius:2px}
+.grifo{background:var(--grifo)}.grifo.de-nota{background:none;border-bottom:2px dashed #4d7a00}.marcado{outline:2px solid var(--t1);outline-offset:2px}
+#barra-do-grifo{position:fixed;z-index:15;display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--papel);border:1px solid var(--t1);border-radius:12px;box-shadow:0 8px 24px rgb(90 78 45/.24)}#barra-do-grifo select{max-width:180px;padding:4px 8px}
+.cores-do-grifo{display:flex;gap:8px}.cor-do-grifo{width:28px;height:28px;padding:0;border-radius:50%;background:var(--grifo)}.cor-do-grifo[aria-pressed=true]{outline:2px solid var(--t1);outline-offset:2px}
+.painel-do-leitor label{display:grid;gap:4px}.painel-do-leitor select{max-width:100%}.trecho-da-duvida{margin-bottom:12px}.trecho-da-duvida>span{display:block}.trecho-da-duvida button{padding:4px 0}
+.espera-do-claude{display:flex;align-items:center;gap:8px;margin-top:16px}.explicacao{margin-top:16px;padding:12px 16px;border:1px solid var(--linha);border-left:6px solid var(--claude);border-radius:8px}.explicacao h4{margin:0 0 8px}.explicacao p{margin:8px 0;overflow-wrap:anywhere}
+
+/* meus trechos: uma lista so, separada por grupo */
+#trechos{padding-top:24px}.lista-de-trechos{display:grid;gap:24px}#trechos .anotacao p{max-width:none}#trechos .anotacao .texto{font-size:var(--f-parte);max-height:none;overflow:visible;margin:12px 0}
+#trechos .anotacao{padding:12px 16px}#trechos .anotacao>.acoes{margin-top:12px;padding-top:8px;border-top:1px solid var(--linha)}#trechos .anotacao>.acoes>:last-child{margin-left:auto}
+/* anotacao da pessoa: guardada e em edicao tem as mesmas medidas */
+.minha-anotacao{margin:16px 0;border:1px solid var(--linha);border-radius:8px;background:var(--papel);overflow:clip}.minha-anotacao .cabeca{display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:4px 4px 0 16px;font-size:var(--f-nota);color:var(--t2)}.minha-anotacao .cabeca button{padding:0 12px;font-size:inherit;color:var(--t1)}
+#trechos .minha-anotacao p:not(.erro),.minha-anotacao textarea{margin:0;padding:4px 16px 12px;font-size:var(--f-parte);line-height:1.55}.minha-anotacao p{white-space:pre-line}.minha-anotacao .erro{margin:0;padding:0 16px 12px}
+.escrevendo{border-color:var(--controle);box-shadow:var(--sombra)}.escrevendo:focus-within{border-color:var(--t1)}.escrevendo label{display:block}
+.escrevendo textarea{display:block;border:0;border-radius:0;background:none;outline:none;field-sizing:content;min-height:calc(4.65em + 16px);max-height:40vh}
+.escrevendo .pe{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 16px;padding:8px 0;border-top:1px solid var(--linha);font-size:var(--f-nota)}.escrevendo .pe .s{margin-right:auto}.escrevendo .pe button{padding:2px 12px;font-size:inherit}
+.respostas-do-trecho{margin:12px 0 4px 16px}
+.grupo-de-trechos{padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--painel)}.grupo-de-trechos .cabeca{display:flex;align-items:center;gap:8px}.grupo-de-trechos h3{margin:0;font-size:var(--f-parte);overflow-wrap:anywhere}.grupo-de-trechos .cabeca button{margin-left:auto;padding:0 8px}
+.anotacao{margin-top:12px;padding:12px;border:1px solid var(--linha);border-left:8px solid var(--grifo);border-radius:8px;background:var(--papel);overflow-wrap:anywhere}
+.anotacao .alto{display:flex;align-items:center;gap:8px;font-size:var(--f-nota)}.anotacao .alto>button{flex:none;padding:1px 8px;font-size:inherit}.alca{cursor:grab;padding:0 8px;color:var(--t2)}
+.anotacao .texto{max-height:260px;overflow:auto;margin:4px 0 8px}.anotacao h4{margin:0 0 4px}.anotacao .texto p{margin:8px 0}
+:is(#ficha,#trechos) .anotacao blockquote{display:inline;background:color-mix(in srgb,var(--grifo) 55%,var(--papel));color:var(--t1);font-style:normal;line-height:1.55;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:1px 4px;border-radius:3px}
+.origem{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.origem>button{padding:1px 8px;border-left:6px solid var(--cor);font-size:inherit}
+.ligacoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ligacao{display:inline-flex;max-width:100%;border:1px solid var(--controle);border-radius:999px;overflow:clip;font-size:var(--f-nota)}.ligacao button{border:0;border-radius:0;padding:1px 8px;font-size:inherit;text-align:left}.ligacao button:first-child{background:color-mix(in srgb,var(--grifo) 45%,var(--papel))}.ligacao button:focus-visible{outline-offset:-2px}
+.anotacao>.acoes{margin-top:8px}.anotacao>.acoes :is(button:not(.cor-do-grifo),select){padding:2px 8px;font-size:var(--f-nota)}.anotacao>.acoes select{max-width:160px}.anotacao .cor-do-grifo{width:24px;height:24px}
+.saindo{opacity:.4}.cai-antes{box-shadow:0 -5px 0 -2px var(--t1)}.cai-no-fim{box-shadow:inset 0 -4px 0 var(--t1)}
+@keyframes acha{from{outline:4px solid var(--t1);outline-offset:3px}to{outline:4px solid transparent;outline-offset:3px}}.achada{animation:acha 2s ease-out}
+.para-ligar{max-height:40vh;overflow:auto}

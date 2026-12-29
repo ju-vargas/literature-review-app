@@ -4,7 +4,7 @@ const MAIS_PROXIMOS = 8;
 const COM_INDICE = ["cit", "ref", "tem", "ego"];
 
 function arrumaFicha() {
-  const fechada = estado.selecionado == null && !COM_INDICE.includes(estado.modo);
+  const fechada = estado.modo !== "lei" && estado.selecionado == null && !COM_INDICE.includes(estado.modo);
   if (document.body.classList.contains("sem-ficha") === fechada) return;
   document.body.classList.toggle("sem-ficha", fechada);
   aplicaSalvas();
@@ -13,6 +13,7 @@ function arrumaFicha() {
 function mostraFicha() {
   arrumaFicha();
   const ficha = $("#ficha");
+  if (estado.modo === "lei") return mostraPainelDoLeitor(ficha);
   ficha.replaceChildren();
   ficha.scrollTop = 0;
   if (estado.selecionado != null) mostraArtigo(ficha, nos[estado.selecionado]);
@@ -61,8 +62,7 @@ function links(n) {
     p.append(a, " ");
   };
   if (n.doi) link("Página do artigo", "https://doi.org/" + encodeURI(n.doi));
-  // pelo servidor, o navegador nao deixa abrir um endereco file://
-  if (n.pdf) link("Abrir PDF", temServidor ? "/pdf?chave=" + encodeURIComponent(chave(n)) : n.pdf);
+  if (n.pdf) p.append(botao("Ler o PDF", "", () => abreLeitor(chave(n))), " ");
   p.append(seloDoTexto(n));
   return p;
 }

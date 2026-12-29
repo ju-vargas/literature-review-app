@@ -20,11 +20,7 @@ function trechoCitado({ artigo, copia, pagina }) {
   const caixa = html("div", null, "trecho-citado"), pe = html("div", null, "fontes"), n = artigoDaChave.get(artigo);
   pe.append(html("span", "Trecho de", "s"), botaoDaFonte(artigo));
   if (n?.pdf) {
-    const a = html("a", pagina ? `PDF, página ${pagina}` : "Abrir PDF");
-    a.href = (temServidor ? "/pdf?chave=" + encodeURIComponent(artigo) : n.pdf) + (pagina ? "#page=" + pagina : "");
-    a.target = "_blank";
-    a.rel = "noopener";
-    pe.append(a);
+    pe.append(botao(pagina ? `Ver no PDF, p. ${pagina}` : "Ver no PDF", "", () => abreLeitor(artigo, { texto: copia, pagina })));
   }
   caixa.append(pe, html("blockquote", copia));
   return caixa;

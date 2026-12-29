@@ -2,7 +2,7 @@ import http.client, json, os, re, sys, tempfile, threading, time, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import alertas, bases, benchmarks, busca, citacoes, classificacao, colunas, config, confronto, consulta, grafo, grupos, leitura, marcas, matriz, pergunta, prisma, redundancia, servidor, sugestao, temas, termos, versoes
+from mapa import alertas, anotacoes, bases, benchmarks, busca, citacoes, classificacao, colunas, config, confronto, consulta, grafo, grupos, leitura, marcas, matriz, pergunta, prisma, redundancia, servidor, sugestao, temas, termos, versoes
 from mapa.cli import cria_leitor
 from mapa.tarefas import COM_CLAUDE, SEM_USAR_CLAUDE, Ocupado, Tarefas
 
@@ -33,6 +33,7 @@ class ComPasta(unittest.TestCase):
         self.troca(citacoes, CONTEXTOS=self.pasta / "contextos.json", INTENCOES=self.pasta / "intencoes.json", GERADOS=self.pasta)
         self.troca(redundancia, COMPARACOES=self.pasta / "comparacoes.json", GRAFO=self.pasta / "sem_grafo.json", GERADOS=self.pasta)
         self.troca(alertas, ALERTAS=self.pasta / "alertas.json")
+        self.troca(anotacoes, ANOTACOES=self.pasta / "anotacoes.json", GERADOS=self.pasta)
         self.troca(benchmarks, BENCHMARKS=self.pasta / "benchmarks.json")
         self.troca(prisma, BUSCAS=self.pasta / "buscas.json")
         self.troca(grupos, GRUPOS=self.pasta / "grupos.json")

@@ -41,6 +41,8 @@ def cria_leitor():
     c.add_argument("--refazer", action="store_true", help="cria outra divisao em grupos")
     c = comandos.add_parser("confrontar", help="compara um grupo de artigos que esperam decisao com o resumo da pesquisa (usa o plano do Claude)")
     c.add_argument("grupo", help="a posicao do grupo, a partir de 0, nenhum ou novos; - para ler da entrada, que aceita tambem um DOI por linha")
+    c = comandos.add_parser("explicar", help="tira uma duvida sobre um artigo aberto no leitor (usa o plano do Claude)")
+    c.add_argument("pedido", help="JSON com artigo, pergunta, trecho e entorno, ou - para ler da entrada")
     comandos.add_parser("avaliar", help="compara a skill com o gabarito (usa o plano do Claude)")
     comandos.add_parser("copiar", help="faz uma copia privada dos projetos, sem os PDFs, em outra pasta")
     return p
@@ -150,6 +152,9 @@ def roda(a):
     elif a.comando == "confrontar":
         from mapa.confronto import confronta
         confronta(sys.stdin.read() if a.grupo == "-" else a.grupo)
+    elif a.comando == "explicar":
+        from mapa.explicacao import explica
+        explica(sys.stdin.read() if a.pedido == "-" else a.pedido)
     elif a.comando == "avaliar":
         from mapa.avaliacao import avalia
         avalia()

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="chave" content="">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="estilo.css"></head><body>
+<link rel="stylesheet" href="pdfjs/visor.css"><link rel="stylesheet" href="estilo.css"></head><body>
 <div id="aviso" role="status" hidden></div>
 <div id="lateral">
   <div id="alto-do-menu"><h1 id="nome-do-projeto"></h1><button id="fecha-menu" class="do-menu" title="Fechar o menu" aria-label="Fechar o menu" aria-expanded="true" type="button" aria-controls="lateral"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
@@ -16,6 +16,7 @@
     <h2>Ler</h2>
     <button id="mf">Próximas leituras</button>
     <button id="ma">Artigos</button>
+    <button id="mg">Meus trechos</button>
     <button id="mt">Matriz</button>
     <h2>Analisar</h2>
     <button id="mc">Citações</button>
@@ -49,6 +50,21 @@
     <div id="prisma" class="painel" hidden></div>
     <div id="fila" class="painel" hidden></div>
     <div id="lista" class="painel" hidden></div>
+    <div id="leitor" class="painel" hidden>
+      <div id="pdf-aberto">
+        <div id="barra-do-leitor" role="toolbar" aria-label="Leitor de PDF">
+          <button id="volta-do-leitor" type="button">Voltar</button>
+          <label>Página <input id="pagina-do-pdf" type="number" min="1" value="1"> <span id="paginas-do-pdf"></span></label>
+          <span class="zoom"><button id="menos-zoom" type="button" aria-label="Diminuir">−</button><span id="zoom-do-pdf"></span><button id="mais-zoom" type="button" aria-label="Aumentar">+</button><button id="ajusta-zoom" type="button">Ajustar à largura</button></span>
+          <span id="cor-da-pagina" role="group" aria-label="Cor da página">Cor da página</span>
+          <label title="Escurece os traços finos. Desligue para ver fotos e figuras com o tom original."><input id="letra-forte" type="checkbox"> Letra mais forte</label>
+          <a id="outra-aba" target="_blank" rel="noopener">Abrir em outra aba</a>
+        </div>
+        <p id="aviso-do-leitor" role="status"></p>
+        <div id="moldura-do-pdf"><div id="rolagem-do-pdf" tabindex="0" aria-label="Páginas do PDF"><div class="pdfViewer"></div></div></div>
+      </div>
+    </div>
+    <div id="trechos" class="painel" hidden></div>
     <div id="tempo" class="painel" hidden></div>
     <div id="egos" class="painel" hidden></div>
     <div id="matriz" class="painel" hidden></div>
@@ -61,9 +77,11 @@
 <div id="divisa-esquerda" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
 <div id="divisa-direita" class="divisa" role="separator" aria-orientation="vertical" aria-label="Largura da ficha" tabindex="0" title="Arraste para mudar a largura. Dois cliques voltam ao padrão."></div>
 <div id="trecho" role="tooltip" hidden></div>
+<svg width="0" height="0" class="so-filtro" aria-hidden="true"><filter id="escurece" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="1.6"/><feFuncG type="gamma" exponent="1.6"/><feFuncB type="gamma" exponent="1.6"/></feComponentTransfer></filter></svg>
+<div id="barra-do-grifo" role="toolbar" aria-label="Trecho selecionado" hidden></div>
 <div id="dica"></div>
 <dialog id="dialogo"></dialog>
-<script src="projeto/projeto.js"></script><script src="projeto/dados.js"></script><script src="projeto/matriz.js"></script><script src="projeto/temas.js"></script><script src="projeto/respostas.js"></script><script src="projeto/contextos.js"></script><script src="projeto/comparacoes.js"></script><script src="projeto/benchmarks.js"></script><script src="projeto/tendencias.js"></script><script src="projeto/comunidades.js"></script><script src="projeto/leituras.js"></script><script src="projeto/marcas.js"></script><script src="projeto/candidatos.js"></script><script src="projeto/confrontos.js"></script>
+<script src="projeto/projeto.js"></script><script src="projeto/dados.js"></script><script src="projeto/matriz.js"></script><script src="projeto/temas.js"></script><script src="projeto/respostas.js"></script><script src="projeto/contextos.js"></script><script src="projeto/comparacoes.js"></script><script src="projeto/benchmarks.js"></script><script src="projeto/tendencias.js"></script><script src="projeto/comunidades.js"></script><script src="projeto/leituras.js"></script><script src="projeto/marcas.js"></script><script src="projeto/candidatos.js"></script><script src="projeto/confrontos.js"></script><script src="projeto/anotacoes.js"></script>
 <script src="js/base.js"></script>
 <script src="js/estado.js"></script>
 <script src="js/pecas.js"></script>
@@ -79,6 +97,11 @@
 <script src="js/servidor.js"></script>
 <script src="js/acoes.js"></script>
 <script src="js/formulario.js"></script>
+<script src="js/anotacoes.js"></script>
+<script src="js/trechos.js"></script>
+<script src="js/texto-do-pdf.js"></script>
+<script src="js/leitor.js"></script>
+<script src="js/painel-do-leitor.js"></script>
 <script src="js/duvida.js"></script>
 <script src="js/versoes.js"></script>
 <script src="js/alertas.js"></script>

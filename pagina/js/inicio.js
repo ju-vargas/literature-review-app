@@ -1,3 +1,4 @@
+// lei nao fica no menu: abre em Ler o PDF e nas citacoes
 const VISTAS = {
   ini: { botao: "#mi", painel: "#capa", abre: montaCapa, atualiza: atualizaCapa },
   pro: { botao: "#mj", painel: "#projeto", abre: montaProjeto, atualiza: () => {} },
@@ -5,6 +6,8 @@ const VISTAS = {
   pri: { botao: "#mp", painel: "#prisma", abre: montaPrisma, atualiza: () => {} },
   fil: { botao: "#mf", painel: "#fila", abre: montaFila, atualiza: montaFila },
   art: { botao: "#ma", painel: "#lista", abre: montaLista, atualiza: atualizaLista },
+  lei: { painel: "#leitor", abre: montaLeitor, atualiza: () => {} },
+  tre: { botao: "#mg", painel: "#trechos", abre: montaTrechos, atualiza: () => {} },
   cit: { botao: "#mc", abre: desenhaGrafo, atualiza: realcaGrafo },
   ref: { botao: "#mr", abre: desenhaGrafo, atualiza: realcaGrafo },
   tem: { botao: "#me", painel: "#tempo", abre: montaTempo, atualiza: atualizaTempo },
@@ -28,12 +31,17 @@ function seleciona(id) {
 
 function trocaModo(modo) {
   estado.modo = modo;
+  if (leitor.recarregar && modo !== "lei") {
+    guardaEstado();
+    location.reload();
+    return;
+  }
   for (const [m, vista] of Object.entries(VISTAS)) {
-    $(vista.botao).setAttribute("aria-pressed", m === modo);
+    if (vista.botao) $(vista.botao).setAttribute("aria-pressed", m === modo);
     if (vista.painel) $(vista.painel).hidden = m !== modo;
   }
-  $("#titulo").textContent = $(VISTAS[modo].botao).firstChild.textContent; // sem o selo
-  const semFiltros = ["ini", "pro", "bus", "pri", "ten", "equ"].includes(modo);
+  if (VISTAS[modo].botao) $("#titulo").textContent = $(VISTAS[modo].botao).firstChild.textContent; // sem o selo
+  const semFiltros = ["ini", "pro", "bus", "pri", "ten", "equ", "lei", "tre"].includes(modo);
   $(".controles").hidden = semFiltros;
   $("#lm").hidden = modo !== "ref";
   $("#lt").hidden = modo !== "tem";
@@ -41,6 +49,8 @@ function trocaModo(modo) {
   $("#nota").textContent = "";
   escondeDica();
   escondeTrecho();
+  escondeBarraDoGrifo();
+  mostraAviso();
   arrumaFicha(); // antes de abrir: a largura que sobra depende dela
   mostraAcoes(); // antes de abrir: os botoes mudam a altura que sobra para o desenho
   VISTAS[modo].abre();
@@ -82,18 +92,20 @@ function trocaCores(criterio) {
 
 /** A pagina recarrega quando uma tarefa termina; vista, cores e artigo escolhido voltam como estavam. */
 function guardaEstado() {
-  const { modo, cores, selecionado, duvida, rascunho, abas: abertas, modoDaDuvida } = estado, separar = $("#separar").checked;
-  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, abas: abertas, modoDaDuvida, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
+  const { modo, cores, selecionado, duvida, rascunho, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho } = estado, separar = $("#separar").checked;
+  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
     paraBaixar: [...estado.paraBaixar].map(id => chave(nos[id])), paraComparar: [...estado.paraComparar] }));
 }
 
 function retomaEstado() {
-  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", dobras = [], abas: abertas = {}, modoDaDuvida } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
+  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", dobras = [], abas: abertas = {}, modoDaDuvida, leitor: aberto = null, antesDoLeitor = "art", zoomDoLeitor = "page-width", explicacao = null, grupoDoTrecho = "" } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
   $("#separar").checked = separar;
   if (modo in VISTAS) estado.modo = modo;
+  if (modo === "lei" && !(temServidor && artigoDaChave.get(aberto?.artigo)?.pdf)) estado.modo = antesDoLeitor in VISTAS ? antesDoLeitor : "art";
   if (cores in GRUPOS) estado.cores = cores;
   estado.duvida = duvida;
   estado.rascunho = rascunho;
+  Object.assign(estado, { leitor: artigoDaChave.has(aberto?.artigo) ? aberto : null, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho: anotacoes.grupos.some(g => g.id === grupoDoTrecho) ? grupoDoTrecho : "" });
   estado.abas = abertas;
   if (modoDaDuvida in EXPLICA_DUVIDA) estado.modoDaDuvida = modoDaDuvida;
   estado.dobras = new Set(dobras);
@@ -120,6 +132,7 @@ $("#nome-do-projeto").textContent = PROJETO.nome;
 document.title = PROJETO.nome + " · Pesquisa bibliográfica";
 $("#trocar").hidden = !temServidor;
 retomaEstado();
+preparaLeitor();
 addEventListener("pagehide", guardaEstado);
 mostraLegenda();
 $("#cores").value = estado.cores; // o navegador pode lembrar a escolha anterior ao recarregar
@@ -127,7 +140,7 @@ $("#vm").textContent = $("#min").value;
 $("#todas").onchange = atualizaVista;
 $("#separar").onchange = () => VISTAS[estado.modo].abre();
 $("#cores").onchange = () => trocaCores($("#cores").value);
-for (const m in VISTAS) $(VISTAS[m].botao).onclick = () => trocaModo(m);
+for (const m in VISTAS) if (VISTAS[m].botao) $(VISTAS[m].botao).onclick = () => trocaModo(m);
 $("#min").oninput = () => { $("#vm").textContent = $("#min").value; desenhaGrafo(); };
 $("#q").oninput = atualizaVista;
 let esperaResize;

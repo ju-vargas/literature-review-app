@@ -1,5 +1,5 @@
 """Roda as acoes da pagina, uma por vez, como comandos separados que podem ser cancelados."""
-import itertools, os, signal, subprocess, sys, tempfile, threading
+import itertools, json, os, signal, subprocess, sys, tempfile, threading
 from mapa.classificacao import SEM_CLAUDE
 from mapa.config import RAIZ
 
@@ -21,6 +21,7 @@ COM_CLAUDE = {
     "separar": [["separar"]],
     "reseparar": [["separar", "--refazer"]],
     "confrontar": [["confrontar", "-"]],
+    "explicar": [["explicar", "-"]],
 }
 SEM_USAR_CLAUDE = {
     "atualizar": [["identificar"], ["coletar"]],
@@ -32,6 +33,7 @@ SEM_USAR_CLAUDE = {
     "copiar": [["copiar"]],
 }
 LINHAS_GUARDADAS = 400
+RESULTADO = "RESULTADO "  # comeca a linha que leva a resposta, em JSON, direto para a pagina
 PRAZO_PARA_SAIR = 3
 
 
@@ -92,6 +94,9 @@ class Tarefas:
 
     def _anota(self, texto):
         with self.trava:
+            if texto.startswith(RESULTADO):
+                self.atual["resultado"] = json.loads(texto.removeprefix(RESULTADO))
+                return
             self.atual["mensagens"] = [*self.atual["mensagens"], texto][-LINHAS_GUARDADAS:]
 
     def cancela(self):

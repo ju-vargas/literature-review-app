@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import url2pathname
-from mapa import acervo, agenda, alertas, benchmarks, busca, citacoes, colunas, comunidades, confronto, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, versoes
+from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, versoes
 from mapa.avaliacao import GABARITO
 from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
 from mapa.config import CONTEXTOS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
@@ -20,7 +20,7 @@ from mapa.trava import EmUso, travado
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 PERGUNTAS = ("perguntar", "consultar", "consultarLidos")
 MAIOR_PEDIDO = 5_000_000
-LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=40, pergunta_da_coluna=500, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000)  # em caracteres; a pagina recebe em /api/estado
+LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=40, pergunta_da_coluna=500, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000, titulo_do_grupo=anotacoes.TITULO, rotulo=anotacoes.ROTULO, anotacao=anotacoes.TEXTO)  # em caracteres; a pagina recebe em /api/estado
 
 
 def falta(chave, tipo, modelo, perguntas, refazer=False):
@@ -46,6 +46,7 @@ def previas(nos):
     contas["confrontar"] = uma(MODELO_PERGUNTAR, len(busca.pendentes()))  # a pagina mostra so os escolhidos
     if {c for c, _ in GABARITO} <= {chave_artigo(n) for n in todos}:  # o gabarito e do TCC
         contas["avaliar"] = dict(modelo=" e ".join(MODELOS_AVALIADOS), artigos=len({c for c, _ in GABARITO}), chamadas=avaliar)
+    contas["explicar"] = uma(MODELO_PERGUNTAR, 1)
     esperam, pares = len(citacoes.sem_intencao()), len(redundancia.sem_comparacao())
     contas["intencoes"] = dict(modelo=MODELO_PERGUNTAR, artigos=esperam, chamadas=-(-esperam // citacoes.POR_CHAMADA))
     contas["comparar"] = dict(modelo=MODELO_PERGUNTAR, artigos=pares, chamadas=pares)
@@ -82,7 +83,7 @@ class Pedido(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/termos": self.muda_termos, "/api/decidir": self.decide,
-                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas})
+                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas, "/api/anotacoes": self.muda_anotacoes})
         if self.server.proximo:  # so depois de responder
             self.server.shutdown()
 
@@ -191,6 +192,8 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, "Escreva antes o resumo da pesquisa, na tela Projeto. Nada foi enviado ao Claude.")
         if acao == "confrontar" and not self.pode_confrontar(entrada):
             raise Erro(400, "Os artigos escolhidos não esperam mais decisão neste grupo. Recarregue a página. Nada foi enviado ao Claude.")
+        if acao == "explicar":
+            self.confere_duvida(entrada)
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
         except Ocupado:
@@ -202,6 +205,14 @@ class Pedido(BaseHTTPRequestHandler):
             return bool(confronto.escolhidos(entrada)[1])
         except ValueError:
             return False
+
+    def confere_duvida(self, entrada):
+        try:
+            no, _, trecho, _ = explicacao.le_pedido(entrada, self.nos())
+            if not trecho:
+                explicacao.texto_do_artigo(no)
+        except ValueError as e:
+            raise Erro(400, f"{e} Nada foi enviado ao Claude.")
 
     def cancela(self):
         self.server.tarefas.cancela()
@@ -301,6 +312,22 @@ class Pedido(BaseHTTPRequestHandler):
                 marcas.marca(chave, qual, pedido.get("ligada") == "sim")
         return self.estado()
 
+    def muda_anotacoes(self):
+        """Pode acontecer durante uma tarefa: so a pagina grava este arquivo."""
+        pedido = self.corpo()
+        try:
+            dados = json.loads(pedido.get("dados", "{}"))
+            if not isinstance(dados, dict):
+                raise ValueError("Pedido inválido.")
+            if pedido.get("acao") in ("grifar", "anotar") and dados.get("artigo") not in [chave_artigo(n) for n in self.nos()]:
+                raise ValueError("Artigo fora da pesquisa. Recarregue a página.")
+            with self.server.tarefas.trava:
+                return anotacoes.muda(pedido.get("acao"), dados)
+        except json.JSONDecodeError:
+            raise Erro(400, "Pedido inválido.")
+        except ValueError as e:
+            raise Erro(400, str(e))
+
     def projetos(self):
         return dict(atual=PROJETO, limites=LIMITES, projetos=[projetos.conta(id) for id in projetos.lista()])
 
@@ -359,6 +386,7 @@ def abre(porta, com_navegador):
         projetos.publica(PROJETO)
         projetos.marca_atual(PROJETO)
         leitura.atualiza()
+        anotacoes.atualiza()
         if GRAFO.exists() and not CONTEXTOS.exists():
             citacoes.atualiza()
         if GRAFO.exists():

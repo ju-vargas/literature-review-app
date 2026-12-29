@@ -55,6 +55,11 @@ flowchart LR
   perguntar <--> respostas[("dados/respostas.json")]
   perguntar --> respostasjs["pagina/respostas.js"]
   respostasjs --> pagina
+  textos -->|"sem trecho selecionado"| explicar(["explicar<br/>explicacao.py"])
+  explicar <--> claude11{{"Claude Code<br/>skill /explicar-trecho"}}
+  explicar -->|"não fica salvo"| pagina
+  servidor <-->|"grifar, anotar, agrupar e ligar"| anotacoes[("dados/anotacoes.json")]
+  anotacoes --> pagina
   textos --> benchmarks(["benchmarks<br/>benchmarks.py"])
   benchmarks <--> claude9{{"Claude Code<br/>skill /extrair-benchmarks"}}
   benchmarks <--> benchmarksjson[("dados/benchmarks.json")]

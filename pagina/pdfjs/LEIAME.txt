@@ -1,0 +1,2 @@
+PDF.js 6.5.438 (pdfjs-dist), da Mozilla, licença Apache-2.0. Fica aqui para o leitor funcionar sem internet.
+visor.css é uma parte de web/pdf_viewer.css. Para atualizar, copie os mesmos arquivos da versão nova do pacote pdfjs-dist.

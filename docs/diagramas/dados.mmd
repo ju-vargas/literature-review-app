@@ -88,6 +88,33 @@ classDiagram
     +dict[] leituras
     +str limites
   }
+  class Anotacao {
+    <<anotacoes.json>>
+    +str id
+    +str tipo
+    +str artigo
+    +str texto
+    +str pergunta
+    +str cor
+    +int pagina
+    +dict ancora
+    +str resposta_de
+    +str anotacao
+    +str grupo
+    +int ordem
+  }
+  class GrupoDeTrechos {
+    <<anotacoes.json>>
+    +str id
+    +str titulo
+    +int ordem
+  }
+  class LigacaoDeTrechos {
+    <<anotacoes.json>>
+    +str origem
+    +str destino
+    +str rotulo
+  }
   class Grafo {
     <<grafo.json>>
     +No[] nos
@@ -187,6 +214,9 @@ classDiagram
   Busca "*" --> "*" Candidato : conta
   Marcas "1" --> "*" No : chave = DOI
   RespostaDoAcervo "*" --> "*" No : chave = DOI
+  Anotacao "*" --> "1" No : chave = DOI
+  GrupoDeTrechos "0..1" --> "*" Anotacao : reúne
+  LigacaoDeTrechos "*" --> "2" Anotacao : origem e destino
   Divisao "1" *-- "*" Tema
   Divisao "1" --> "*" No : chave = DOI
   Grafo "1" *-- "*" No

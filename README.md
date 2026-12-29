@@ -26,6 +26,8 @@ Na primeira vez que você abre esta versão, a pesquisa que ficava em `dados/` �
 - **PRISMA**: o diagrama PRISMA 2020, contado a partir das suas buscas e decisões, com **Baixar SVG**. No alto, o mesmo caminho em três números: encontrados, de fora e incluídos. Buscas feitas antes desta versão não entram na contagem.
 - **Próximas leituras**: os artigos por ler, numerados, começando pelos que os seus essenciais citam ou que ligam dois assuntos, com o motivo. Avisa quando um artigo parece continuar outro que você já leu.
 - **Artigos**: a lista completa. Em cada artigo, marque se vai **usar**, se **já leu**, se é **essencial**, se já foi **fichado** e se ele entra no CSV. A coluna **Texto** mostra se há `.md`, só PDF ou se falta buscar, com o link do artigo.
+- **Leitor de PDF**: não fica no menu; abre em **Ler o PDF**, na ficha do artigo, e ao clicar em uma citação. **Cor da página** troca o fundo do PDF (branco, creme, sépia ou cinza) sem mudar o arquivo, e a escolha fica guardada no navegador. **Letra mais forte** escurece os traços finos do texto; desligue para ver fotos e figuras com o tom original. O gesto de pinça no touchpad, ou Ctrl com a roda do mouse, muda o zoom do PDF, e a página é redesenhada com nitidez no tamanho novo. Selecione um texto e escolha uma cor para guardar o trecho; ao lado ficam os trechos do artigo e o **Perguntar ao Claude**. Uma seleção que passa de uma página vira dois trechos ligados. Clicar em um grifo põe o trecho dele em **Trecho selecionado**, pronto para perguntar ao Claude; **Ver o cartão** leva ao cartão dele.
+- **Meus trechos**: os grifos e as respostas salvas, de todos os artigos, em uma lista separada pelos grupos que você criar. Arraste pela alça ⠿ para mudar a ordem ou o grupo; **Ligar a outro trecho** une dois trechos. **Anotar** abre uma caixa de texto no próprio cartão, da citação ou da resposta; ele aparece só em Meus trechos. A resposta do Claude sobre um trecho grifado fica dentro do cartão da citação e muda de grupo com ela; se a citação for excluída, a resposta continua na lista. A cor, o grupo e **Excluir** (na hora; só pede confirmação se houver uma anotação sua) ficam no próprio cartão, aqui e ao lado do PDF. A ligação aparece nos dois cartões e leva ao outro. Excluir um grupo não apaga os trechos: eles voltam para Sem grupo.
 - **Citações** e **Referências em comum**: grafos com cada grupo em uma área própria. Desmarque **Separar os grupos** para ver o grafo livre. Dá para arrastar os artigos.
 - **Linha do tempo**: um ano por linha e um grupo por coluna. A linha preta numerada é o caminho principal (*main path*, peso SPC): a rota de citações mais percorrida, boa como ordem de leitura. Só vê o que está na pesquisa e não prova que os outros artigos são dispensáveis. Clique em um artigo para ver só as citações dele.
 - **Vizinhanças**: um quadro por artigo, com quem ele cita e quem o cita. As posições são as mesmas em todos.
@@ -74,10 +76,11 @@ A OpenAlex às vezes recusa buscas sem chave. A busca segue com as outras bases,
 
 ## Ações
 
-**Botões verdes usam o Claude** e gastam o plano da sua conta. Antes de rodar, uma janela mostra o modelo, quantas chamadas serão feitas e o que será enviado. Enquanto o Claude trabalha, uma faixa verde fica no topo, com o botão de cancelar. Nenhum outro botão chama o Claude.
+**Botões verdes usam o Claude** e gastam o plano da sua conta. Antes de rodar, uma janela mostra o modelo, quantas chamadas serão feitas e o que será enviado. No Leitor de PDF não há janela: isso está escrito ao lado do botão. Enquanto o Claude trabalha, uma faixa verde fica no topo, com o botão de cancelar. Nenhum outro botão chama o Claude.
 
 - **Perguntar aos meus artigos**, no Início (`perguntar "..."`): lê os títulos e resumos dos artigos em uso, responde, aponta os artigos que sustentam cada parte e diz quais ler por inteiro (Sonnet). Não lê os PDFs.
 - **Perguntar aos textos completos**, no Início (`consultar "..."`): procura no texto dos artigos, neste computador, e responde só com os trechos achados (Sonnet, duas chamadas). Cada citação é conferida no texto, e a que não existe é retirada. O link abre o PDF na página. **Perguntar só aos que li** (`consultar --lidos`) usa os lidos e fichados.
+- **Perguntar**, no Leitor de PDF (`explicar`): tira uma dúvida sobre o artigo aberto (Sonnet, uma chamada). Com um trecho selecionado, lê o trecho e a página em volta; sem trecho, lê o texto do artigo, sem as referências. A resposta não fica salva, a não ser que você use **Salvar como anotação**.
 - **Ver a intenção das citações**, em Citações (`intencoes`): lê as frases em que um artigo cita outro e separa em apoio, extensão, crítica ou contexto, com uma chamada a cada 25 citações (Sonnet). As frases são achadas sem IA, em **Adicionar PDFs da pasta**, e aparecem na ficha mesmo sem esta ação.
 - **Comparar com o que já li**, em Próximas leituras (`comparar`): diz o que muda no método e nos resultados, uma chamada por par suspeito (Sonnet).
 - **Ver como os artigos são avaliados**, em Tendências (`benchmarks`): lista plataformas, cenários e algoritmos de comparação, com a frase de cada um conferida no texto. Uma chamada a cada 3 artigos (Sonnet).
@@ -113,6 +116,7 @@ Toda tarefa que o programa pede ao Claude é uma skill, em `.claude/skills/`. Pa
 - `perguntar-acervo`: responde com títulos e resumos.
 - `buscar-nos-textos`: transforma a pergunta em palavras a procurar.
 - `responder-com-trechos`: responde com trechos literais.
+- `explicar-trecho`: tira uma dúvida sobre o artigo aberto no leitor.
 - `sugerir-termos`: sugere termos de pesquisa.
 - `agrupar-artigos`: separa artigos por assunto.
 - `classificar-artigo`: preenche a matriz. Mudar esta marca as respostas atuais como antigas.
@@ -127,15 +131,15 @@ Diagramas em [docs/arquitetura.md](docs/arquitetura.md).
 - `mapa/projetos.py`: cria, lista e escolhe os projetos.
 - `mapa/config.py`: caminhos do projeto aberto e modelos. No resto deste texto, `dados/` é a pasta de dados desse projeto.
 - `mapa/perguntas.json`: as colunas iniciais da matriz. As suas mudanças ficam em `dados/perguntas.json`. O gabarito em `mapa/avaliacao.py` usa as iniciais; os testes acusam se os nomes não baterem.
-- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `caminho.py`, `linhas.py`, `classificacao.py`, `colunas.py`, `matriz.py`, `temas.py`, `termos.py`, `sugestao.py`, `consulta.py`, `bases.py`, `busca.py`, `versoes.py`, `prisma.py`, `leitura.py`, `trechos.py`, `citacoes.py`, `redundancia.py`, `benchmarks.py`, `tendencias.py`, `comunidades.py`, `alertas.py`, `grupos.py`, `confronto.py`, `pergunta.py`, `marcas.py`, `latex.py`: uma etapa cada.
+- `mapa/acervo.py`, `fontes.py`, `grafo.py`, `caminho.py`, `linhas.py`, `classificacao.py`, `colunas.py`, `matriz.py`, `temas.py`, `termos.py`, `sugestao.py`, `consulta.py`, `bases.py`, `busca.py`, `versoes.py`, `prisma.py`, `leitura.py`, `trechos.py`, `citacoes.py`, `redundancia.py`, `benchmarks.py`, `tendencias.py`, `comunidades.py`, `alertas.py`, `grupos.py`, `confronto.py`, `pergunta.py`, `explicacao.py`, `anotacoes.py`, `marcas.py`, `latex.py`: uma etapa cada.
 - `mapa/agenda.py`: liga e desliga o agendamento semanal. `trava.py` impede que os alertas e a página gravem ao mesmo tempo.
 - `mapa/servidor.py` e `tarefas.py`: ligam os botões aos comandos. Só rodam as ações listadas em `tarefas.py`.
-- `pagina/js/` e `pagina/estilo.css`: código da página. Os dados que ela lê são gerados em `projetos/<nome>/pagina/`; `pagina/projeto` é um atalho para a pasta do último projeto usado.
+- `pagina/js/` e `pagina/estilo.css`: código da página. `pagina/pdfjs/` é o PDF.js, da Mozilla (Apache-2.0), que desenha os PDFs sem internet. Os dados que ela lê são gerados em `projetos/<nome>/pagina/`; `pagina/projeto` é um atalho para a pasta do último projeto usado.
 
 O nome do PDF precisa ser o título do artigo; exceções ficam em `titulos`, no `projeto.json` do projeto.
 
 ## Privacidade
 
 A página só é servida neste computador, e outros sites não conseguem ler os dados nem acionar os botões.
-Só títulos, DOIs, os termos aprovados e os códigos dos autores que você segue são enviados às bases (OpenAlex, Semantic Scholar, Crossref e arXiv). Os resumos dos artigos, o resumo da sua pesquisa e as suas perguntas vão ao Claude. Os PDFs inteiros, não. Quatro ações enviam partes do texto dos artigos: **Perguntar aos textos completos** (até 24 trechos), **Ver a intenção das citações** (as frases com citação), **Ver como os artigos são avaliados** (até 6 trechos de cada um) e **Comparar com o que já li** (o começo e o fim dos dois artigos). A classificação de texto completo envia o arquivo que você escolher. A janela de confirmação sempre diz o que vai ser enviado.
+Só títulos, DOIs, os termos aprovados e os códigos dos autores que você segue são enviados às bases (OpenAlex, Semantic Scholar, Crossref e arXiv). Os resumos dos artigos, o resumo da sua pesquisa e as suas perguntas vão ao Claude. Os arquivos PDF, não. Cinco ações enviam texto dos artigos: **Perguntar**, no Leitor de PDF (o trecho selecionado, com até 3 mil caracteres em volta, ou, sem trecho, o texto do artigo até 60 mil caracteres), **Perguntar aos textos completos** (até 24 trechos), **Ver a intenção das citações** (as frases com citação), **Ver como os artigos são avaliados** (até 6 trechos de cada um) e **Comparar com o que já li** (o começo e o fim dos dois artigos). A classificação de texto completo envia o arquivo que você escolher. A janela de confirmação sempre diz o que vai ser enviado.
 Os resumos podem ser das editoras: não publique a página nem a pasta `projetos/`.

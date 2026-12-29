@@ -1,5 +1,5 @@
 const RESUMOS = "o título e o resumo de cada um";
-/** Tudo o que os botoes fazem. Com "envia", a acao usa o Claude e sempre pede confirmacao. */
+/** Tudo o que os botoes fazem. Com "envia", a acao usa o Claude e pede confirmacao. No leitor nao ha janela: o painel ja diz o que vai ser enviado. */
 const ACOES = {
   perguntar: { nome: "Perguntar aos meus artigos", envia: `a sua dúvida e, dos artigos em uso, ${RESUMOS}` },
   consultar: { nome: "Perguntar aos textos completos", conta: true, envia: "a sua dúvida e até 24 trechos, de uns 1.200 caracteres cada, tirados do texto dos artigos em uso", nada: "Nenhum artigo tem texto disponível.",
@@ -17,6 +17,7 @@ const ACOES = {
   reseparar: { nome: "Refazer os grupos", conta: true, envia: `dos artigos que esperam decisão, ${RESUMOS}`, nada: "Nenhum artigo espera decisão.", explica: "Cria outra divisão. Os grupos atuais serão substituídos, e as comparações com a sua pesquisa deixam de aparecer nos grupos que mudarem de nome." },
   confrontar: { nome: "Comparar com a minha pesquisa", envia: `o resumo da sua pesquisa (o texto da tela Projeto) e, dos artigos selecionados, ${RESUMOS}`,
     explica: "Mostra o que está perto do que você fez, o que pressiona suas escolhas, ideias para as suas limitações, a tendência que se repete e quais olhar primeiro. Não aceita nem recusa nada." },
+  explicar: { nome: "Perguntar sobre o artigo", envia: "a dúvida, o título e o resumo do artigo aberto e o trecho selecionado ou, sem trecho, o texto dele" },
   classificar: { nome: "Preencher a matriz", conta: true, envia: `as perguntas sem resposta e, dos artigos, ${RESUMOS}`, nada: "A matriz está completa." },
   agrupar: { nome: "Separar artigos novos por assunto", conta: true, envia: RESUMOS, nada: "Todos os artigos já foram separados por assunto." },
   reclassificar: { nome: "Refazer respostas antigas", conta: true, envia: `as perguntas das colunas e, dos artigos, ${RESUMOS}`, nada: "Todas as respostas são da versão atual da skill.",
@@ -43,7 +44,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Acoes de cada vista. As de "novas" so aparecem quando ha algo a fazer; as de "mais" ficam no menu. */
 const DA_DIVISAO = { novas: ["agrupar"], mais: ["reagrupar"] };
-const ACOES_DA_VISTA = { ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["classificar"], mais: ["reclassificar", "avaliar"] } };
+const ACOES_DA_VISTA = { ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, lei: {}, tre: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["classificar"], mais: ["reclassificar", "avaliar"] } };
 const VISTAS_COM_GRUPO = ["cit", "ref", "tem", "ego"];
 const pendentes = acao => situacao.previas?.[acao]?.chamadas || 0;
 
@@ -54,7 +55,7 @@ function mostraAcoes() {
   const novas = [...(daVista.novas || []), ...(daDivisao.novas || [])], mais = [...(daVista.mais || []), ...(daDivisao.mais || [])];
   const editar = botao("Editar colunas", "", abreColunas);
   editar.disabled = !podeAgir();
-  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
+  $("#acoes-vista").replaceChildren(...(estado.modo === "mat" ? [editar] : estado.modo === "art" ? [botaoDoCsv()] : estado.modo === "pro" ? [botaoDeEditarProjeto()] : estado.modo === "tre" ? [botaoDoNovoGrupo()] : []), ...novas.filter(pendentes).map(botaoDaAcao), ...(mais.length ? [menu("Refazer", mais.filter(a => !situacao.previas || a in situacao.previas))] : []));
   $("#mt").replaceChildren("Matriz", ...(pendentes("classificar") ? [html("span", `${pendentes("classificar")} a preencher`, "selo")] : []));
   $("#mb").replaceChildren("Buscar artigos", ...(aDecidir() ? [html("span", `${aDecidir()} a decidir`, "selo")] : []));
   $("#desligado").textContent = !temServidor ? "Botões desligados: a página foi aberta direto do disco. Para usá-los, rode python3 -m mapa abrir."
@@ -93,7 +94,7 @@ function botaoDaAcao(acao) {
   return b;
 }
 
-/** Nada vai ao Claude sem passar por aqui. O texto e o que a acao precisa: a duvida ou os artigos escolhidos, que chegam tambem em artigos. */
+/** Fora do leitor, nada vai ao Claude sem passar por aqui. O texto e o que a acao precisa: a duvida ou os artigos escolhidos, que chegam tambem em artigos. */
 function confirma(acao, { doi, curto, texto: escrito, artigos: escolhidos, ancora } = {}) {
   const { nome, envia, explica } = ACOES[acao], { modelo, artigos, chamadas } = situacao.previas[acao];
   const erro = html("p", "", "erro"), entrada = acao === "texto" ? campoDeArquivo() : null, quantos = escolhidos?.length ?? artigos;
@@ -176,13 +177,19 @@ async function consulta() {
     semResposta = e.message;
     situacao.tarefa = null;
   }
+  if (situacao.tarefa?.acao === "explicar" && !rodando()) recebeExplicacao(situacao.tarefa);
   if (antes && situacao.tarefa && !rodando()) return terminou(situacao.tarefa);
   mostraSituacao();
   if (rodando()) acompanha();
 }
 
-/** Recarrega para ler os dados novos, mas espera se houver uma janela aberta. */
+/** Recarrega para ler os dados novos, mas espera se houver uma janela aberta ou um PDF em leitura. */
 function terminou({ acao, estado: fim }) {
+  if (acao === "explicar" || estado.modo === "lei") {
+    leitor.recarregar ||= acao !== "explicar";
+    mostraSituacao();
+    return;
+  }
   let [modo, onde] = { perguntar: ["ini", "respostas"], consultar: ["ini", "respostas"], consultarLidos: ["ini", "respostas"], comparar: ["fil", "fila"], tendencias: ["ten", "tendencias"], benchmarks: ["ten", "tendencias"], sugerir: ["bus", "termos"], ...Object.fromEntries(["buscar", "novidades", "separar", "reseparar", "vigiar"].map(a => [a, ["bus", "candidatos"]])) }[acao] || [];
   if (acao === "confrontar") [modo, onde] = ["bus", sessionStorage.getItem("grupoComparado") || "candidatos"];
   if (acao === "sugerir") estado.abas.termos = "sugeridos";
@@ -200,7 +207,8 @@ function terminou({ acao, estado: fim }) {
 function mostraSituacao() {
   const { tarefa, previas } = situacao, agora = JSON.stringify([tarefa?.id, tarefa?.estado, previas, semResposta]);
   if (agora === desenhado) {
-    if (rodando()) $("#aviso .ultima").textContent = tarefa.mensagens.at(-1) || "";
+    const ultima = $("#aviso .ultima");
+    if (rodando() && ultima) ultima.textContent = tarefa.mensagens.at(-1) || "";
     return;
   }
   desenhado = agora;
@@ -214,12 +222,12 @@ function mostraSituacao() {
   if (estado.modo === "fil") montaFila();
   if (estado.modo === "mat") $(".mais-colunas button").disabled = !podeAgir();
   if (estado.modo === "ten") montaTendencias();
-  if (estado.selecionado != null) mostraFicha();
+  if (estado.selecionado != null || estado.modo === "lei") mostraFicha();
 }
 
 function mostraAviso() {
   const aviso = $("#aviso"), t = situacao.tarefa;
-  aviso.hidden = !t || (!rodando() && sessionStorage.getItem("avisoFechado") === `${CHAVE_DA_SESSAO}${t.id}`);
+  aviso.hidden = !t || (t.acao === "explicar" && estado.modo === "lei") || (!rodando() && sessionStorage.getItem("avisoFechado") === `${CHAVE_DA_SESSAO}${t.id}`);
   if (aviso.hidden) return;
   const { nome } = ACOES[t.acao], mensagens = botao("Ver mensagens", "", () => abreDialogo(nome, [html("pre", situacao.tarefa?.mensagens.join("\n") || "Nenhuma mensagem ainda.")], [], { larga: true }));
   aviso.classList.toggle("claude", t.claude && rodando());

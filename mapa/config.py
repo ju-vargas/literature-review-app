@@ -32,6 +32,7 @@ CONFRONTOS = DADOS / "confrontos.json"  # cada grupo de candidatos comparado com
 BENCHMARKS = DADOS / "benchmarks.json"
 TENDENCIAS = DADOS / "tendencias.json"
 ALERTAS = DADOS / "alertas.json"
+ANOTACOES = DADOS / "anotacoes.json"  # trechos grifados, respostas salvas, os grupos e as ligacoes
 RESUMO = PASTA / "resumo.txt"  # vai ao Claude quando ele sugere termos ou compara um grupo com a pesquisa
 GERADOS = PASTA / "pagina"  # os .js com os dados que a pagina le
 ACERVO = projetos.acervo(PROJETO)
