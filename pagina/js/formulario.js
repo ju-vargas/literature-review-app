@@ -5,18 +5,18 @@ const CAMPOS_DO_PROJETO = {
   bib: { rotulo: "Arquivo .bib", limite: 1000, explica: "Opcional. Mantém as suas chaves de citação. Os .bib que já estão na pasta dos PDFs são lidos sozinhos." },
 };
 
-/** Janela para criar ou editar um projeto. Se guardar der erro, ela continua aberta com o que foi escrito. */
-function abreFormulario(titulo, verbo, valores, aoGuardar, campos = Object.keys(CAMPOS_DO_PROJETO)) {
+/** Se guardar der erro, o que foi escrito continua nos campos. */
+function montaFormulario(verbo, valores, aoGuardar, campos = Object.keys(CAMPOS_DO_PROJETO)) {
   const formulario = html("form", null, "formulario"), erro = html("p", "", "erro"), controles = {};
   formulario.id = "formulario";
   erro.setAttribute("role", "alert");
   for (const [id, { rotulo, limite, obrigatorio, longo, explica }] of Object.entries(CAMPOS_DO_PROJETO).filter(([id]) => campos.includes(id))) {
-    const caixa = html("label", rotulo), controle = html(longo ? "textarea" : "input");
+    const caixa = html("label"), controle = html(longo ? "textarea" : "input");
     controle.value = valores[id] || "";
     controle.maxLength = limite;
     controle.required = !!obrigatorio;
     if (longo) controle.rows = 7;
-    caixa.append(controle, ...(explica ? [html("span", explica, "s")] : []));
+    caixa.append(html("span", rotulo, "rotulo"), controle, ...(explica ? [html("span", explica, "s")] : []));
     controles[id] = controle;
     formulario.append(caixa);
   }
@@ -32,7 +32,13 @@ function abreFormulario(titulo, verbo, valores, aoGuardar, campos = Object.keys(
       guardar.disabled = false;
     }
   };
-  abreDialogo(titulo, [formulario, erro], [guardar], { larga: campos.length > 1, fechar: "Cancelar" });
+  return { formulario, erro, guardar, controles };
+}
+
+/** Janela para editar um projeto que ja existe. */
+function abreFormulario(titulo, verbo, valores, aoGuardar, campos) {
+  const { formulario, erro, guardar, controles } = montaFormulario(verbo, valores, aoGuardar, campos);
+  abreDialogo(titulo, [formulario, erro], [guardar], { larga: Object.keys(controles).length > 1, fechar: "Cancelar" });
   controles.nome.focus();
 }
 
