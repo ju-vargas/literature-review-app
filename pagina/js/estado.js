@@ -1,6 +1,6 @@
 const { nos, citacoes, comuns } = DADOS;
 
-const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {}, filtroUso: "", filtroLeitura: "", filtroTexto: "", paraBaixar: new Set(), paraComparar: new Set(), duvida: "", rascunho: "", dobras: new Set(), abas: {}, modoDaDuvida: "perguntar", leitor: null, antesDoLeitor: "art", zoomDoLeitor: "page-width", explicacao: null, grupoDoTrecho: "" };
+const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {}, filtroUso: "", filtroLeitura: "", filtroTexto: "", filtroEtiqueta: "", paraBaixar: new Set(), paraComparar: new Set(), duvida: "", rascunho: "", dobras: new Set(), abas: {}, modoDaDuvida: "perguntar", leitor: null, antesDoLeitor: "art", zoomDoLeitor: "page-width", explicacao: null, grupoDoTrecho: "" };
 
 const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const classificacao = n => MATRIZ[chave(n)];
@@ -9,4 +9,4 @@ const resposta = (n, pergunta) => classificacao(n)?.respostas[pergunta]?.respost
 
 const textoBuscado = () => $("#q").value.trim().toLowerCase();
 const casaComBusca = (n, busca) =>
-  !busca || [n.titulo, n.resumo, n.curto, ...n.autores].join(" ").toLowerCase().includes(busca);
+  !busca || [n.titulo, n.resumo, n.curto, ...n.autores, ...etiquetasDe(n).map(e => e.nome)].join(" ").toLowerCase().includes(busca);

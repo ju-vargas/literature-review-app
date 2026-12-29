@@ -16,7 +16,7 @@ function numerosDaPesquisa() {
   const novos = new Set(situacao.alertas?.novos), novidades = situacao.pendentes.filter(d => novos.has(d)).length;
   const fora = nos.filter(foraDeUso).length, caixa = html("div", null, "numeros");
   const numero = (quantos, nome, uso, leitura, modo = "art", texto = "") => {
-    const b = botao("", "", () => { estado.filtroUso = uso; estado.filtroLeitura = leitura; estado.filtroTexto = texto; trocaModo(modo); });
+    const b = botao("", "", () => { estado.filtroUso = uso; estado.filtroLeitura = leitura; estado.filtroTexto = texto; estado.filtroEtiqueta = ""; trocaModo(modo); });
     b.append(html("b", quantos), nome);
     b.classList.toggle("zero", !quantos);
     b.title = modo === "art" ? "See in the article list" : "See in Search articles";

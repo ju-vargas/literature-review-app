@@ -192,9 +192,26 @@ class ServePagina(ComServidor):
             self.assertIn("10.1/a", (self.pasta / "marcas.js").read_text())
             self.pede("/api/marcar", dict(chave="10.1/a", marca="lido", ligada="sim"))
             estado = json.loads(self.pede("/api/marcar", dict(chave="10.1/a", marca="fora", ligada=""))[1])
-        self.assertEqual(estado["marcas"], dict(fora=[], lido=["10.1/a"], essencial=[], fichado=[], motivos={}))
+        self.assertEqual(estado["marcas"], dict(fora=[], lido=["10.1/a"], essencial=[], fichado=[], motivos={}, etiquetas=[]))
         for pedido in (dict(chave="10.1/a", marca="x"), dict(chave="10.1/fora", marca="lido")):
             self.assertEqual(self.pede("/api/marcar", pedido)[0], 400)
+
+    def test_etiquetas_criadas_editadas_e_tiradas(self):
+        def muda(**pedido):
+            codigo, corpo = self.pede("/api/etiquetas", pedido)
+            return codigo, json.loads(corpo)
+        nova = muda(acao="criar", nome="  Related   work ", cor="azul", chave="10.1/a")[1]["marcas"]["etiquetas"][0]
+        self.assertEqual((nova["nome"], nova["artigos"]), ("Related work", ["10.1/a"]))
+        for errado in (dict(acao="criar", nome="related WORK", cor="rosa", chave="10.1/a"), dict(acao="criar", nome=" ", cor="rosa", chave="10.1/a"), dict(acao="criar", nome="x" * 41, cor="rosa", chave="10.1/a"),
+                       dict(acao="criar", nome="X", cor="url(x)", chave="10.1/a"), dict(acao="por", id=nova["id"], chave="10.1/fora"), dict(acao="por", id="x", chave="10.1/a"), dict(acao="x")):
+            self.assertEqual(muda(**errado)[0], 400, errado)
+        self.assertEqual(muda(acao="tirar", id=nova["id"], chave="10.1/a")[1]["marcas"]["etiquetas"][0]["artigos"], [])
+        for _ in range(2):
+            self.assertEqual(muda(acao="por", id=nova["id"], chave="10.1/a")[1]["marcas"]["etiquetas"][0]["artigos"], ["10.1/a"])
+        self.pede("/api/marcar", dict(chave="10.1/a", marca="lido", ligada="sim"))
+        self.assertEqual(muda(acao="editar", id=nova["id"], nome="Related Work", cor="rosa")[1]["marcas"]["etiquetas"], [dict(id=nova["id"], nome="Related Work", cor="rosa", artigos=["10.1/a"])])
+        self.assertIn("Related Work", (self.pasta / "marcas.js").read_text())
+        self.assertEqual(muda(acao="excluir", id=nova["id"])[1]["marcas"]["etiquetas"], [])
 
     def test_adiciona_tira_e_repoe_colunas_sem_usar_o_claude(self):
         self.troca(colunas, COLUNAS=self.pasta / "perguntas.json")

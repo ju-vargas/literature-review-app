@@ -2,7 +2,7 @@ const RESPOSTAS_NA_PLANILHA = { sim: "yes", nao: "no", nao_informado: "not state
 const COLUNAS_DA_PLANILHA = [
   ["Title", n => n.titulo], ["Authors", n => n.autores.join("; ")], ["Year", n => n.ano], ["Venue", n => n.veiculo], ["DOI", n => n.doi],
   ["LaTeX citation", n => n.latex && `\\cite{${n.latex.chave}}`], ["BibTeX", n => n.latex?.bibtex],
-  ["In use", n => foraDeUso(n) ? "no" : "yes"], ["Already read", n => jaLido(n) ? "yes" : "no"], ["Essential", n => essencial(n) ? "yes" : "no"], ["Notes taken", n => jaFichado(n) ? "yes" : "no"], ["Text available", n => TEXTO_DISPONIVEL[textoDe(n)].nome], ["Topic", n => grupoDe(n, "temas").nome], ["Shared sources", n => grupoDe(n, "linhas").nome],
+  ["In use", n => foraDeUso(n) ? "no" : "yes"], ["Already read", n => jaLido(n) ? "yes" : "no"], ["Essential", n => essencial(n) ? "yes" : "no"], ["Notes taken", n => jaFichado(n) ? "yes" : "no"], ["Text available", n => TEXTO_DISPONIVEL[textoDe(n)].nome], ["Topic", n => grupoDe(n, "temas").nome], ["Labels", n => etiquetasDe(n).map(e => e.nome).join("; ")], ["Shared sources", n => grupoDe(n, "linhas").nome],
   ["Total citations", n => n.citado], ["Text read by AI", n => TIPOS_DE_LEITURA[classificacao(n)?.tipo]],
 ];
 

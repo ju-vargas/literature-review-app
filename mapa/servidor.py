@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import url2pathname
-from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, versoes
+from mapa import acervo, agenda, alertas, anotacoes, benchmarks, busca, citacoes, colunas, comunidades, confronto, etiquetas, explicacao, grupos, leitura, marcas, prisma, projetos, redundancia, termos, trechos, versoes
 from mapa.avaliacao import GABARITO
 from mapa.classificacao import chave_artigo, le_nos, le_salvo, perguntas_que_faltam
 from mapa.config import CONTEXTOS, GERADOS, GRAFO, MODELO, MODELO_PERGUNTAR, MODELO_TEMAS, MODELOS_AVALIADOS, PAGINA, PROJETO
@@ -20,7 +20,7 @@ from mapa.trava import EmUso, travado
 MARCA_DA_CHAVE = '<meta name="chave" content="">'
 PERGUNTAS = ("perguntar", "consultar", "consultarLidos")
 MAIOR_PEDIDO = 5_000_000
-LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=40, pergunta_da_coluna=500, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000, titulo_do_grupo=anotacoes.TITULO, rotulo=anotacoes.ROTULO, anotacao=anotacoes.TEXTO)  # em caracteres; a pagina recebe em /api/estado
+LIMITES = dict(pergunta=2000, termos=20_000, nome_da_coluna=40, pergunta_da_coluna=500, motivo=120, nome_do_projeto=60, resumo=20_000, caminho=1000, etiqueta=etiquetas.NOME, titulo_do_grupo=anotacoes.TITULO, rotulo=anotacoes.ROTULO, anotacao=anotacoes.TEXTO)  # em caracteres; a pagina recebe em /api/estado
 
 
 def falta(chave, tipo, modelo, perguntas, refazer=False):
@@ -83,7 +83,7 @@ class Pedido(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.atende({"/api/rodar": self.roda, "/api/cancelar": self.cancela, "/api/termos": self.muda_termos, "/api/decidir": self.decide,
-                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas, "/api/anotacoes": self.muda_anotacoes})
+                     "/api/coluna": self.muda_colunas, "/api/marcar": self.marca, "/api/etiquetas": self.muda_etiquetas, "/api/projeto": self.muda_projeto, "/api/versao": self.decide_versao, "/api/alertas": self.muda_alertas, "/api/anotacoes": self.muda_anotacoes})
         if self.server.proximo:  # so depois de responder
             self.server.shutdown()
 
@@ -310,6 +310,27 @@ class Pedido(BaseHTTPRequestHandler):
                 marcas.anota_motivo(chave, self.motivo(pedido))
             else:
                 marcas.marca(chave, qual, pedido.get("ligada") == "sim")
+        return self.estado()
+
+    def muda_etiquetas(self):
+        pedido = self.corpo()
+        acao, id, nome, cor, chave = (pedido.get(c, "") for c in ("acao", "id", "nome", "cor", "chave"))
+        if acao in ("criar", "por", "tirar") and chave not in {chave_artigo(n) for n in self.nos()}:
+            raise Erro(400, "Article not in the project. Reload the page.")
+        with self.server.tarefas.trava:
+            try:
+                if acao == "criar":
+                    etiquetas.cria(nome, cor, chave)
+                elif acao == "editar":
+                    etiquetas.edita(id, nome, cor)
+                elif acao == "excluir":
+                    etiquetas.exclui(id)
+                elif acao in ("por", "tirar"):
+                    etiquetas.poe(id, chave, acao == "por")
+                else:
+                    raise Erro(400, "Unknown action.")
+            except ValueError as e:
+                raise Erro(400, str(e))
         return self.estado()
 
     def muda_anotacoes(self):
