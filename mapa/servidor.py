@@ -4,7 +4,7 @@ Outro site aberto no navegador nao pode agir aqui: cada acao exige a chave da se
 """
 import json, mimetypes, os, secrets, shutil, signal, sys, webbrowser
 import requests
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -391,6 +391,11 @@ class Pedido(BaseHTTPRequestHandler):
                 elif acao == "renomear" and id in projetos.lista():
                     projetos.renomeia(id, nome)
                     return self.projetos()
+                elif acao == "excluir" and id in projetos.lista():
+                    self.exclui_projeto(id)
+                    if id != PROJETO:
+                        return self.projetos()
+                    id = next(iter(projetos.lista()), projetos.SEM_PROJETO)
                 elif acao != "abrir" or id not in projetos.lista():
                     raise Erro(400, "Unknown project or action. Reload the page.")
             except ValueError as e:
@@ -398,6 +403,20 @@ class Pedido(BaseHTTPRequestHandler):
             if id != PROJETO:
                 self.server.proximo = id
         return dict(id=id, reinicia=id != PROJETO)
+
+    @staticmethod
+    def exclui_projeto(id):
+        """Dentro de sem_tarefa, que ja trava o projeto aberto. Os alertas saem antes: depois, o agendador ficaria ligado sem projeto."""
+        with nullcontext() if id == PROJETO else travado(pasta=projetos.pasta(id)):
+            com_alertas = projetos.le(id).get("alertas")
+            if com_alertas:
+                agenda.liga(id, False)
+            try:
+                projetos.exclui(id)
+            except ValueError:
+                if com_alertas and id in projetos.lista():
+                    agenda.liga(id, True)
+                raise
 
     def muda_colunas(self):
         """Muda a matriz com as respostas que ja existem; preencher o que falta e outra acao, com confirmacao."""
@@ -449,5 +468,8 @@ def abre(porta, com_navegador):
         servidor.tarefas.cancela()
         servidor.server_close()
     if servidor.proximo:
-        os.environ[projetos.VARIAVEL] = servidor.proximo
+        if servidor.proximo == projetos.SEM_PROJETO:
+            os.environ.pop(projetos.VARIAVEL, None)
+        else:
+            os.environ[projetos.VARIAVEL] = servidor.proximo
         os.execv(sys.executable, [sys.executable, "-m", "mapa", "abrir", "--porta", str(porta), "--sem-navegador"])

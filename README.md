@@ -22,6 +22,8 @@ Put the PDFs in the project folder and use **Add PDFs from the folder**. The PDF
 
 In the terminal, the commands use the last project opened. To use another one, set `MAPA_PROJETO` to the name of its folder.
 
+**Delete**, below each project on the opening screen, sends the project folder to the computer's trash, including the PDFs inside it. PDFs and `.bib` files kept elsewhere are not touched. To bring a project back, restore the folder from the trash.
+
 ## Screens
 
 The opening screen, outside the projects, has two tabs: **Projects** and **APIs and usage**. The second one shows how much of your Claude plan is used, the calls and tokens spent by each action, and the calls, limits and last answer of each database. Counting is local, in `projetos/uso.jsonl`, and covers all the projects.

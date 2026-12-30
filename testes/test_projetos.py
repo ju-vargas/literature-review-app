@@ -3,8 +3,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from mapa import classificacao, cli, copia, fontes, grafo, projetos, servidor
+from mapa import agenda, classificacao, cli, copia, fontes, grafo, projetos, servidor
+from mapa.trava import travado
 from testes.test_servidor import ComServidor
+
+
+def lixeira_de_teste(caminho):
+    """Nenhum teste pode mexer na lixeira de verdade."""
+    os.replace(caminho, projetos.RAIZ / f"lixeira-{caminho.name}")
 
 
 class ComProjetos(unittest.TestCase):
@@ -16,7 +22,7 @@ class ComProjetos(unittest.TestCase):
         (self.raiz / "projetos").mkdir()
         trocas = dict(RAIZ=self.raiz, PROJETOS=self.raiz / "projetos", ATALHO=self.raiz / "pagina/projeto", ANTIGOS=self.raiz / "dados",
                       RESUMO_ANTIGO=self.raiz / "resumo_tcc.txt", ACERVO_ANTIGO=self.raiz / "pdfs")
-        for p in (patch.multiple(projetos, **trocas), patch.dict(os.environ)):
+        for p in (patch.multiple(projetos, **trocas), patch.dict(os.environ), patch.object(projetos, "poe_na_lixeira", lixeira_de_teste)):
             p.start()
             self.addCleanup(p.stop)
         for nome in (projetos.VARIAVEL, "MAPA_ACERVO"):
@@ -105,6 +111,22 @@ class Migracao(ComProjetos):
         projetos.migra()
         self.assertEqual((projetos.lista(), projetos.le("tcc")["nome"]), (["tcc"], "Outro nome"))
 
+    def test_apagar_o_ultimo_projeto_nao_traz_o_antigo_de_volta(self):
+        projetos.migra()
+        projetos.exclui("tcc")
+        projetos.migra()
+        self.assertEqual((projetos.lista(), projetos.atual()), ([], projetos.SEM_PROJETO))
+        self.assertFalse(projetos.ATALHO.is_symlink())
+
+
+class Lixeira(unittest.TestCase):
+    def test_se_a_lixeira_falhar_a_pasta_fica(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for resposta in (dict(return_value=SimpleNamespace(returncode=1, stderr="cheia")), dict(return_value=SimpleNamespace(returncode=0, stderr="")), dict(side_effect=FileNotFoundError)):
+                with patch.object(projetos.subprocess, "run", **resposta), self.assertRaisesRegex(ValueError, "trash"):
+                    projetos.poe_na_lixeira(Path(pasta))
+            self.assertTrue(Path(pasta).is_dir())
+
 
 class TrocaDeProjeto(ComServidor):
     """Herda o servidor de teste; os projetos ficam em outra pasta temporaria."""
@@ -128,6 +150,44 @@ class TrocaDeProjeto(ComServidor):
         for id, nome in (("b", "a"), ("b", " "), ("../a", "C"), ("b", "x" * 61)):
             self.assertEqual(self.pede("/api/projeto", dict(acao="renomear", id=id, nome=nome))[0], 400, (id, nome))
         self.assertIsNone(self.servidor.proximo)
+
+    def test_apagar_outro_projeto_poupa_os_pdfs_de_fora(self):
+        fora = self.raiz / "meus-pdfs"
+        fora.mkdir()
+        (fora / "x.pdf").write_text("pdf")
+        projetos.edita("b", "B", "", str(fora), "")
+        codigo, texto = self.pede("/api/projeto", dict(acao="excluir", id="b"))
+        self.assertEqual((codigo, [p["id"] for p in json.loads(texto)["projetos"]]), (200, ["a"]))
+        self.assertTrue((fora / "x.pdf").exists() and (self.raiz / "lixeira-b/projeto.json").exists())
+        self.assertIsNone(self.servidor.proximo)
+
+    def test_apagar_o_aberto_reinicia_em_outro_ou_sem_projeto(self):
+        self.assertEqual(json.loads(self.pede("/api/projeto", dict(acao="excluir", id="a"))[1]), dict(id="b", reinicia=True))
+        self.assertEqual((projetos.lista(), self.servidor.proximo), (["b"], "b"))
+
+    def test_apagar_o_unico_reinicia_sem_projeto(self):
+        projetos.exclui("b")
+        self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id="a"))[0], 200)
+        self.assertEqual((projetos.lista(), self.servidor.proximo), ([], projetos.SEM_PROJETO))
+
+    def test_nao_apaga_projeto_desconhecido_nem_em_uso(self):
+        for id in ("../a", "", "c"):
+            self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id=id))[0], 400, id)
+        with travado(pasta=projetos.pasta("b")):
+            self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id="b"))[0], 409)
+        self.servidor.tarefas.atual = dict(estado="rodando")
+        self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id="b"))[0], 409)
+        self.servidor.tarefas.atual = None
+        self.assertEqual(projetos.lista(), ["a", "b"])
+
+    def test_apagar_desliga_os_alertas_e_religa_se_a_lixeira_falhar(self):
+        projetos.anota("b", alertas=True)
+        with patch.object(agenda, "instala") as instala, patch.object(agenda, "remove") as remove:
+            with patch.object(projetos, "poe_na_lixeira", side_effect=ValueError("cheia")):
+                self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id="b"))[0], 400)
+            self.assertEqual((projetos.le("b")["alertas"], instala.call_count, remove.call_count), (True, 1, 1))
+            self.assertEqual(self.pede("/api/projeto", dict(acao="excluir", id="b"))[0], 200)
+            self.assertEqual((projetos.lista(), instala.call_count, remove.call_count), (["a"], 1, 2))
 
     def test_abrir_o_mesmo_nao_reinicia(self):
         self.assertEqual(json.loads(self.pede("/api/projeto", dict(acao="abrir", id="a"))[1]), dict(id="a", reinicia=False))
