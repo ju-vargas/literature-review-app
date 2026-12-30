@@ -190,7 +190,7 @@ body.projetos{display:block;height:auto;min-height:100vh}
 #prisma svg{max-width:100%;height:auto;display:block}
 .aviso-de-leitura{margin:8px 0;padding:8px 12px;border:1px solid var(--c1);border-radius:8px;background:color-mix(in srgb,var(--c1) 12%,var(--papel))}
 .citacao{margin:0 0 8px 12px;font-size:var(--f-nota)}.citacao summary{cursor:pointer;color:var(--t2)}.citacao .selo{color:var(--t1)}.selo.intencao-critica{border-color:#8a2720;color:#8a2720}.selo.intencao-extensao{border-color:#174d88;color:#174d88}
-.cartao-do-projeto{display:grid;gap:8px}.acoes-do-cartao{display:flex;justify-content:flex-end;gap:8px}.renomear{justify-self:end;border:0;background:none;padding:0 8px;font-size:var(--f-nota);text-decoration:underline}#lateral .renomear{padding:0;font-size:inherit}
+.cartao-do-projeto{display:grid;gap:8px}.acoes-do-cartao{display:flex;justify-content:flex-end;gap:8px}.botao-de-texto{justify-self:end;border:0;background:none;padding:0 8px;font-size:var(--f-nota);text-decoration:underline}#lateral .botao-de-texto{padding:0;font-size:inherit}
 #do-projeto{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--f-nota);padding:0 12px 12px;border-bottom:1px solid var(--linha)}
 :is(#tendencias,#equipes) section{padding:24px 0}:is(#tendencias,#equipes) section+section{border-top:1px solid var(--linha)}:is(#tendencias,#equipes) section p{margin:8px 0}#tendencias .acoes{margin-top:12px}#equipes>p{margin-bottom:0}
 .escolha-do-termo{display:grid;gap:24px 32px;margin:24px 0}.escolha-do-termo>*{min-width:0}@container vista (min-width:900px){.escolha-do-termo{grid-template-columns:320px minmax(0,1fr)}}

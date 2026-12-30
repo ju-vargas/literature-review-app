@@ -46,9 +46,16 @@ def chaves(artigo):
     return [c for c in (artigo["doi"], *artigo.get("outros_dois", []), titulo if len(titulo) >= TITULO_CURTO_DEMAIS else None) if c]
 
 
+def chaves_de(artigos):
+    return {c for a in artigos for c in chaves(a)}
+
+
+def nos_do_mapa():
+    return le_nos() if GRAFO.exists() else []
+
+
 def chaves_da_base():
-    nos = le_nos() if GRAFO.exists() else []
-    return {c for a in [*nos, *le_incluidos()] for c in chaves(a)}
+    return chaves_de([*nos_do_mapa(), *le_incluidos()])
 
 
 def versoes_repetidas():
@@ -59,15 +66,15 @@ def versoes_repetidas():
 
 def de_saida(nos):
     """Os que entraram no mapa pela busca e perderam o aceite. So saem dele na proxima coleta; os que tem PDF ficam."""
-    aceitos = {c for i in le_incluidos() for c in chaves(i)}
+    aceitos = chaves_de(le_incluidos())
     return [n for n in nos if not n.get("pdf") and aceitos.isdisjoint(chaves(n))]
 
 
 def pendentes():
     """Quem perdeu o aceite volta a esperar decisao na hora, mesmo que ainda esteja no mapa."""
-    nos = le_nos() if GRAFO.exists() else []
+    nos = nos_do_mapa()
     saem = de_saida(nos)
-    base = {c for a in [*(n for n in nos if n not in saem), *le_incluidos()] for c in chaves(a)}
+    base = chaves_de([*(n for n in nos if n not in saem), *le_incluidos()])
     fora = {r["doi"] for r in le_recusados()} | versoes_repetidas()
     return [a for a in le_candidatos() if a["doi"] not in fora and base.isdisjoint(chaves(a))]
 
@@ -154,7 +161,7 @@ def troca_no_grupo(antigo, novo):
 def confere_versoes():
     """Procura preprints com titulo mudado entre a base e os candidatos nao recusados."""
     recusados = {r["doi"] for r in le_recusados()}
-    return versoes.guarda_duvidas([*(le_nos() if GRAFO.exists() else []), *le_incluidos(), *(a for a in le_candidatos() if a["doi"] not in recusados)])
+    return versoes.guarda_duvidas([*nos_do_mapa(), *le_incluidos(), *(a for a in le_candidatos() if a["doi"] not in recusados)])
 
 
 class Rodada:

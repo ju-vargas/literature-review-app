@@ -56,9 +56,9 @@ function cartaoDoProjeto({ id, nome, resumo, artigos, lidos }, atual) {
   });
   pe.append(html("span", `${artigos} ${artigos === 1 ? "article" : "articles"}, ${lidos} read`), ...(id === atual ? [html("span", "last opened", "selo")] : []));
   b.append(html("b", nome), html("span", resumo.trim() || "No summary yet.", "trecho"), pe);
-  const renomear = botao("Rename", "renomear", () => abreRenomear({ id, nome }, async () => { $("#dialogo").close(); await mostraProjetos(); }));
+  const renomear = botao("Rename", "botao-de-texto", () => abreRenomear({ id, nome }, async () => { $("#dialogo").close(); await mostraProjetos(); }));
   renomear.setAttribute("aria-label", "Rename " + nome);
-  const apagar = botao("Delete", "renomear", () => confirmaApagar({ id, nome, artigos })), acoes = html("div", null, "acoes-do-cartao");
+  const apagar = botao("Delete", "botao-de-texto", () => confirmaApagar({ id, nome, artigos })), acoes = html("div", null, "acoes-do-cartao");
   apagar.setAttribute("aria-label", "Delete " + nome);
   acoes.append(renomear, apagar);
   caixa.append(b, acoes);
