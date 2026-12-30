@@ -107,6 +107,17 @@ class Prisma(ComPasta):
         p = prisma.conta([])
         self.assertEqual((p["da_busca"]["procurados"], p["da_busca"]["sem_texto"], p["incluidos"]), (1, 1, 0))
 
+    def test_quem_voltou_para_a_triagem_e_ainda_esta_no_mapa_so_conta_como_pendente(self):
+        no = dict(id=0, doi="10.1/n", titulo="N", resumo="", pdf=None)
+        busca.registra("um", [achado("10.1/n")])
+        self.troca(busca, le_nos=lambda: [no])
+        for decisao, pendentes, recusados in ((busca.REABRIR, 1, []), (busca.RECUSAR, 0, [dict(motivo=prisma.SEM_MOTIVO, quantos=1)])):
+            busca.decide(["10.1/n"], busca.ACEITAR)
+            self.assertEqual(prisma.conta([no])["da_busca"]["procurados"], 1)
+            busca.decide(["10.1/n"], decisao)
+            p = prisma.conta([no])
+            self.assertEqual((p["pendentes"], p["recusados"], p["da_busca"]["procurados"], p["outras"]["procurados"]), (pendentes, recusados, 0, 0))
+
     def test_le_recusas_antigas_sem_motivo(self):
         busca.RECUSADOS.write_text('["10.1/n"]')
         self.assertEqual(busca.le_recusados(), [dict(doi="10.1/n", motivo="", quando=None)])

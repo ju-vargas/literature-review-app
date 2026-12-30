@@ -175,9 +175,14 @@ class Pedido(BaseHTTPRequestHandler):
         no_mapa = {c for n in nos for c in busca.chaves(n)}
         com_pdf = {c for n in nos if n["pdf"] for c in busca.chaves(n)}
         incluidos = [dict(doi=i["doi"], titulo=i["titulo"], pdf_aberto=i.get("pdf_aberto"), no_mapa=not no_mapa.isdisjoint(busca.chaves(i)), tem_pdf=not com_pdf.isdisjoint(busca.chaves(i))) for i in busca.le_incluidos()]
-        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, faltas=busca.le_json(FALTAS, None), pdfs_novos=len(acervo.pdfs_novos()),
+        return dict(tarefa=tarefas.atual, previas=None if tarefas.rodando() else previas(nos), incluidos=incluidos, de_saida=self.quantos_saem(nos), faltas=busca.le_json(FALTAS, None), pdfs_novos=len(acervo.pdfs_novos()),
                     termos=busca.termos_e_buscas(), pendentes=[a["doi"] for a in busca.pendentes()], recusados=[r["doi"] for r in recusados], motivos={r["doi"]: r["motivo"] for r in recusados},
                     versoes=self.versoes(nos), parecidos=redundancia.do_projeto(), alertas=alertas.le_alertas() | dict(ligados=bool(projetos.le(PROJETO).get("alertas"))), marcas=marcas.le_marcas(), limites=LIMITES)
+
+    @staticmethod
+    def quantos_saem(nos):
+        achados = {c for a in busca.le_candidatos() for c in busca.chaves(a)}
+        return sum(not achados.isdisjoint(busca.chaves(n)) for n in busca.de_saida(nos))
 
     @staticmethod
     def uso():

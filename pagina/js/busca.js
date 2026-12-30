@@ -356,24 +356,38 @@ function rodapeDoArtigo(a, ordem) {
 
 const cartaoDoCandidato = (a, ordem) => cartaoDoArtigo(a, ordem, [botaoDeDecisao("Accept", "aceitar", [a.doi], a.titulo), botaoDeDecisao("Reject", "recusar", [a.doi], a.titulo)], caixaDeEscolha(a));
 
-function cartaoDecidido(a, detalhe, nome, ordem) {
-  const desfazer = botaoDeDecisao(nome, "reabrir", [a.doi], a.titulo);
-  desfazer.classList.add("discreto");
-  return cartaoDoArtigo(a, ordem, [...(detalhe ? [detalhe] : []), desfazer]);
+/** Um PDF na pasta mantem o artigo na bibliografia: esse nao tem como voltar. */
+function cartaoDecidido(a, detalhe, ordem) {
+  const voltar = botaoDeDecisao("Back to screening", "reabrir", [a.doi], a.titulo);
+  voltar.classList.add("discreto");
+  return cartaoDoArtigo(a, ordem, [...(detalhe ? [detalhe] : []), ...(a.tem_pdf ? [] : [voltar])]);
+}
+
+/** Pergunta antes, porque refazer as decisoes e trabalho. */
+function voltarTodos(artigos, consequencia) {
+  const dois = artigos.filter(a => !a.tem_pdf).map(a => a.doi);
+  if (dois.length < 2) return [];
+  const nome = `Move all ${dois.length} back to screening`;
+  const b = botao(nome, "decide", () => abreDialogo(`Move ${dois.length} articles back to screening?`,
+    [html("p", "They return to Articles to screen, where you can group them by topic and compare them with your research."), html("p", consequencia, "s")],
+    [botao(nome, "principal", () => { $("#dialogo").close(); decideArtigos("reabrir", dois); })], { fechar: "Cancel" }));
+  b.setAttribute("aria-label", `Back to screening: all ${dois.length} articles in this list`);
+  return [bloco("acoes voltar-todos", b)];
 }
 
 const naBibliografia = () => situacao.incluidos.filter(i => i.no_mapa);
 const foraDaBibliografia = () => situacao.incluidos.filter(i => !i.no_mapa);
 
-/** O aviso vem antes da lista, que e longa. Quem ainda esta na bibliografia so sai dela na proxima coleta. */
+/** O aviso vem antes da lista, que e longa. Quem volta para a triagem so sai da bibliografia na proxima coleta. */
 function listaIncluidos(id, artigos, ordem) {
   if (!artigos.length) return [];
   const faltaPdf = id === "dentro" && artigos.filter(i => !i.tem_pdf).length;
-  const aviso = id === "dentro" ? "A removed article leaves the bibliography, and goes back to Articles to screen, the next time you use Add to the bibliography or Add PDFs from the folder." : "Remove sends the article back to Articles to screen.";
+  const aviso = id === "dentro" ? `Back to screening returns the article to Articles to screen right away. It leaves the bibliography the next time you update it, unless you accept it again.${artigos.some(i => i.tem_pdf) ? " Articles with a PDF stay in the bibliography while the PDF is in the folder." : ""}` : "Back to screening returns the article to Articles to screen.";
   const pdfs = faltaPdf && `${faltaPdf === artigos.length ? "None has a PDF yet" : `${faltaPdf} of ${artigos.length} without a PDF`}: see Download the PDFs.`;
   const situacaoDaLista = [semONumero(ORDENS_DAS_DECISOES, ordem, artigos), pdfs].filter(Boolean).join(" ");
   return [...(situacaoDaLista ? [html("p", situacaoDaLista, "s")] : []), html("p", aviso, "s"),
-    listaDeArtigos(id, artigos.map(i => cartaoDecidido(i, i.no_mapa && i.tem_pdf && pilula("With PDF", "bom"), "Remove", ordem)))];
+    ...voltarTodos(artigos, id === "dentro" ? "They are no longer accepted. They leave the bibliography the next time you update it, unless you accept them again." : "They are no longer accepted."),
+    listaDeArtigos(id, artigos.map(i => cartaoDecidido(i, i.no_mapa && i.tem_pdf && pilula("With PDF", "bom"), ordem)))];
 }
 
 const semPdf = () => situacao.incluidos.filter(i => !i.tem_pdf);
@@ -436,15 +450,25 @@ function avisoDasCitacoes(volta, destaque) {
     `OpenAlex reached its request limit${espera ? ", which resets at that time" : ""}. No article was left out, but Citations and Shared references may lack some links. What is already here is kept.`);
 }
 
+/** Sem aceitos novos nao haveria outro botao para tirar da bibliografia quem perdeu o aceite. */
+function avisoDosQueSaem(quantos) {
+  const atualizar = botaoDaAcao("coletar");
+  atualizar.textContent = "Update the bibliography";
+  atualizar.classList.toggle("principal", !situacao.pendentes.length);
+  return cartaoDoQueFalta(atualizar, `${plural(quantos, "article is", "articles are")} still in the bibliography without being accepted`,
+    "Moved back to screening or rejected. Finish screening first: what you accept again stays, and updating takes out the rest. Does not use Claude.");
+}
+
 function caminhoDosAceitos() {
-  const { incluidos, recusados, faltas } = situacao, faltam = foraDaBibliografia().length, dentro = naBibliografia().length;
-  if (!incluidos.length && !recusados.length && !faltas?.faltam) return [html("p", "The articles you accept or reject appear here.", "s")];
+  const { incluidos, recusados, faltas, de_saida: saem } = situacao, faltam = foraDaBibliografia().length, dentro = naBibliografia().length;
+  if (!incluidos.length && !recusados.length && !faltas?.faltam && !saem) return [html("p", "The articles you accept or reject appear here.", "s")];
   const numeros = incluidos.length ? [cascata([
     [topoDaEtapa("Accepted", ...(aDecidir() ? [`${aDecidir()} left to screen`, "medio"] : ["Done", "bom"])), incluidos.length, incluidos.length === 1 ? "article" : "articles", `${recusados.length} rejected`],
     [topoDaEtapa("Bibliography", ...(faltam ? ["Waiting for you", "medio"] : ["Done", "bom"])), dentro, "in the bibliography", faltam ? `${faltam} not yet` : "none left out"],
     etapaDasCitacoes(situacao)])] : [];
   return [...numeros,
-    ...(faltam ? [cartaoDoQueFalta(botaoDaAcao("coletar"), `Add ${plural(faltam, "accepted article", "accepted articles")}`, "Downloads their abstracts and references. Does not use Claude.")] : []),
+    ...(faltam ? [cartaoDoQueFalta(botaoDaAcao("coletar"), `Add ${plural(faltam, "accepted article", "accepted articles")}`, `Downloads their abstracts and references.${saem ? ` Also takes out ${plural(saem, "article that is", "articles that are")} no longer accepted.` : ""} Does not use Claude.`)] : []),
+    ...(saem && !faltam ? [avisoDosQueSaem(saem)] : []),
     ...(faltas?.faltam ? [avisoDasCitacoes(faltas.volta, !faltam)] : [])];
 }
 
@@ -462,6 +486,6 @@ function listasDasDecisoes() {
 
 function listaRecusados(artigos, ordem) {
   const semNumero = semONumero(ORDENS_DAS_DECISOES, ordem, artigos);
-  return artigos.length ? [...(semNumero ? [html("p", semNumero, "s")] : []), listaDeArtigos("recusados", artigos.map(a => cartaoDecidido(a,
-    campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)), "Decide again", ordem)))] : [];
+  return artigos.length ? [...(semNumero ? [html("p", semNumero, "s")] : []), ...voltarTodos(artigos, "They are no longer rejected, and the reasons you gave are erased."), listaDeArtigos("recusados", artigos.map(a => cartaoDecidido(a,
+    campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)), ordem)))] : [];
 }

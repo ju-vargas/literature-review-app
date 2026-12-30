@@ -328,6 +328,7 @@ aside{background:var(--papel)}
 /* o que falta fazer: texto a esquerda, botao sempre na mesma borda direita */
 .o-que-falta{display:grid;gap:12px 24px;align-items:center;margin-top:16px}.o-que-falta>button{justify-self:start}.o-que-falta h4,#busca .o-que-falta p:last-child{margin:0}#busca .o-que-falta h4+p{margin-top:4px}.o-que-falta+:is(.abas,.abas-com-ordem){margin-top:32px}@container vista (min-width:700px){.o-que-falta{grid-template-columns:minmax(0,1fr) auto}}
 .o-que-falta .caminho{width:fit-content;max-width:100%;padding:4px 12px;border-radius:8px;background:var(--painel);overflow-wrap:anywhere}
+.voltar-todos{margin:16px 0}
 /* as linhas dividem as mesmas colunas: titulo, situacao e acao */
 .lista-de-artigos{display:grid;grid-template-columns:minmax(0,1fr) auto auto;max-height:420px;overflow:auto;border:1px solid var(--linha);border-radius:12px;background:var(--papel)}
 .lista-de-artigos .achado{grid-column:1/-1;grid-template-columns:subgrid;align-items:center;column-gap:24px;padding:12px 16px 12px 24px}.lista-de-artigos .achado:last-child{border:0}.lista-de-artigos .achado>:last-child{grid-column:3;align-self:center}:is(#decididos,#pdfs) .lista-de-artigos{max-height:840px}.lista-de-artigos::-webkit-scrollbar-track{margin:8px 0}.lista-de-artigos a{white-space:nowrap}.lista-de-artigos a:last-child{padding-right:8px}
@@ -373,7 +374,7 @@ aside{background:var(--papel)}
 .mini-grafico{display:inline-flex;align-items:flex-end;gap:2px;height:28px;border-bottom:1px solid var(--controle)}.mini-grafico span{width:7px;min-height:1px;background:var(--serie)}
 .anos-de-citacao{list-style:none;margin:8px 0;padding:0}.anos-de-citacao li{display:grid;grid-template-columns:92px minmax(60px,1fr) 5ch;align-items:center;gap:8px;margin:2px 0;font-size:var(--f-nota)}.anos-de-citacao b{text-align:right;font-variant-numeric:tabular-nums}
 .trilho-do-ano{height:12px}.trilho-do-ano span{display:block;height:100%;border-radius:0 3px 3px 0;background:var(--serie)}:is(.mini-grafico .parcial,.parcial .trilho-do-ano span){opacity:.45}
-.decide::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 2px 0;border-radius:50%;background:var(--c5)}.decide.aceita::before{background:var(--bom-t)}[aria-label^="Decide again"]::before,[aria-label^=Remove]::before{display:none}
+.decide::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 2px 0;border-radius:50%;background:var(--c5)}.decide.aceita::before{background:var(--bom-t)}[aria-label^="Back to screening"]::before{display:none}
 .cartao-de-alertas{border:1px solid var(--linha);border-radius:12px;background:var(--papel);box-shadow:var(--sombra);overflow:clip;margin-bottom:16px}.cartao-de-alertas .cabeca{padding:12px 24px;background:var(--painel);border-bottom:1px solid var(--linha)}.cartao-de-alertas .corpo{display:grid;justify-items:start;gap:8px;padding:16px 24px}
 
 .contagem{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}

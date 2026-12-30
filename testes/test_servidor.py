@@ -177,6 +177,21 @@ class ServePagina(ComServidor):
         self.assertEqual(decide("10.1/n\n10.1/m", "reabrir")["pendentes"], ["10.1/n", "10.1/m"])
         self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="x"))[0], 400)
 
+    def test_quem_ja_esta_na_bibliografia_volta_na_hora_para_a_triagem(self):
+        busca.registra("x", [achado("10.1/n"), achado("10.1/p")])
+        nos = [*NOS, dict(NOS[0], doi="10.1/n", titulo="N"), dict(NOS[0], doi="10.1/p", titulo="P", pdf="file:///p.pdf")]
+        self.troca(busca, le_nos=lambda: nos)
+        self.troca(servidor, le_nos=lambda: nos)
+        decide = lambda dois, decisao: json.loads(self.pede("/api/decidir", dict(dois=dois, decisao=decisao))[1])
+        estado = decide("10.1/n\n10.1/p", "aceitar")
+        self.assertEqual((estado["pendentes"], estado["de_saida"]), ([], 0))
+        estado = decide("10.1/n\n10.1/p", "reabrir")
+        self.assertEqual((estado["pendentes"], estado["de_saida"]), (["10.1/n"], 1))  # o PDF mantem o outro
+        self.assertEqual([a["doi"] for a in grupos.sem_grupo()], ["10.1/n"])
+        self.assertEqual([a["doi"] for a in confronto.do_grupo("novos")[1]], ["10.1/n"])
+        estado = decide("10.1/n", "aceitar")
+        self.assertEqual((estado["pendentes"], estado["de_saida"], estado["incluidos"][0]["no_mapa"]), ([], 0, True))
+
     def test_cadastra_aprova_e_recusa_termos(self):
         muda = lambda acao, texto: self.pede("/api/termos", dict(acao=acao, termos=texto))
         estado = json.loads(muda("cadastrar", ' “massive MIMO”  AND FPGA \n\nrede\nREDE')[1])

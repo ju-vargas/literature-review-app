@@ -34,6 +34,8 @@ def conta(nos):
     dono = {c: n["id"] for n in nos for c in busca.chaves(n)}
     achou = [next((dono[c] for c in busca.chaves(a) if c in dono), None) for a in aceitos]
     da_busca = {i for i in achou if i is not None}
+    sem_aceite = {c for a in visiveis if a["doi"] in pendentes or a["doi"] in motivos for c in busca.chaves(a)}
+    de_saida = {n["id"] for n in busca.de_saida(nos) if not sem_aceite.isdisjoint(busca.chaves(n))}  # ja contam como pendentes ou recusados
     fora_do_mapa = achou.count(None)
     unidos = len(achou) - fora_do_mapa - len(da_busca)  # dois candidatos que viraram um artigo so
     bases, soma = Counter(), lambda campo: sum(b[campo] for b in buscas)
@@ -42,7 +44,7 @@ def conta(nos):
     da_base = avalia([n for n in nos if n["id"] in da_busca], leituras, marcado)
     da_base["procurados"] += fora_do_mapa
     da_base["sem_texto"] += fora_do_mapa
-    outras = avalia([n for n in nos if n["id"] not in da_busca], leituras, marcado)
+    outras = avalia([n for n in nos if n["id"] not in da_busca | de_saida], leituras, marcado)
     return dict(bases=bases, registros=sum(bases.values()), duplicados=soma("duplicados") + len(escondidos) + unidos, limitadas=sum("criterio" in b for b in buscas), sem_doi=soma("sem_doi"), ja_na_base=soma("ja_na_base"),
                 triados=len(visiveis) - unidos, pendentes=len(pendentes), recusados=por_motivo(motivos[a["doi"]] for a in visiveis if a["doi"] in motivos),
                 da_busca=da_base, outras=outras, fora_do_mapa=fora_do_mapa, incluidos=da_base["incluidos"] + outras["incluidos"],

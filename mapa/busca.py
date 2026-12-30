@@ -57,8 +57,18 @@ def versoes_repetidas():
     return {de for de, para in versoes.le_versoes()[versoes.MESMA] if de in dois and (para in dois or para in conhecidos)}
 
 
+def de_saida(nos):
+    """Os que entraram no mapa pela busca e perderam o aceite. So saem dele na proxima coleta; os que tem PDF ficam."""
+    aceitos = {c for i in le_incluidos() for c in chaves(i)}
+    return [n for n in nos if not n.get("pdf") and aceitos.isdisjoint(chaves(n))]
+
+
 def pendentes():
-    base, fora = chaves_da_base(), {r["doi"] for r in le_recusados()} | versoes_repetidas()
+    """Quem perdeu o aceite volta a esperar decisao na hora, mesmo que ainda esteja no mapa."""
+    nos = le_nos() if GRAFO.exists() else []
+    saem = de_saida(nos)
+    base = {c for a in [*(n for n in nos if n not in saem), *le_incluidos()] for c in chaves(a)}
+    fora = {r["doi"] for r in le_recusados()} | versoes_repetidas()
     return [a for a in le_candidatos() if a["doi"] not in fora and base.isdisjoint(chaves(a))]
 
 
