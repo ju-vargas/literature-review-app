@@ -43,7 +43,7 @@ def conta(nos):
     da_base["procurados"] += fora_do_mapa
     da_base["sem_texto"] += fora_do_mapa
     outras = avalia([n for n in nos if n["id"] not in da_busca], leituras, marcado)
-    return dict(bases=bases, registros=sum(bases.values()), duplicados=soma("duplicados") + len(escondidos) + unidos, sem_doi=soma("sem_doi"), ja_na_base=soma("ja_na_base"),
+    return dict(bases=bases, registros=sum(bases.values()), duplicados=soma("duplicados") + len(escondidos) + unidos, limitadas=sum("criterio" in b for b in buscas), sem_doi=soma("sem_doi"), ja_na_base=soma("ja_na_base"),
                 triados=len(visiveis) - unidos, pendentes=len(pendentes), recusados=por_motivo(motivos[a["doi"]] for a in visiveis if a["doi"] in motivos),
                 da_busca=da_base, outras=outras, fora_do_mapa=fora_do_mapa, incluidos=da_base["incluidos"] + outras["incluidos"],
                 primeira=min((b["quando"] for b in buscas), default=None), ultima=max((b["quando"] for b in buscas), default=None))

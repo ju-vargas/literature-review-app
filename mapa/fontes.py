@@ -13,6 +13,7 @@ from mapa.saida import grava
 from mapa.textos import MESMO_TITULO, limpa_doi, norm, parecido
 
 OPENALEX = "https://api.openalex.org/works"
+FONTES_OPENALEX = "https://api.openalex.org/sources"  # revistas, conferencias e repositorios
 CROSSREF = "https://api.crossref.org/works"
 SEMANTIC = "https://api.semanticscholar.org/graph/v1/paper/batch"
 CAMPOS_OA = "id,doi,title,publication_year,authorships,primary_location,cited_by_count,referenced_works,abstract_inverted_index"
@@ -32,7 +33,7 @@ class LimiteAtingido(SystemExit):
 def autorizacao(url):
     """No cabecalho, e nao no endereco, que aparece nas mensagens de erro."""
     chave = os.environ.get(CHAVE_OPENALEX)
-    return {"Authorization": f"Bearer {chave}"} if chave and url == OPENALEX else {}
+    return {"Authorization": f"Bearer {chave}"} if chave and url in (OPENALEX, FONTES_OPENALEX) else {}
 
 
 def confere_openalex():

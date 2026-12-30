@@ -308,6 +308,11 @@ classDiagram
     <<módulo>>
     +coleta()
   }
+  class metricas {
+    <<módulo>>
+    +atualiza()
+    +publica()
+  }
   class comunidades {
     <<módulo>>
     +calcula(nos, citacoes, assuntos)
@@ -328,6 +333,9 @@ classDiagram
   }
   cli ..> benchmarks : benchmarks
   cli ..> tendencias : tendencias
+  cli ..> metricas : metricas
+  metricas ..> bases
+  metricas ..> busca
   cli ..> alertas : vigiar
   cli ..> comunidades : coletar
   cli ..> trava

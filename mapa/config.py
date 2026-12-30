@@ -32,6 +32,7 @@ COMPARACOES = DADOS / "comparacoes.json"
 CONFRONTOS = DADOS / "confrontos.json"  # cada grupo de candidatos comparado com a pesquisa
 BENCHMARKS = DADOS / "benchmarks.json"
 TENDENCIAS = DADOS / "tendencias.json"
+METRICAS = DADOS / "metricas.json"  # citacoes por ano e notas dos veiculos
 ALERTAS = DADOS / "alertas.json"
 ANOTACOES = DADOS / "anotacoes.json"  # trechos grifados, respostas salvas, os grupos e as ligacoes
 RESUMO = PASTA / "resumo.txt"  # vai ao Claude quando ele sugere termos ou compara um grupo com a pesquisa

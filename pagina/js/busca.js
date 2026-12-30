@@ -56,12 +56,53 @@ function formularioDoPeriodo() {
   form.append(...[["de", "From year"], ["ate", "To year"]].map(([ponta, nome]) => {
     const rotulo = html("label", nome), campo = html("input");
     Object.assign(campo, { type: "number", min: 1900, max: 2099, placeholder: "Any", value: estado.periodo[ponta] });
-    campo.oninput = () => { estado.periodo[ponta] = campo.value; $("#nas-bases").replaceChildren(...buscaNasBases()); };
+    campo.oninput = () => { estado.periodo[ponta] = campo.value; redesenhaBuscaNasBases(); };
     campo.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("#nas-bases .principal:enabled")?.click(); } };
     rotulo.append(campo);
     return rotulo;
-  }), html("p", "Leave both blank to search all years.", "s"));
+  }), campoDoCriterio("quantos", "Articles per term", { type: "number", min: 1, max: MAIS_POR_TERMO, placeholder: "All" }), escolhaDaOrdem(),
+    campoDoCriterio("minimo", "Minimum citations", { type: "number", min: 0, max: 100000, placeholder: "None" }));
   return form;
+}
+
+const redesenhaBuscaNasBases = () => $("#nas-bases").replaceChildren(...buscaNasBases());
+
+function campoDoCriterio(qual, nome, atributos) {
+  const rotulo = html("label", nome), campo = html("input");
+  Object.assign(campo, atributos, { value: estado.periodo[qual] });
+  campo.oninput = () => { estado.periodo[qual] = campo.value; redesenhaBuscaNasBases(); };
+  campo.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("#nas-bases .principal:enabled")?.click(); } };
+  rotulo.append(campo);
+  return rotulo;
+}
+
+const MAIS_POR_TERMO = 100, POR_TERMO = 25, VEZES = 3; // iguais aos de mapa/bases.py
+const ORDENS_DA_BUSCA = { proximos: ["Closest to the term", "closest to the term"], citados: ["Most cited", "most cited"], por_ano: ["Most cited per year", "most cited per year of publication"] };
+
+function escolhaDaOrdem() {
+  const rotulo = html("label", "Most relevant means"), lista = html("select");
+  lista.append(...Object.entries(ORDENS_DA_BUSCA).map(([valor, [nome]]) => new Option(nome, valor)));
+  lista.value = estado.periodo.ordem;
+  lista.onchange = () => { estado.periodo.ordem = lista.value; redesenhaBuscaNasBases(); };
+  rotulo.append(lista);
+  return rotulo;
+}
+
+/** null: a busca de sempre, com tudo o que as bases devolvem. */
+function criterioEscolhido() {
+  const { quantos, ordem, minimo } = estado.periodo;
+  return quantos || ordem !== "proximos" || Number(minimo) ? { quantos: Number(quantos) || POR_TERMO, ordem, minimo: Number(minimo) || 0 } : null;
+}
+
+const criterioPorExtenso = ({ quantos, ordem, minimo }) => `the ${quantos} ${ORDENS_DA_BUSCA[ordem][1]}${minimo ? `, with at least ${plural(minimo, "citation", "citations")}` : ""}`;
+
+function explicaCriterio(criterio, periodo) {
+  const anos = periodo ? `, ${periodoPorExtenso(periodo)}` : "";
+  if (!criterio) return `Keeps up to ${POR_TERMO} articles per term from each database${anos || ", from all years"}. Fill in Articles per term to keep only the most relevant.`;
+  return [`For each term, keeps ${criterioPorExtenso(criterio)}${anos}.`,
+    criterio.ordem !== "proximos" && `They come from the ${Math.min(VEZES * criterio.quantos, MAIS_POR_TERMO)} articles closest to the term in each database, to avoid famous articles off topic.`,
+    criterio.minimo && "arXiv does not report citations: its articles only stay if another database also found them.",
+    (criterio.ordem === "citados" || criterio.minimo) && "Recent articles have had little time to be cited and may be left out."].filter(Boolean).join(" ");
 }
 
 /** Como o comando recebe: 2018-2022, 2018- ou -2022. Vazio: todos os anos. */
@@ -73,7 +114,8 @@ function periodoPorExtenso(periodo) {
 }
 
 function buscaNoPeriodo() {
-  if ($("#periodo").reportValidity()) tenta(() => roda("buscar", { texto: periodoEscolhido() }));
+  const { quantos, ordem, minimo } = estado.periodo;
+  if ($("#periodo").reportValidity()) tenta(() => roda("buscar", { texto: JSON.stringify({ periodo: periodoEscolhido(), quantos, ordem, minimo }) }));
 }
 
 function formularioDeSugestao() {
@@ -98,9 +140,7 @@ function atualizaBusca() {
     { id: "recusados", nome: "Rejected", quantos: termosEm("recusado").length, conteudo: termosRecusados() }]) : [html("p", "No terms added yet.", "s")]));
   $("#nas-bases").replaceChildren(...buscaNasBases());
   $("#candidatos").replaceChildren(...versoesParaConferir(), ...listaDeCandidatos());
-  $("#decididos").replaceChildren(...caminhoDosAceitos(), ...abas("decididos", [{ id: "fora", nome: "Not in the bibliography yet", quantos: foraDaBibliografia().length, conteudo: listaIncluidos("fora", foraDaBibliografia()) },
-    { id: "dentro", nome: "In the bibliography", quantos: naBibliografia().length, conteudo: listaIncluidos("dentro", naBibliografia()) },
-    { id: "recusados", nome: "Rejected", quantos: situacao.recusados.length, conteudo: listaRecusados() }]));
+  $("#decididos").replaceChildren(...caminhoDosAceitos(), ...listasDasDecisoes());
   $("#pdfs").replaceChildren(...pdfsParaBaixar());
   $("#alertas").replaceChildren(...secaoDosAlertas());
   $("#busca").querySelectorAll("#alertas :is(input, .termos button)").forEach(b => { b.disabled = !podeAgir(); });
@@ -131,7 +171,7 @@ function mostraPassos() {
   const decidir = aDecidir(), decididos = situacao.incluidos.length + situacao.recusados.length;
   const passos = {
     termos: [aprovados.length && !sugeridos, `${plural(aprovados.length, "approved", "approved")}${sugeridos ? `, ${plural(sugeridos, "suggestion", "suggestions")} to review` : ""}`],
-    "nas-bases": [aprovados.length && porBuscar.every(soParte), !aprovados.length ? "needs an approved term" : faltam ? porBuscar.every(soParte) ? `${plural(faltam, "term searched", "terms searched")} only in some years` : plural(faltam, "term to search", "terms to search") : "all the terms have been searched"],
+    "nas-bases": [aprovados.length && porBuscar.every(soParte), !aprovados.length ? "needs an approved term" : faltam ? porBuscar.every(soParte) ? `${plural(faltam, "term searched", "terms searched")} only in part` : plural(faltam, "term to search", "terms to search") : "all the terms have been searched"],
     candidatos: [candidatos.length && !decidir, decidir ? `${decidir} to screen` : candidatos.length ? "all screened" : "nothing found yet"],
     decididos: [decididos && !foraDaBibliografia().length && !situacao.faltas?.faltam, decididos ? `${situacao.incluidos.length} accepted${situacao.incluidos.length ? ` (${naBibliografia().length} in the bibliography${foraDaBibliografia().length ? `, ${foraDaBibliografia().length} not yet` : ""})` : ""}, ${plural(situacao.recusados.length, "rejected", "rejected")}${situacao.faltas?.faltam ? ", citation data incomplete" : ""}` : "none yet"],
     pdfs: [situacao.incluidos.length && !semPdf().length && !situacao.pdfs_novos, situacaoDosPdfs()],
@@ -223,8 +263,8 @@ function termosSugeridos() {
   }), ...(sugeridos.length > 1 ? [todos] : [])];
 }
 
-function situacaoDoTermo({ buscado, faltam, achados, recentes, periodo }) {
-  if (!buscado) return recentes == null ? "not searched yet" : `${periodo ? periodoPorExtenso(periodo) : "recent articles only"}: ${plural(recentes, "found", "found")}`;
+function situacaoDoTermo({ buscado, faltam, achados, recentes, periodo, criterio }) {
+  if (!buscado) return recentes == null ? "not searched yet" : `${[criterio && criterioPorExtenso(criterio), periodo ? periodoPorExtenso(periodo) : !criterio && "recent articles only"].filter(Boolean).join(", ")}: ${plural(recentes, "found", "found")}`;
   return plural(achados, "found", "found") + (faltam.length ? `, missing ${faltam.join(" and ")}` : "");
 }
 
@@ -252,7 +292,7 @@ function termosRecusados() {
 
 function buscaNasBases() {
   const acoes = html("div", null, "manutencao"), aprovados = termosEm("aprovado"), faltam = aprovados.filter(t => t.faltam.length).length;
-  const aBuscar = periodoEscolhido() ? aprovados.length : faltam;
+  const criterio = criterioEscolhido(), periodo = periodoEscolhido(), aBuscar = periodo || criterio ? aprovados.length : faltam;
   acoes.append(...["buscar", "novidades"].map(acao => {
     const item = html("div", null, "cartao-de-acao"), b = botaoDaAcao(acao);
     b.disabled ||= acao === "buscar" ? !aBuscar : !aprovados.length;
@@ -261,61 +301,79 @@ function buscaNasBases() {
     item.append(b, html("p", ACOES[acao].explica, "s"));
     return item;
   }));
-  return [html("p", `Only the approved terms are sent to ${BASES}. Each database returns up to 25 articles per term, most relevant first.`, "s"), acoes];
+  return [html("p", `Only the approved terms are sent to ${BASES}. ${explicaCriterio(criterio, periodo)}`, "s"), acoes];
 }
 
 function listaDeCandidatos() {
   if (!temServidor) return [html("p", "To see and screen the articles found, run python3 -m mapa abrir.", "s")];
-  const pendentes = artigosPendentes().sort((a, b) => b.termos.length - a.termos.length);
+  const pendentes = artigosPendentes(), visiveis = ordenaTriagem(filtraTriagem(pendentes));
   if (!pendentes.length) return [html("p", candidatos.length ? "You have screened all the articles found." : "The articles found appear here after the search.", "s")];
-  const acoes = html("div", null, "acoes"), { temas, artigos } = gruposDaBusca;
-  acoes.append(...(pendentes.some(p => !(p.doi in artigos)) ? [botaoDaAcao("separar")] : []), ...(temas.length ? [menu("Redo", ["reseparar"])] : []));
+  const { temas, artigos } = gruposDaBusca;
+  const agrupar = [...(pendentes.some(p => !(p.doi in artigos)) ? [botaoDaAcao("separar")] : []), ...(temas.length ? [menu("Redo", ["reseparar"])] : [])];
   const grupos = [...temas.map((t, i) => ({ id: i, ...t, tem: a => artigos[a.doi] === i })),
     { id: "nenhum", nome: "Do not fit any group", tem: a => artigos[a.doi] === null },
-    { id: "novos", nome: temas.length ? "No group yet" : "No groups yet", tem: a => !(a.doi in artigos) }];
-  return [html("p", `${plural(pendentes.length, "article is", "articles are")} waiting for your decision. The ones found by more terms come first. Only accepted articles enter your collection.`), acoes,
-    ...grupos.map(g => ({ ...g, itens: pendentes.filter(g.tem) })).filter(g => g.itens.length).map(blocoDoGrupo)];
+    { id: "novos", nome: temas.length ? "No group yet" : "All articles", tem: a => !(a.doi in artigos) }];
+  const mostraTodos = botao("Show all", "", () => { estado.filtroDaTriagem = "todos"; atualizaBusca(); });
+  return [html("p", "Only accepted articles enter your collection. You can undo any decision below, in Decisions."), blocoDasMetricas(pendentes, "candidatos"), ...controlesDaTriagem(pendentes, visiveis, agrupar), ...(visiveis.length ? [] : [bloco("acoes", html("span", "No article matches this filter.", "s"), mostraTodos)]),
+    ...grupos.map(g => ({ ...g, itens: visiveis.filter(g.tem), todos: pendentes.filter(g.tem) })).filter(g => g.itens.length).map(blocoDoGrupo)];
 }
 
 function blocoDoGrupo(grupo) {
-  const { id, nome, descricao, itens } = grupo;
-  const acoes = html("div", null, "acoes"), dois = itens.map(a => a.doi);
-  acoes.append(botaoDeDecisao(`Accept all ${itens.length}`, "aceitar", dois, nome), botaoDeDecisao(`Reject all ${itens.length}`, "recusar", dois, nome));
-  const caixa = dobra("grupo-" + id, `${nome} (${itens.length})`, [...(descricao ? [html("p", descricao, "s")] : []), ...(itens.length > 1 ? [acoes] : []), ...blocosDoConfronto(grupo), barraDeSelecao(grupo), ...itens.map(linhaDoCandidato)], true);
+  const { id, nome, descricao, itens, todos } = grupo, quais = itens.length < todos.length ? `the ${itens.length} shown` : `all ${itens.length}`;
+  const acoes = html("div", null, "acoes"), dois = itens.map(a => a.doi), ordem = ordemPossivel(ORDENS_DA_TRIAGEM, estado.ordemDaTriagem, artigosPendentes());
+  acoes.append(botaoDeDecisao(`Accept ${quais}`, "aceitar", dois, nome), botaoDeDecisao(`Reject ${quais}`, "recusar", dois, nome));
+  const caixa = dobra("grupo-" + id, `${nome} (${itens.length < todos.length ? `${itens.length} of ${todos.length}` : itens.length})`, [...(descricao ? [html("p", descricao, "s")] : []), ...(itens.length > 1 ? [acoes] : []), ...blocosDoConfronto({ ...grupo, itens: todos }), barraDeSelecao(grupo), ...itens.map(a => cartaoDoCandidato(a, ordem))], true);
   caixa.id = "grupo-" + id;
   caixa.className = "grupo";
   return caixa;
 }
 
-function linhaDoCandidato(a) {
-  const linha = html("div", null, "candidato"), texto = html("div"), triagem = html("div", null, "triagem"), acoes = html("div", null, "acoes"), termos = html("ul", null, "criterios"), link = html("a", a.titulo, "titulo-do-artigo");
-  linha.dataset.doi = a.doi;
-  link.href = "https://doi.org/" + a.doi;
-  link.target = "_blank";
-  link.rel = "noreferrer";
-  texto.append(bloco("escolha", caixaDeEscolha(a), link), ...dadosDoArtigo(a), html("div", `In: ${a.bases.join(", ")}`, "dado"));
-  termos.append(...a.termos.map(t => html("li", t.replace(/^autor: /, "author: "))));
-  acoes.append(botaoDeDecisao("Accept", "aceitar", [a.doi], a.titulo), botaoDeDecisao("Reject", "recusar", [a.doi], a.titulo));
-  acoes.prepend(pilula(`Found by ${plural(a.termos.length, "term", "terms")}`, a.termos.length > 1 ? "bom" : "neutro"));
-  triagem.append(acoes, termos, a.resumo ? dobra("resumo-" + a.doi, "See the abstract", [html("p", a.resumo)]) : html("div", "No abstract in the databases.", "s"));
-  linha.append(texto, triagem);
-  return linha;
+/** O mesmo cartao em Articles to screen e em Decisions: identidade, numeros, acoes e um rodape que abre. So a caixa de escolha e as acoes mudam. */
+function cartaoDoArtigo(a, ordem, acoes, escolha) {
+  const link = linkExterno(a.titulo, "https://doi.org/" + encodeURI(a.doi), "opens the article page");
+  link.className = "titulo-do-artigo";
+  const cartao = bloco("cartao-do-artigo", bloco("identidade", bloco("escolha", ...(escolha ? [escolha] : []), link), ...dadosDoArtigo({ ...a, citado: null })),
+    ...numerosDoArtigo(a, ordem), bloco("decisao", ...acoes), ...rodapeDoArtigo(a, ordem));
+  cartao.classList.toggle("com-escolha", !!escolha);
+  cartao.dataset.doi = a.doi;
+  return cartao;
 }
 
-function linhaDecidida(doi, titulo, detalhe, nome) {
-  const linha = html("div", null, "achado"), desfazer = botaoDeDecisao(nome, "reabrir", [doi], titulo);
+/** Fechado, diz o que ha para ver; aberto, traz o resumo, os termos, as ligacoes e as bases por extenso. */
+function rodapeDoArtigo(a, ordem) {
+  const { resumo, termos = [], bases = [] } = a, { contagem, quais } = ligacoesComOProjeto(a), v = veiculoDe(a), notas = v && notasDoVeiculo(v), lista = html("ul", null, "criterios");
+  lista.append(...termos.map(t => html("li", t.replace(/^autor: /, "author: "))));
+  const conteudo = [...(resumo ? [html("p", resumo)] : []), ...(termos.length ? [lista] : []), ...quais.map(texto => html("div", texto, "ligado-ao-projeto")),
+    ...(notas ? [html("div", `${v.tipo === "conference" ? "Conference" : "Venue"}: ${notas}`)] : []), ...(bases.length ? [html("div", `Databases: ${bases.join(", ")}`)] : [])];
+  if (!conteudo.length) return [];
+  const rodape = dobra("detalhes-" + a.doi, "", conteudo), parte = (texto, qual) => html(qual === ordem ? "b" : "span", texto);
+  const ligado = parte(contagem, "ligacao");
+  ligado.className = "ligado-ao-projeto";
+  rodape.className = "rodape";
+  rodape.firstChild.append(html("span", resumo ? "Abstract" : "No abstract"), ...(termos.length ? [parte(`found by ${plural(termos.length, "term", "terms")}`, "termos")] : []), ...(contagem ? [ligado] : []));
+  return [rodape];
+}
+
+const cartaoDoCandidato = (a, ordem) => cartaoDoArtigo(a, ordem, [botaoDeDecisao("Accept", "aceitar", [a.doi], a.titulo), botaoDeDecisao("Reject", "recusar", [a.doi], a.titulo)], caixaDeEscolha(a));
+
+function cartaoDecidido(a, detalhe, nome, ordem) {
+  const desfazer = botaoDeDecisao(nome, "reabrir", [a.doi], a.titulo);
   desfazer.classList.add("discreto");
-  linha.append(html("div", titulo), ...(detalhe ? [detalhe] : []), desfazer);
-  return linha;
+  return cartaoDoArtigo(a, ordem, [...(detalhe ? [detalhe] : []), desfazer]);
 }
 
 const naBibliografia = () => situacao.incluidos.filter(i => i.no_mapa);
 const foraDaBibliografia = () => situacao.incluidos.filter(i => !i.no_mapa);
 
-function listaIncluidos(id, artigos) {
-  const situacaoDoPdf = i => i.no_mapa && pilula(i.tem_pdf ? "With PDF" : "Without PDF", i.tem_pdf ? "bom" : "neutro");
-  return artigos.length ? [listaDeArtigos(id, artigos.map(i => linhaDecidida(i.doi, i.titulo, situacaoDoPdf(i), "Remove"))),
-    html("p", "Removed articles leave the bibliography when you use Add to the bibliography or Add PDFs from the folder.", "s")] : [];
+/** O aviso vem antes da lista, que e longa. Quem ainda esta na bibliografia so sai dela na proxima coleta. */
+function listaIncluidos(id, artigos, ordem) {
+  if (!artigos.length) return [];
+  const faltaPdf = id === "dentro" && artigos.filter(i => !i.tem_pdf).length;
+  const aviso = id === "dentro" ? "A removed article leaves the bibliography, and goes back to Articles to screen, the next time you use Add to the bibliography or Add PDFs from the folder." : "Remove sends the article back to Articles to screen.";
+  const pdfs = faltaPdf && `${faltaPdf === artigos.length ? "None has a PDF yet" : `${faltaPdf} of ${artigos.length} without a PDF`}: see Download the PDFs.`;
+  const situacaoDaLista = [semONumero(ORDENS_DAS_DECISOES, ordem, artigos), pdfs].filter(Boolean).join(" ");
+  return [...(situacaoDaLista ? [html("p", situacaoDaLista, "s")] : []), html("p", aviso, "s"),
+    listaDeArtigos(id, artigos.map(i => cartaoDecidido(i, i.no_mapa && i.tem_pdf && pilula("With PDF", "bom"), "Remove", ordem)))];
 }
 
 const semPdf = () => situacao.incluidos.filter(i => !i.tem_pdf);
@@ -382,7 +440,7 @@ function caminhoDosAceitos() {
   const { incluidos, recusados, faltas } = situacao, faltam = foraDaBibliografia().length, dentro = naBibliografia().length;
   if (!incluidos.length && !recusados.length && !faltas?.faltam) return [html("p", "The articles you accept or reject appear here.", "s")];
   const numeros = incluidos.length ? [cascata([
-    [topoDaEtapa("Accepted", "Done", "bom"), incluidos.length, incluidos.length === 1 ? "article" : "articles", `${recusados.length} rejected`],
+    [topoDaEtapa("Accepted", ...(aDecidir() ? [`${aDecidir()} left to screen`, "medio"] : ["Done", "bom"])), incluidos.length, incluidos.length === 1 ? "article" : "articles", `${recusados.length} rejected`],
     [topoDaEtapa("Bibliography", ...(faltam ? ["Waiting for you", "medio"] : ["Done", "bom"])), dentro, "in the bibliography", faltam ? `${faltam} not yet` : "none left out"],
     etapaDasCitacoes(situacao)])] : [];
   return [...numeros,
@@ -390,8 +448,20 @@ function caminhoDosAceitos() {
     ...(faltas?.faltam ? [avisoDasCitacoes(faltas.volta, !faltam)] : [])];
 }
 
-function listaRecusados() {
-  const recusados = new Set(situacao.recusados), artigos = candidatos.filter(a => recusados.has(a.doi));
-  return artigos.length ? [listaDeArtigos("recusados", artigos.map(a => linhaDecidida(a.doi, a.titulo,
-    campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)), "Decide again")))] : [];
+/** O servidor manda so o DOI e o titulo dos aceitos; o resto vem do que a busca guardou. */
+function listasDasDecisoes() {
+  const recusados = new Set(situacao.recusados), completa = i => ({ ...candidatoDoDoi.get(i.doi), ...i });
+  const fora = foraDaBibliografia().map(completa), dentro = naBibliografia().map(completa), rejeitados = candidatos.filter(a => recusados.has(a.doi)), todos = [...fora, ...dentro, ...rejeitados];
+  const ordem = ordemPossivel(ORDENS_DAS_DECISOES, estado.ordemDasDecisoes, todos), faltamMetricas = todos.some(a => medida(a) === undefined);
+  const [barra, ...corpos] = abas("decididos", [{ id: "fora", nome: "Not in the bibliography yet", quantos: fora.length, conteudo: listaIncluidos("fora", ordenaDecisoes(fora, todos), ordem) },
+    { id: "dentro", nome: "In the bibliography", quantos: dentro.length, conteudo: listaIncluidos("dentro", ordenaDecisoes(dentro, todos), ordem) },
+    { id: "recusados", nome: "Rejected", quantos: rejeitados.length, conteudo: listaRecusados(ordenaDecisoes(rejeitados, todos), ordem) }]);
+  const doComeco = () => { document.querySelectorAll("#decididos .lista-de-artigos").forEach(l => { l.scrollTop = 0; }); atualizaBusca(); };
+  return barra ? [...(faltamMetricas ? [blocoDasMetricas(todos, "decididos")] : []), bloco("abas-com-ordem", barra, escolhaDaOrdemDe("ordem-das-decisoes", "ordemDasDecisoes", ORDENS_DAS_DECISOES, todos, doComeco)), ...corpos, ...(semMedidas(todos) ? [] : [significadoDosNumeros("decisoes")])] : [];
+}
+
+function listaRecusados(artigos, ordem) {
+  const semNumero = semONumero(ORDENS_DAS_DECISOES, ordem, artigos);
+  return artigos.length ? [...(semNumero ? [html("p", semNumero, "s")] : []), listaDeArtigos("recusados", artigos.map(a => cartaoDecidido(a,
+    campoDeMotivo(situacao.motivos[a.doi] || "", "Reason for rejecting: " + a.titulo, valor => decideArtigos("recusar", [a.doi], valor)), "Decide again", ordem)))] : [];
 }

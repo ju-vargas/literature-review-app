@@ -31,12 +31,13 @@ The opening screen, outside the projects, has two tabs: **Projects** and **APIs 
 - **Search articles**: from search terms to the articles that enter the collection.
 - **PRISMA**: the PRISMA 2020 diagram, counted from your searches and decisions.
 - **Reading queue**: what is left to read, in order, with the reason.
-- **Articles**: the full list, with your own labels, the use and reading marks and the selected articles as a `.bib` file or as a CSV with citation and BibTeX. Click a column name to filter by it.
+- **Articles**: the full list, with your own labels, the use and reading marks and the selected articles as a `.bib` file or as a CSV with citation and BibTeX. Shows the citations and the venue scores, and sorts by them. Click a column name to filter by it.
 - **My excerpts**: highlights, notes and saved answers, in groups.
 - **Matrix**: yes or no questions, answered for each article. Write them yourself or ask Claude to suggest some and add the ones you want.
 - **Citations** and **Shared references**: graphs of the articles.
 - **Timeline**: the articles by year, with the most traveled citation route (*main path*, SPC weight). It only sees what is in the project.
 - **Neighborhoods**: who each article cites and who cites it.
+- **Impact by year**: an overview of all articles, with a row for each year, or for each month when almost all are from the same year, and total citations from left to right. Each icon is an article, in the shape and color of its group, and the ones in a strong color are cited by other articles in your project. The months come with **Update metrics**. **By group** ranks the articles of each group and compares the groups by year, citations, month or type of venue.
 - **Trends**: works per year on OpenAlex for each term, and the platforms, scenarios and algorithms most used in your project.
 - **Author teams**: groups with shared authors, and which ones do not cite each other.
 
@@ -49,10 +50,13 @@ Unchecking **Use** does not delete an article: it just stops being sent to Claud
 ## Search articles
 
 1. **Search terms.** Add your own, with AND, OR, quotes and parentheses, or ask for suggestions. Only approved terms are searched.
-2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one. Fill in **From year** and **To year** to search only that period, or leave them blank for all years. A period repeats all the approved terms and does not count as the search of all years.
+2. **Database search.** OpenAlex, Crossref and arXiv, with up to 25 articles per term in each one. Fill in **From year** and **To year** to search only that period, or leave them blank for all years. To keep only the most relevant, set **Articles per term** (from 1 to 100, counting the three databases together) and what most relevant means: closest to the term, most cited, or most cited per year. The last two choose among the articles closest to the term, three times the number you asked for in each database, to avoid famous articles off topic. **Minimum citations** leaves out the ones below it. Any of these repeats all the approved terms and does not count as the full search.
 3. **Articles to screen.** Accept or reject them one by one or a whole group. The reason for rejecting appears in PRISMA.
-4. **Decisions.** **Add to the bibliography** takes the accepted articles into the collection, and each accepted article shows whether it is already there. If OpenAlex reaches its limit, a notice shows how many cited references are missing and when you can download the rest. You can undo it.
+   **Update metrics** adds, for each article, the citations of each year, how many of your articles it cites, and the h5 and 2-year impact of its venue. It refreshes every article in the project; sorting never downloads anything. You can then sort by these numbers and filter the list; filtering only hides, it never rejects. Without them, you can still sort by terms, year and total citations.
+4. **Decisions.** **Add to the bibliography** takes the accepted articles into the collection, and each accepted article shows whether it is already there. You can sort these lists by the same metrics. If OpenAlex reaches its limit, a notice shows how many cited references are missing and when you can download the rest. You can undo it.
 5. **Download the PDFs.** Lists the accepted articles without a PDF, with the links.
+
+The metrics come from OpenAlex. The h5 is the number of articles from the last 5 full years with at least that many citations each, the same calculation as Google Scholar Metrics but with other citation counts. The 2-year impact is similar to the Journal Impact Factor, which belongs to Clarivate, but is not the same number. Citations before 2012 are not split by year. Venue scores are kept for 30 days.
 
 Articles without a DOI are left out. Crossref misses the ones that have no abstract. A preprint and the published version of the same work become a single article, and you can separate them later.
 
@@ -74,7 +78,7 @@ All of them also run in the terminal, after `python3 -m mapa`.
 | Ask, in the PDF reader | `explicar` | 1, Sonnet |
 | Suggest terms | `sugerir "..."` | 1, Sonnet |
 | Suggest columns for the matrix | `sugerir-colunas` | 1, Sonnet |
-| Sort into groups the articles to screen | `separar` | 1 per 60 articles, Sonnet |
+| Group by topic the articles to screen | `separar` | 1 per 60 articles, Sonnet |
 | Compare with my research | `confrontar <group>` | 1, Sonnet |
 | Compare with what I have read | `comparar` | 1 per pair, Sonnet |
 | See why articles are cited | `intencoes` | 1 per 25 citations, Sonnet |
@@ -93,14 +97,16 @@ All of them also run in the terminal, after `python3 -m mapa`.
 | Add PDFs from the folder | `identificar` and then `coletar` |
 | Search approved terms | `buscar` |
 | Search approved terms in a period | `buscar --periodo 2018-2022` |
+| Keep only the 10 most cited of each term | `buscar --quantos 10 --ordem citados` |
 | Search for new articles from the last 12 months | `buscar --novidades` |
 | Run the weekly search now | `vigiar` |
 | Count works per year | `tendencias` |
+| Update metrics | `metricas` |
 | Back up the data | `copiar` |
 
 The backup goes to `~/mapa-artigos-copias/` (change it with `MAPA_COPIAS`), without the PDFs. To restore it, extract the `.tar.gz` in the program's root folder.
 
-To redo a classification, delete its file in `dados/classificacao/`. To update abstracts and citation counts, delete `dados/bruto/` and collect again.
+To redo a classification, delete its file in `dados/classificacao/`. **Update metrics** refreshes the citations per year. To update abstracts and the other citation counts, delete `dados/bruto/` and collect again.
 
 ## Skills
 

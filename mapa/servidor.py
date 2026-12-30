@@ -208,7 +208,7 @@ class Pedido(BaseHTTPRequestHandler):
         if acao == "explicar":
             self.confere_duvida(entrada)
         if acao == "buscar":
-            self.confere_periodo(entrada)
+            self.confere_busca(entrada)
         try:
             return self.server.tarefas.inicia(acao, doi, entrada)
         except Ocupado:
@@ -230,9 +230,9 @@ class Pedido(BaseHTTPRequestHandler):
             raise Erro(400, f"{e} Nothing was sent to Claude.")
 
     @staticmethod
-    def confere_periodo(entrada):
+    def confere_busca(entrada):
         try:
-            busca.le_periodo(entrada)
+            busca.le_pedido(entrada)
         except ValueError as e:
             raise Erro(400, f"{e} Nothing was searched.")
 

@@ -27,9 +27,10 @@ COM_CLAUDE = {
 SEM_USAR_CLAUDE = {
     "atualizar": [["identificar"], ["coletar"]],
     "coletar": [["coletar"]],
-    "buscar": [["buscar", "--periodo", "-"]],  # sem periodo na entrada, todos os anos
+    "buscar": [["buscar", "--pedido", "-"]],  # vazio: todos os anos, sem criterio
     "novidades": [["buscar", "--novidades"]],
     "tendencias": [["tendencias"]],
+    "metricas": [["metricas"]],
     "vigiar": [["vigiar"]],
     "copiar": [["copiar"]],
 }

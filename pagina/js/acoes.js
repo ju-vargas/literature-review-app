@@ -15,7 +15,8 @@ const ACOES = {
     explica: "Claude suggests 3 to 8 terms. None is searched before you approve it." },
   sugerirColunas: { nome: "Suggest columns", envia: `your research summary (the text on the Project screen), the current, removed and suggested columns and, for the articles in use, ${RESUMOS}`,
     explica: "Claude suggests up to 6 yes or no questions to compare the articles. None enters the matrix before you add it, in Edit columns." },
-  separar: { nome: "Sort into groups", conta: true, envia: `for the articles waiting to be screened that have no group yet, ${RESUMOS}`, nada: "All the articles already have a group." },
+  separar: { nome: "Group by topic", conta: true, envia: `for the articles waiting to be screened that have no group yet, ${RESUMOS}`, nada: "All the articles already have a group.",
+    explica: "Puts articles on the same subject together, to screen them faster. Does not accept or reject any." },
   reseparar: { nome: "Redo the groups", conta: true, envia: `for the articles waiting to be screened, ${RESUMOS}`, nada: "No article is waiting to be screened.", explica: "Creates a new set of groups. The current groups are replaced, and comparisons with your research no longer appear in groups whose name changes." },
   confrontar: { nome: "Compare with my research", envia: `your research summary (the text on the Project screen) and, for the selected articles, ${RESUMOS}`,
     explica: "Shows what is close to your work, what challenges your choices, ideas for your limitations, recurring trends and which articles to look at first. It does not accept or reject anything." },
@@ -30,9 +31,10 @@ const ACOES = {
   texto: { nome: "Classify the full text", envia: "the column questions and the text file you choose" },
   atualizar: { nome: "Add PDFs from the folder", explica: "Reads the project folder, identifies the new PDFs and downloads the abstract and references of each one. Does not use Claude." },
   coletar: { nome: "Add to the bibliography", principal: true },
-  buscar: { nome: "Search approved terms", principal: true, explica: "Searches all years for the terms that have not been searched that way yet or are missing a database. With a period, repeats all the approved terms, only among articles from those years. Does not use Claude." },
+  buscar: { nome: "Search approved terms", principal: true, explica: "Searches all years for the terms that have not been searched that way yet or are missing a database. With a period or a choice of the most relevant, repeats all the approved terms with it. Does not use Claude." },
   novidades: { nome: "Search for new articles", explica: "Repeats all the approved terms, only among articles from the last 12 months. Does not use Claude." },
   tendencias: { nome: "Count works per year", explica: "Sends the approved terms to OpenAlex. Does not use Claude." },
+  metricas: { nome: "Update metrics", explica: "Asks OpenAlex for the citations of each article in each year, and for the scores of journals and conferences. Does not use Claude." },
   vigiar: { nome: "Check alerts now", explica: "Runs the weekly alert search now. Does not use Claude." },
   copiar: { nome: "Back up the data", explica: "Saves a copy of all the projects in another folder, without the PDFs." },
 };
@@ -46,7 +48,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Acoes de cada vista. As de "novas" so aparecem quando ha algo a fazer; as de "mais" ficam no menu. */
 const DA_DIVISAO = { novas: ["agrupar"], mais: ["reagrupar"] };
-const ACOES_DA_VISTA = { ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, lei: {}, tre: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["sugerirColunas", "classificar"], mais: ["reclassificar", "avaliar"] } };
+const ACOES_DA_VISTA = { imp: {}, ini: {}, pro: {}, bus: {}, pri: {}, ten: {}, equ: {}, lei: {}, tre: {}, fil: { novas: ["comparar"] }, cit: { novas: ["intencoes"] }, art: DA_DIVISAO, mat: { novas: ["sugerirColunas", "classificar"], mais: ["reclassificar", "avaliar"] } };
 const VISTAS_COM_GRUPO = ["cit", "ref", "tem", "ego"];
 const pendentes = acao => situacao.previas?.[acao]?.chamadas || 0;
 
@@ -196,6 +198,7 @@ function terminou({ acao, estado: fim }) {
   }
   let [modo, onde] = { perguntar: ["ini", "respostas"], consultar: ["ini", "respostas"], consultarLidos: ["ini", "respostas"], comparar: ["fil", "fila"], tendencias: ["ten", "tendencias"], benchmarks: ["ten", "tendencias"], sugerir: ["bus", "termos"], sugerirColunas: ["mat", "matriz"], ...Object.fromEntries(["buscar", "novidades", "separar", "reseparar", "vigiar"].map(a => [a, ["bus", "candidatos"]])) }[acao] || [];
   if (acao === "confrontar") [modo, onde] = ["bus", sessionStorage.getItem("grupoComparado") || "candidatos"];
+  if (acao === "metricas" && estado.modo === "bus") [modo, onde] = ["bus", sessionStorage.getItem("origemDasMetricas") || "candidatos"];
   if (acao === "sugerir") estado.abas.termos = "sugeridos";
   if (acao === "sugerirColunas" && fim === "pronta") {
     estado.editandoColunas = true;

@@ -2,7 +2,7 @@
 import json, re
 from datetime import date, timedelta
 from mapa import termos, versoes
-from mapa.bases import BASES, Limite, busca_artigos
+from mapa.bases import BASES, MAIS_PROXIMOS, ORDENS, PROXIMOS, RESULTADOS, Limite, busca_artigos
 from mapa.classificacao import le_nos
 from mapa.config import BUSCAS, CANDIDATOS, GRAFO, GRUPOS, INCLUIDOS, GERADOS, RECUSADOS
 from mapa.saida import grava, grava_js, para_json
@@ -10,6 +10,7 @@ from mapa.textos import norm
 
 JANELA_DAS_NOVIDADES = timedelta(days=365)
 TITULO_CURTO_DEMAIS = 20
+MAIOR_MINIMO = 100_000
 DO_INCLUIDO = ("doi", "titulo", "ano", "autores", "veiculo", "citado", "resumo", "outros_dois", "pdf_aberto")  # a coleta usa o que as bases dela nao tiverem
 ACEITAR, RECUSAR, REABRIR = "aceitar", "recusar", "reabrir"
 
@@ -74,12 +75,39 @@ def le_periodo(texto):
     return de and date(de, 1, 1), ate and date(ate, 12, 31)
 
 
-def registra(termo, achados, periodo=""):
+def le_criterio(quantos="", ordem="", minimo=""):
+    """Quantos artigos por termo, escolhidos como e com quantas citacoes no minimo. Tudo vazio: sem criterio, com tudo o que as bases devolvem."""
+    quantos, ordem, minimo = str(quantos).strip(), ordem.strip() or PROXIMOS, str(minimo).strip()
+    if ordem not in ORDENS:
+        raise ValueError("Unknown way of choosing the articles. Reload the page.")
+    if quantos and not (quantos.isdecimal() and 1 <= int(quantos) <= MAIS_PROXIMOS):
+        raise ValueError(f"The number of articles per term goes from 1 to {MAIS_PROXIMOS}.")
+    if minimo and not (minimo.isdecimal() and int(minimo) <= MAIOR_MINIMO):
+        raise ValueError(f"The minimum of citations goes from 0 to {MAIOR_MINIMO}.")
+    if not quantos and ordem == PROXIMOS and not int(minimo or 0):
+        return None
+    return dict(quantos=int(quantos or RESULTADOS), ordem=ordem, minimo=int(minimo or 0))
+
+
+def le_pedido(texto):
+    """O que a pagina envia, em JSON. Devolve (periodo, criterio)."""
+    try:
+        pedido = json.loads(texto or "{}")
+    except ValueError:
+        pedido = None
+    if not isinstance(pedido, dict) or not pedido.keys() <= {"periodo", "quantos", "ordem", "minimo"} or not all(isinstance(v, str) for v in pedido.values()):
+        raise ValueError("Invalid search request. Reload the page.")
+    periodo = pedido.pop("periodo", "")
+    le_periodo(periodo)
+    return periodo, le_criterio(**pedido)
+
+
+def registra(termo, achados, periodo="", criterio=None):
     """Junta os achados aos candidatos e devolve as contagens da busca. Sem DOI nao entra: a coleta precisa dele."""
     candidatos, base = le_candidatos(), chaves_da_base()
     dono = {c: a for a in candidatos for c in chaves(a)}
     decididos = {r["doi"] for r in [*le_recusados(), *le_incluidos()]}
-    contagem = dict(termo=termo, quando=str(date.today()), bases={}, novos=0, duplicados=0, ja_na_base=0, sem_doi=0) | (dict(periodo=periodo) if periodo else {})
+    contagem = dict(termo=termo, quando=str(date.today()), bases={}, novos=0, duplicados=0, ja_na_base=0, sem_doi=0) | (dict(periodo=periodo) if periodo else {}) | (dict(criterio=criterio) if criterio else {})
     for a in achados:
         a = dict(a)
         registros = a.pop("registros", None) or {b: 1 for b in a["bases"]}
@@ -124,16 +152,16 @@ class Rodada:
     def __init__(self):
         self.paradas, self.falhas = set(), 0
 
-    def busca(self, termo, bases, desde=None, ate=None, periodo=""):
+    def busca(self, termo, bases, desde=None, ate=None, periodo="", criterio=None):
         """Devolve (quantos achados, bases que faltam)."""
         disponiveis = [b for b in bases if b not in self.paradas]
-        achados, falhas = busca_artigos(termo, desde, disponiveis, ate)
+        achados, falhas = busca_artigos(termo, desde, disponiveis, ate, **(dict(criterio=criterio) if criterio else {}))
         for base, erro in falhas.items():
             print(f"WARNING: {base}: {erro}" + ("; left for the next search" if isinstance(erro, Limite) else ""))
         self.paradas |= {b for b, erro in falhas.items() if isinstance(erro, Limite)}
         faltam = [b for b in bases if b in falhas or b not in disponiveis]
         self.falhas += bool(faltam)
-        contagem = registra(termo, achados, periodo)
+        contagem = registra(termo, achados, periodo, criterio)
         novos, sem_doi = contagem["novos"], contagem["sem_doi"]
         print(f"  {len(achados)} found, {novos} new" + (f", {sem_doi} without DOI left out" if sem_doi else ""))
         return len(achados), faltam
@@ -158,20 +186,20 @@ def busca_pendentes():
 
 
 def termos_e_buscas():
-    """Os termos, com os achados e o periodo dos que so passaram por uma busca parcial: periodo, novidades ou alertas. A busca completa deles ainda falta."""
-    parciais = {b["termo"]: dict(recentes=sum(b["bases"].values()), periodo=b.get("periodo", "")) for b in le_json(BUSCAS, [])}
-    vazio = dict(recentes=None, periodo="")
+    """Os termos, com os achados e o periodo dos que so passaram por uma busca parcial: periodo, criterio, novidades ou alertas. A busca completa deles ainda falta."""
+    parciais = {b["termo"]: dict(recentes=sum(b["bases"].values()), periodo=b.get("periodo", ""), criterio=b.get("criterio")) for b in le_json(BUSCAS, [])}
+    vazio = dict(recentes=None, periodo="", criterio=None)
     return [t | (vazio if t["buscado"] else parciais.get(t["termo"], vazio)) for t in termos.le_termos()]
 
 
-def repete_aprovados(desde, ate=None, periodo=""):
+def repete_aprovados(desde, ate=None, periodo="", criterio=None):
     """Nao conta como a busca em todos os anos, que continua faltando para quem ainda nao passou por ela."""
     fila, rodada = termos.aprovados(), Rodada()
     if not fila:
         raise SystemExit("No approved terms. Nothing was searched.")
     for i, t in enumerate(fila, 1):
         print(f"{i} of {len(fila)}: {t['termo']}")
-        rodada.busca(t["termo"], list(BASES), desde, ate, periodo)
+        rodada.busca(t["termo"], list(BASES), desde, ate, periodo, criterio)
     rodada.termina(len(fila))
 
 
@@ -179,10 +207,10 @@ def busca_novidades():
     repete_aprovados(date.today() - JANELA_DAS_NOVIDADES)
 
 
-def busca_no_periodo(texto):
-    """Sem periodo, busca em todos os anos o que ainda falta."""
+def busca_no_periodo(texto, criterio=None):
+    """Sem periodo nem criterio, busca em todos os anos o que ainda falta."""
     desde, ate = le_periodo(texto)
-    repete_aprovados(desde, ate, texto.strip()) if desde or ate else busca_pendentes()
+    repete_aprovados(desde, ate, texto.strip(), criterio) if desde or ate or criterio else busca_pendentes()
 
 
 def decide(dois, decisao, motivo=""):

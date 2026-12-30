@@ -30,6 +30,7 @@ def cria_leitor():
     comandos.add_parser("comparar", help="tells what changes in articles similar to the ones you have read (uses your Claude plan)")
     comandos.add_parser("benchmarks", help="lists what each article was evaluated on (uses your Claude plan)")
     comandos.add_parser("tendencias", help="counts the works per year for each approved term, on OpenAlex")
+    comandos.add_parser("metricas", help="updates the citations per year and the venue scores, on OpenAlex")
     c = comandos.add_parser("vigiar", help="searches for new works by the approved terms and followed authors")
     c.add_argument("--todos", action="store_true", help="in all the projects with alerts on; this is what the scheduler uses")
     c.add_argument("--avisar", action="store_true", help="shows a desktop notification")
@@ -37,7 +38,11 @@ def cria_leitor():
     c.add_argument("duvida", nargs="?", default="", help="a question in quotes, or - to read from standard input; without it, uses only the research summary")
     comandos.add_parser("sugerir-colunas", help="suggests matrix columns, which wait for your approval (uses your Claude plan)")
     c = comandos.add_parser("buscar", help="searches the databases for the approved terms still missing")
+    c.add_argument("--quantos", default="", help="keeps only this many articles for each term, from 1 to 100, counting the databases together")
+    c.add_argument("--ordem", default="", choices=("", "proximos", "citados", "por_ano"), help="how to choose them: proximos (closest to the term), citados (most cited among the closest) or por_ano (most cited per year among the closest)")
+    c.add_argument("--minimo", default="", help="leaves out the articles with fewer citations than this")
     c = c.add_mutually_exclusive_group()
+    c.add_argument("--pedido", help="JSON with periodo, quantos, ordem and minimo, or - to read from standard input")
     c.add_argument("--periodo", default="", help="repeats all the approved terms, only among articles from these years: 2018-2022, 2018- or, with an equals sign, --periodo=-2022; - reads from standard input, and an empty one searches all years")
     c.add_argument("--novidades", action="store_true", help="repeats all the approved terms, only among recent articles")
     c = comandos.add_parser("separar", help="sorts the articles waiting to be screened into groups (uses your Claude plan)")
@@ -89,7 +94,7 @@ def roda(a):
         from mapa.acervo import identifica_acervo
         identifica_acervo()
     elif a.comando == "coletar":
-        from mapa import citacoes, comunidades, leitura
+        from mapa import citacoes, comunidades, leitura, metricas
         from mapa.classificacao import le_nos
         from mapa.config import GRAFO
         from mapa.grafo import coleta
@@ -100,6 +105,7 @@ def roda(a):
         grava_temas(le_nos(), le_divisao())
         leitura.mostra(leitura.atualiza())
         citacoes.atualiza()
+        metricas.publica()
         comunidades.publica(json.loads(GRAFO.read_text()), le_divisao())
         if aviso:
             raise SystemExit(f"The articles are in the bibliography, but some cited references are missing. To complete them later, use Download the missing data, in Search articles, Decisions. {aviso}")
@@ -137,6 +143,9 @@ def roda(a):
     elif a.comando == "tendencias":
         from mapa.tendencias import coleta
         coleta()
+    elif a.comando == "metricas":
+        from mapa.metricas import atualiza
+        atualiza()
     elif a.comando == "vigiar":
         from mapa.alertas import avisa, vigia
         novos = vigia()
@@ -152,9 +161,16 @@ def roda(a):
         from mapa.sugestao import sugere_colunas
         sugere_colunas()
     elif a.comando == "buscar":
-        from mapa.busca import busca_no_periodo, busca_novidades
+        from mapa.busca import busca_no_periodo, busca_novidades, le_criterio, le_pedido
         try:
-            busca_novidades() if a.novidades else busca_no_periodo(sys.stdin.read() if a.periodo == "-" else a.periodo)
+            if a.novidades and (a.quantos or a.ordem or a.minimo):
+                raise ValueError("--novidades does not accept --quantos, --ordem or --minimo.")
+            if a.novidades:
+                busca_novidades()
+            elif a.pedido is not None:
+                busca_no_periodo(*le_pedido(sys.stdin.read() if a.pedido == "-" else a.pedido))
+            else:
+                busca_no_periodo(sys.stdin.read() if a.periodo == "-" else a.periodo, le_criterio(a.quantos, a.ordem, a.minimo))
         except ValueError as e:
             raise SystemExit(str(e))
     elif a.comando == "separar":
