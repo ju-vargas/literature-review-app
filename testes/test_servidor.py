@@ -177,6 +177,21 @@ class ServePagina(ComServidor):
         self.assertEqual(decide("10.1/n\n10.1/m", "reabrir")["pendentes"], ["10.1/n", "10.1/m"])
         self.assertEqual(self.pede("/api/decidir", dict(dois="10.1/n", decisao="x"))[0], 400)
 
+    def test_quem_ja_esta_na_bibliografia_volta_na_hora_para_a_triagem(self):
+        busca.registra("x", [achado("10.1/n"), achado("10.1/p")])
+        nos = [*NOS, dict(NOS[0], doi="10.1/n", titulo="N"), dict(NOS[0], doi="10.1/p", titulo="P", pdf="file:///p.pdf")]
+        self.troca(busca, le_nos=lambda: nos)
+        self.troca(servidor, le_nos=lambda: nos)
+        decide = lambda dois, decisao: json.loads(self.pede("/api/decidir", dict(dois=dois, decisao=decisao))[1])
+        estado = decide("10.1/n\n10.1/p", "aceitar")
+        self.assertEqual((estado["pendentes"], estado["de_saida"]), ([], 0))
+        estado = decide("10.1/n\n10.1/p", "reabrir")
+        self.assertEqual((estado["pendentes"], estado["de_saida"]), (["10.1/n"], 1))  # o PDF mantem o outro
+        self.assertEqual([a["doi"] for a in grupos.sem_grupo()], ["10.1/n"])
+        self.assertEqual([a["doi"] for a in confronto.do_grupo("novos")[1]], ["10.1/n"])
+        estado = decide("10.1/n", "aceitar")
+        self.assertEqual((estado["pendentes"], estado["de_saida"], estado["incluidos"][0]["no_mapa"]), ([], 0, True))
+
     def test_cadastra_aprova_e_recusa_termos(self):
         muda = lambda acao, texto: self.pede("/api/termos", dict(acao=acao, termos=texto))
         estado = json.loads(muda("cadastrar", ' “massive MIMO”  AND FPGA \n\nrede\nREDE')[1])
@@ -452,6 +467,22 @@ class Busca(ComPasta):
         self.assertEqual(self.api.call_args.args[1:], (None, ["OpenAlex", "Crossref", "arXiv"], None))
         self.assertEqual(termos.por_buscar(), [])
 
+    def test_mais_relevantes_repete_os_aprovados_e_nao_vale_como_a_busca_completa(self):
+        termos.cadastra("um")
+        criterio = dict(quantos=10, ordem="citados", minimo=5)
+        self.busca(([achado("10.1/k")], {}), acao=lambda: busca.busca_no_periodo(*busca.le_pedido('{"periodo": "", "quantos": "10", "ordem": "citados", "minimo": "5"}')))
+        self.assertEqual(self.api.call_args.kwargs, dict(criterio=criterio))
+        self.assertEqual([(t["recentes"], t["criterio"]) for t in busca.termos_e_buscas()], [(1, criterio)])
+        self.assertEqual(len(termos.por_buscar()), 1)
+
+    def test_le_o_pedido_da_busca(self):
+        self.assertEqual(busca.le_pedido(""), ("", None))
+        self.assertEqual(busca.le_pedido('{"periodo": "2018-", "quantos": "", "ordem": "proximos", "minimo": "0"}'), ("2018-", None))
+        self.assertEqual(busca.le_criterio(ordem="por_ano"), dict(quantos=25, ordem="por_ano", minimo=0))
+        for errado in ("x", "[]", '{"quantos": 10}', '{"quantos": "0"}', '{"quantos": "101"}', '{"quantos": "-1"}', '{"minimo": "a"}', '{"ordem": "x"}', '{"outro": "1"}', '{"periodo": "2018"}'):
+            with self.assertRaises(ValueError, msg=errado):
+                busca.le_pedido(errado)
+
     def test_le_o_periodo(self):
         self.assertEqual([[d and str(d) for d in busca.le_periodo(p)] for p in ("", "2020-2020", "2018-", "-2022")],
                          [[None, None], ["2020-01-01", "2020-12-31"], ["2018-01-01", None], [None, "2022-12-31"]])
@@ -587,6 +618,22 @@ class Bases(unittest.TestCase):
             api.return_value.json.return_value = {"message": {"items": obras}}
             self.assertEqual([a["doi"] for a in bases.busca_crossref('"massive MIMO" AND FPGA', None)], ["10.1/0"])
             self.assertEqual(len(bases.busca_crossref("massive mimo", None)), 2)
+
+    def test_escolhe_os_mais_relevantes_depois_de_juntar_as_bases(self):
+        hoje, pedidos = bases.date.today().year, []
+        feito = lambda doi, citado, ano: bases.artigo(doi, "Title " + doi, ano, [], "", citado, "")
+        openalex = [feito("10.1/perto", 0, hoje), feito("10.1/antigo", 90, hoje - 29), feito("10.1/novo", 40, hoje - 1)]
+        crossref, arxiv = [feito("10.1/perto", 7, hoje)], [feito("10.48550/arxiv.1", None, hoje)]
+
+        def base(achados):
+            return lambda termo, desde, ate, **extras: pedidos.append(extras) or achados
+        with patch.dict(bases.BASES, {"OpenAlex": base(openalex), "Crossref": base(crossref), "arXiv": base(arxiv)}):
+            escolhe = lambda **c: [a["doi"] for a in bases.busca_artigos("x", criterio=dict(quantos=2, ordem="proximos", minimo=0) | c)[0]]
+            self.assertEqual(escolhe(quantos=1), ["10.1/perto"])
+            self.assertEqual(escolhe(ordem="citados"), ["10.1/antigo", "10.1/novo"])
+            self.assertEqual(escolhe(ordem="por_ano"), ["10.1/novo", "10.1/perto"])
+            self.assertEqual(escolhe(minimo=7, quantos=100), ["10.1/perto", "10.1/antigo", "10.1/novo"])
+        self.assertEqual([p["quantos"] for p in pedidos[::3]], [3, 6, 6, bases.MAIS_PROXIMOS])
 
     def test_cada_base_recebe_o_periodo(self):
         de, ate = bases.date(2018, 1, 1), bases.date(2022, 12, 31)

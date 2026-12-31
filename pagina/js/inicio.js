@@ -12,6 +12,7 @@ const VISTAS = {
   ref: { botao: "#mr", abre: desenhaGrafo, atualiza: realcaGrafo },
   tem: { botao: "#me", painel: "#tempo", abre: montaTempo, atualiza: atualizaTempo },
   ego: { botao: "#mv", painel: "#egos", abre: montaVizinhancas, atualiza: atualizaVizinhancas },
+  imp: { botao: "#mo", painel: "#impacto", abre: montaImpacto, atualiza: montaImpacto },
   ten: { botao: "#mn", painel: "#tendencias", abre: montaTendencias, atualiza: () => {} },
   equ: { botao: "#mq", painel: "#equipes", abre: montaEquipes, atualiza: () => {} },
   mat: { botao: "#mt", painel: "#matriz", abre: () => estado.editandoColunas ? montaColunas() : montaTabela(), atualiza: () => estado.editandoColunas ? atualizaColunas() : atualizaTabela() },
@@ -92,20 +93,25 @@ function trocaCores(criterio) {
 
 /** A pagina recarrega quando uma tarefa termina; vista, cores e artigo escolhido voltam como estavam. */
 function guardaEstado() {
-  const { modo, cores, selecionado, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, editandoColunas } = estado, separar = $("#separar").checked;
-  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, editandoColunas, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
+  const { modo, cores, selecionado, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, editandoColunas, ordemDaTriagem, filtroDaTriagem, ordemDasDecisoes, ordemDaLista, ordemDoImpacto } = estado, separar = $("#separar").checked;
+  sessionStorage.setItem(GUARDADO, JSON.stringify({ modo, cores, separar, duvida, rascunho, periodo, abas: abertas, modoDaDuvida, leitor: aberto, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho, editandoColunas, ordemDaTriagem, filtroDaTriagem, ordemDasDecisoes, ordemDaLista, ordemDoImpacto, dobras: [...estado.dobras], artigo: selecionado == null ? null : chave(nos[selecionado]),
     paraBaixar: [...estado.paraBaixar].map(id => chave(nos[id])), paraComparar: [...estado.paraComparar] }));
 }
 
 function retomaEstado() {
-  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", periodo = estado.periodo, dobras = [], abas: abertas = {}, modoDaDuvida, leitor: aberto = null, antesDoLeitor = "art", zoomDoLeitor = "page-width", explicacao = null, grupoDoTrecho = "", editandoColunas = false } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
+  const { modo, cores, artigo, separar = true, paraBaixar = [], paraComparar: escolhidos = [], duvida = "", rascunho = "", periodo = estado.periodo, dobras = [], abas: abertas = {}, modoDaDuvida, leitor: aberto = null, antesDoLeitor = "art", zoomDoLeitor = "page-width", explicacao = null, grupoDoTrecho = "", editandoColunas = false, ordemDaTriagem, filtroDaTriagem, ordemDasDecisoes, ordemDaLista, ordemDoImpacto } = JSON.parse(sessionStorage.getItem(GUARDADO) || "{}");
   $("#separar").checked = separar;
   if (modo in VISTAS) estado.modo = modo;
   if (modo === "lei" && !(temServidor && artigoDaChave.get(aberto?.artigo)?.pdf)) estado.modo = antesDoLeitor in VISTAS ? antesDoLeitor : "art";
   if (cores in GRUPOS) estado.cores = cores;
   estado.duvida = duvida;
   estado.rascunho = rascunho;
-  estado.periodo = periodo;
+  estado.periodo = { ...estado.periodo, ...periodo };
+  if (ordemDaTriagem in ORDENS_DA_TRIAGEM) estado.ordemDaTriagem = ordemDaTriagem;
+  if (filtroDaTriagem in FILTROS_DA_TRIAGEM) estado.filtroDaTriagem = filtroDaTriagem;
+  if (ordemDasDecisoes in ORDENS_DAS_DECISOES) estado.ordemDasDecisoes = ordemDasDecisoes;
+  if (ordemDoImpacto in MEDIDAS_DO_IMPACTO) estado.ordemDoImpacto = ordemDoImpacto;
+  if (ordemDaLista in ORDENS_DA_LISTA) estado.ordemDaLista = ordemDaLista;
   Object.assign(estado, { leitor: artigoDaChave.has(aberto?.artigo) ? aberto : null, antesDoLeitor, zoomDoLeitor, explicacao, grupoDoTrecho: anotacoes.grupos.some(g => g.id === grupoDoTrecho) ? grupoDoTrecho : "" });
   estado.abas = abertas;
   estado.editandoColunas = editandoColunas && temServidor;

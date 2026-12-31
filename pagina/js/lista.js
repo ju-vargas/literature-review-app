@@ -21,7 +21,7 @@ function montaLista() {
   todos.caixa.id = "marca-todos";
   todos.rotulo.title = "Select every article shown, to download";
   escolher.append(todos.rotulo);
-  linha.append(escolher, html("th", "Article"), html("th", "Topic"), ...FILTROS_DA_LISTA.map(f => cabecalhoComFiltro(f, atualizaLista)));
+  linha.append(escolher, html("th", "Article"), html("th", "Topic"), html("th", "Citations"), html("th", "Venue scores"), ...FILTROS_DA_LISTA.map(f => cabecalhoComFiltro(f, atualizaLista)));
   cabecalho.append(linha);
   tabela.append(cabecalho, html("tbody"));
   $("#lista").replaceChildren(html("div", null, "faixa-de-situacao"), tabela);
@@ -38,8 +38,8 @@ function atualizaFiltroDeEtiqueta() {
 /** Quantos aparecem e, para tirar com um clique, os filtros ligados. */
 function atualizaSituacaoDaLista(visiveis) {
   atualizaFiltros("#lista", FILTROS_DA_LISTA);
-  preencheFaixa($("#lista > .faixa-de-situacao"), plural(visiveis.length, "article", "articles"), visiveis.length < nos.length ? `of ${nos.length}, newest first` : "newest first");
-  $("#lista > .faixa-de-situacao").append(...botoesDosFiltros(FILTROS_DA_LISTA, atualizaLista));
+  preencheFaixa($("#lista > .faixa-de-situacao"), plural(visiveis.length, "article", "articles"), visiveis.length < nos.length ? `of ${nos.length}` : "");
+  $("#lista > .faixa-de-situacao").append(...botoesDosFiltros(FILTROS_DA_LISTA, atualizaLista), escolhaDe("ordem-da-lista", "Sort by", "ordemDaLista", ORDENS_DA_LISTA, atualizaLista), ...(nos.some(n => medida(n) === undefined) ? [botaoDaAcao("metricas")] : []));
 }
 
 const poeNoCsv = (n, marcada) => estado.paraBaixar[marcada ? "add" : "delete"](n.id);
@@ -51,7 +51,7 @@ const passaNaEtiqueta = n => !estado.filtroEtiqueta || (estado.filtroEtiqueta ==
 
 function artigosDaLista() {
   const busca = textoBuscado();
-  return porAno(nos).filter(n => !estaOculto(n) && casaComBusca(n, busca) && passa(estado.filtroUso, !foraDeUso(n)) && passaNaLeitura(n)
+  return ordenaLista(porAno(nos)).filter(n => !estaOculto(n) && casaComBusca(n, busca) && passa(estado.filtroUso, !foraDeUso(n)) && passaNaLeitura(n)
     && passaNaEtiqueta(n) && (!estado.filtroTexto || textoDe(n) === estado.filtroTexto));
 }
 
@@ -72,7 +72,7 @@ function atualizaMarcaTodos(visiveis) {
 
 function linhaDaLista(n) {
   const tr = html("tr", null, n.id === estado.selecionado ? "sel" : ""), csv = html("td"), nome = html("td"), uso = html("td"), texto = html("td"), assunto = html("td"), leitura = html("td"), etiquetas = html("td"), usar = controleDeMarca(n, "fora"), b = html("button", n.titulo, "titulo-do-artigo");
-  nome.append(b, ...dadosDoArtigo(n));
+  nome.append(b, ...dadosDoArtigo({ ...n, citado: null })); // as citacoes tem a propria coluna
   csv.append(caixaDoCsv(n));
   assunto.append(nomeComSimbolo(grupoDe(n, "temas"), "s"));
   usar.lastChild.remove(); // o cabecalho ja diz "Use"
@@ -82,7 +82,7 @@ function linhaDaLista(n) {
   texto.append(textoDe(n) === "falta" && n.doi ? linkDoDoi(n) : seloDoTexto(n));
   tr.artigo = n;
   tr.classList.toggle("fora", foraDeUso(n));
-  tr.append(csv, nome, assunto, etiquetas, texto, uso, leitura);
+  tr.append(csv, nome, assunto, celulaDeCitacoes(n), celulaDoVeiculo(n), etiquetas, texto, uso, leitura);
   tr.onclick = ev => { if (!ev.target.closest("label,input,a,.etiquetar")) seleciona(n.id); };
   return tr;
 }

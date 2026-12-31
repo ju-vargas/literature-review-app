@@ -1,6 +1,6 @@
 const { nos, citacoes, comuns } = DADOS;
 
-const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {}, filtroUso: "", filtroLeitura: "", filtroTexto: "", filtroEtiqueta: "", paraBaixar: new Set(), paraComparar: new Set(), duvida: "", rascunho: "", periodo: { de: "", ate: "" }, dobras: new Set(), abas: {}, modoDaDuvida: "perguntar", leitor: null, antesDoLeitor: "art", zoomDoLeitor: "page-width", explicacao: null, grupoDoTrecho: "", editandoColunas: false };
+const estado = { modo: "ini", selecionado: null, cores: "temas", gruposOcultos: new Set(), filtros: {}, filtroUso: "", filtroLeitura: "", filtroTexto: "", filtroEtiqueta: "", paraBaixar: new Set(), paraComparar: new Set(), duvida: "", rascunho: "", periodo: { de: "", ate: "", quantos: "", ordem: "proximos", minimo: "" }, dobras: new Set(), abas: {}, modoDaDuvida: "perguntar", leitor: null, antesDoLeitor: "art", zoomDoLeitor: "page-width", explicacao: null, grupoDoTrecho: "", editandoColunas: false, ordemDaTriagem: "termos", filtroDaTriagem: "todos", ordemDasDecisoes: "novos", ordemDaLista: "novos", ordemDoImpacto: "" };
 
 const chave = n => n.doi || "t:" + n.titulo; // igual a chave_artigo, no Python
 const classificacao = n => MATRIZ[chave(n)];

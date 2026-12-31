@@ -46,6 +46,7 @@ function mostraArtigo(ficha, n) {
     html("p", `Shared sources group: ${grupoDe(n, "linhas").nome}.`, "s"), links(n), marcadores, caixaDasEtiquetas(n), ...(foraDeUso(n) ? [motivoDeSair(n)] : []),
     ...(n.outros_dois ? [html("p", `Also covers the preprint ${n.outros_dois.join(", ")}.`, "s")] : []),
     ...avisoDeRedundancia(n), html("h3", "Abstract"), html("p", n.resumo || "The open databases do not have this article's abstract.", n.resumo ? "" : "s"));
+  ficha.append(...metricasDoArtigo(n));
   mostraPerguntas(ficha, n);
   listaArtigos(ficha, "Cites, in this project", citacoes.filter(e => e.de === n.id).map(e => ({ id: e.para, depois: fraseDaCitacao(e.de, e.para) })));
   listaArtigos(ficha, "Cited by, in this project", citacoes.filter(e => e.para === n.id).map(e => ({ id: e.de, depois: fraseDaCitacao(e.de, e.para) })));

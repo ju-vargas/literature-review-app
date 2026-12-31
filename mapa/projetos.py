@@ -2,7 +2,7 @@
 
 Um processo trabalha em um projeto so: config.py le daqui os caminhos ao iniciar. Trocar de projeto reinicia o servidor.
 """
-import json, os, re, shutil, unicodedata
+import json, os, re, shutil, subprocess, unicodedata
 from datetime import date
 from pathlib import Path
 from mapa.saida import grava, grava_js, para_json
@@ -128,6 +128,23 @@ def renomeia(id, nome):
     publica(id)
 
 
+def poe_na_lixeira(caminho):
+    """A lixeira do sistema, de onde a pessoa pode restaurar. Se ela falhar, nada e apagado."""
+    try:
+        r = subprocess.run(["gio", "trash", "--", str(caminho)], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError("The system trash did not respond. Check the project folder before trying again.")
+    if r.returncode or caminho.exists():
+        raise ValueError(f"The system trash refused the project, which was not deleted: {r.stderr.strip()[:300]}")
+
+
+def exclui(id):
+    """So a pasta do projeto: PDFs e .bib guardados fora dela ficam."""
+    poe_na_lixeira(pasta(id))
+    if ATALHO.is_symlink() and not ATALHO.exists():
+        ATALHO.unlink()
+
+
 def conta(id):
     le_dado = lambda nome, vazio: json.loads(a.read_text()) if (a := pasta(id) / "dados" / nome).exists() else vazio
     return dict(id=id, nome=le(id)["nome"], resumo=le_resumo(id), artigos=len(le_dado("grafo.json", GRAFO_VAZIO)["nos"]), lidos=len(le_dado("marcas.json", {}).get("lido", [])))
@@ -135,7 +152,8 @@ def conta(id):
 
 def migra():
     """Leva a pesquisa unica de antes para projetos/tcc. Copia e confere; os arquivos antigos ficam onde estavam."""
-    if lista() or not (ANTIGOS / "grafo.json").exists():
+    ja_usou = (PROJETOS / "atual.txt").exists()  # sem projetos porque a pessoa apagou todos
+    if lista() or ja_usou or not (ANTIGOS / "grafo.json").exists():
         return
     provisoria = PROJETOS / "tcc.tmp"
     shutil.rmtree(provisoria, ignore_errors=True)

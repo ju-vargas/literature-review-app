@@ -21,7 +21,7 @@ function botaoDeConfronto(grupo) {
 /** Fica no alto enquanto a lista rola, para selecionar e comparar sem voltar ao comeco do grupo. */
 function barraDeSelecao(grupo) {
   const barra = html("div", null, "barra-de-selecao"), quantos = html("span", null, "s"), lugar = html("span");
-  const { rotulo, caixa } = caixaDeMarcar("Select all", `Select all to compare: ${grupo.nome}`, sim => {
+  const { rotulo, caixa } = caixaDeMarcar("Select all to compare", `Select all to compare: ${grupo.nome}`, sim => {
     grupo.itens.forEach(a => escolhe(a, sim));
     barra.closest(".grupo").querySelectorAll(".escolhe input").forEach(c => { c.checked = sim; });
     barra.atualiza();
@@ -66,7 +66,9 @@ function botaoDoAchado(doi) {
   const a = candidatoDoDoi.get(doi);
   if (!a || !situacao.pendentes.includes(a.doi)) return linkExterno(a?.titulo || doi, "https://doi.org/" + encodeURI(doi), "opens the article page, already screened");
   return botao(a.titulo, "titulo-do-artigo", () => {
-    const linha = [...document.querySelectorAll("#candidatos .candidato")].find(l => l.dataset.doi === a.doi);
+    const acha = () => [...document.querySelectorAll("#candidatos .cartao-do-artigo")].find(l => l.dataset.doi === a.doi);
+    if (!acha()) { estado.filtroDaTriagem = "todos"; atualizaBusca(); }  // o filtro o escondia
+    const linha = acha();
     linha.closest(".grupo").open = true;
     linha.scrollIntoView({ block: "center" });
     linha.querySelector("a").focus({ preventScroll: true });

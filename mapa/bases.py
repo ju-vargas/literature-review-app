@@ -14,6 +14,8 @@ ATOM = {"a": "http://www.w3.org/2005/Atom", "x": "http://arxiv.org/schemas/atom"
 CAMPOS_DA_BUSCA = CAMPOS_OA + ",best_oa_location"
 CAMPOS_CR = "DOI,title,author,issued,container-title,is-referenced-by-count,abstract"
 RESULTADOS = 25  # por termo e por base
+MAIS_PROXIMOS = 100  # o maior pedido por termo
+VEZES = 3  # com criterio, cada base devolve 3 vezes o que se quer, e dai saem os mais citados; com mais, entram trabalhos famosos de outro assunto
 CONFERIDOS_CROSSREF = 100  # a Crossref ignora AND, OR e aspas; destes, ficam so os que cumprem o termo
 INTERVALO_ARXIV = 3  # pedido pelas regras de uso do arXiv
 TENTATIVAS, MAIOR_PAUSA = 2, 60
@@ -75,26 +77,26 @@ def de_arxiv(entrada):
                   texto("x:journal_ref") or "arXiv", None, texto("a:summary"), f"https://arxiv.org/pdf/{numero}")
 
 
-def busca_openalex(termo, desde, ate=None):
-    params = {"search": termo, "per-page": RESULTADOS, "select": CAMPOS_DA_BUSCA}
-    if filtros := [f"{nome}:{dia}" for nome, dia in (("from_publication_date", desde), ("to_publication_date", ate)) if dia]:
+def busca_openalex(termo, desde, ate=None, quantos=RESULTADOS, minimo=0):
+    params = {"search": termo, "per-page": quantos, "select": CAMPOS_DA_BUSCA}
+    if filtros := [f"{nome}:{dia}" for nome, dia in (("from_publication_date", desde), ("to_publication_date", ate), ("cited_by_count", minimo and f">{minimo - 1}")) if dia]:
         params["filter"] = ",".join(filtros)
     return [de_openalex(o) for o in consulta(OPENALEX, params).json()["results"]]
 
 
-def busca_crossref(termo, desde, ate=None):
+def busca_crossref(termo, desde, ate=None, quantos=RESULTADOS, minimo=0):
     arvore, conferir = consultas.le(termo), consultas.estruturado(termo)
     filtro = "type:journal-article,type:proceedings-article" + (f",from-pub-date:{desde}" if desde else "") + (f",until-pub-date:{ate}" if ate else "")
-    params = {"query.bibliographic": consultas.em_palavras(arvore), "rows": CONFERIDOS_CROSSREF if conferir else RESULTADOS, "filter": filtro, "select": CAMPOS_CR}
+    params = {"query.bibliographic": consultas.em_palavras(arvore), "rows": CONFERIDOS_CROSSREF if conferir else quantos, "filter": filtro, "select": CAMPOS_CR}
     artigos = [de_crossref(o) for o in consulta(CROSSREF, params).json()["message"]["items"]]
-    return [a for a in artigos if not conferir or consultas.casa(arvore, a["titulo"] + " " + a["resumo"])][:RESULTADOS]
+    return [a for a in artigos if not conferir or consultas.casa(arvore, a["titulo"] + " " + a["resumo"])][:quantos]
 
 
-def busca_arxiv(termo, desde, ate=None):
+def busca_arxiv(termo, desde, ate=None, quantos=RESULTADOS, minimo=0):
     pedido = consultas.para_arxiv(consultas.le(termo))
     if desde or ate:
         pedido += f" AND submittedDate:[{desde or date(1900, 1, 1):%Y%m%d}0000 TO {ate or date(2999, 12, 31):%Y%m%d}2359]"
-    r = consulta(ARXIV, {"search_query": pedido, "max_results": RESULTADOS, "sortBy": "relevance"})
+    r = consulta(ARXIV, {"search_query": pedido, "max_results": quantos, "sortBy": "relevance"})
     time.sleep(INTERVALO_ARXIV)
     return [de_arxiv(e) for e in ET.fromstring(r.content).findall("a:entry", ATOM)]
 
@@ -116,18 +118,32 @@ def junta(por_base):
             junta_dois(igual, a)
             if base not in igual["bases"]:
                 igual["bases"].append(base)
-            igual.update(posicao=min(igual["posicao"], posicao), resumo=igual["resumo"] or a["resumo"], pdf_aberto=igual.get("pdf_aberto") or a.get("pdf_aberto"))
+            igual.update(posicao=min(igual["posicao"], posicao), citado=max((c for c in (igual["citado"], a["citado"]) if c is not None), default=None), resumo=igual["resumo"] or a["resumo"], pdf_aberto=igual.get("pdf_aberto") or a.get("pdf_aberto"))
             dono.update({c: igual for c in chaves})
     juntos.sort(key=lambda a: (-len(a["bases"]), a["posicao"]))
     return [{k: v for k, v in a.items() if k != "posicao"} for a in juntos]
 
 
-def busca_artigos(termo, desde=None, so=None, ate=None):
-    """Devolve (artigos, falhas por base). Uma base fora do ar nao impede as outras."""
-    por_base, falhas = {}, {}
+def por_ano(a):
+    return (a["citado"] or 0) / max(1, date.today().year - (a["ano"] or date.today().year) + 1)
+
+
+PROXIMOS, CITADOS, CITADOS_POR_ANO = "proximos", "citados", "por_ano"
+ORDENS = {PROXIMOS: None, CITADOS: lambda a: a["citado"] or 0, CITADOS_POR_ANO: por_ano}
+
+
+def mais_relevantes(artigos, quantos, ordem, minimo):
+    """A ordem de chegada e a de proximidade com o termo, e vale no empate. O arXiv nao informa citacoes: com minimo, so fica o que outra base tambem achou."""
+    artigos = [a for a in artigos if (a["citado"] or 0) >= minimo]
+    return (sorted(artigos, key=ORDENS[ordem], reverse=True) if ORDENS[ordem] else artigos)[:quantos]
+
+
+def busca_artigos(termo, desde=None, so=None, ate=None, criterio=None):
+    """Devolve (artigos, falhas por base). Uma base fora do ar nao impede as outras. Com criterio (quantos, ordem e minimo), so os mais relevantes das bases juntas."""
+    por_base, falhas, extras = {}, {}, dict(quantos=min(VEZES * criterio["quantos"], MAIS_PROXIMOS), minimo=criterio["minimo"]) if criterio else {}
     escolhidas = {base: busca for base, busca in BASES.items() if so is None or base in so}
     with ThreadPoolExecutor(len(BASES)) as ex:
-        pedidos = {base: ex.submit(busca, termo, desde, ate) for base, busca in escolhidas.items()}
+        pedidos = {base: ex.submit(busca, termo, desde, ate, **extras) for base, busca in escolhidas.items()}
     for base, pedido in pedidos.items():
         try:
             por_base[base] = pedido.result()
@@ -135,4 +151,5 @@ def busca_artigos(termo, desde=None, so=None, ate=None):
             falhas[base] = RuntimeError("no response")
         except (RuntimeError, ValueError, KeyError, ET.ParseError) as e:
             falhas[base] = e
-    return junta(por_base), falhas
+    juntos = junta(por_base)
+    return mais_relevantes(juntos, **criterio) if criterio else juntos, falhas

@@ -71,6 +71,10 @@ flowchart LR
   termos --> tendencias(["tendencias<br/>tendencias.py"])
   tendencias <--> abertas
   tendencias --> tendenciasjson[("dados/tendencias.json")]
+  candidatos --> metricas(["metricas<br/>metricas.py"])
+  metricas <--> abertas
+  metricas <--> metricasjson[("dados/metricas.json")]
+  metricasjson --> pagina
   systemd["systemd, toda semana"] --> vigiar(["vigiar<br/>alertas.py"])
   termos --> vigiar
   vigiar <--> abertas

@@ -51,7 +51,7 @@ function desenhaPrisma(n) {
   const periodo = n.primeira && (n.primeira === n.ultima ? ` in ${n.primeira}` : ` from ${n.primeira} to ${n.ultima}`);
   const b = n.da_busca, o = n.outras;
   const linhas = [
-    ["Identification", [`Records identified from databases: ${n.registros}`, ...(periodo ? [`Searches${periodo}`] : []), ...Object.entries(n.bases).map(([base, q]) => `${base}: ${q}`)],
+    ["Identification", [`Records identified from databases: ${n.registros}`, ...(periodo ? [`Searches${periodo}`] : []), ...Object.entries(n.bases).map(([base, q]) => `${base}: ${q}`), ...(n.limitadas ? [`Searches limited to the most relevant: ${n.limitadas}`] : [])],
       ["Records removed before screening:", `Duplicate records: ${n.duplicados}`, `Already in the project: ${n.ja_na_base}`, `Without DOI: ${n.sem_doi}`], [`Records identified from other sources: ${o.procurados}`]],
     ["Screening", [`Records screened: ${n.triados}`, ...(n.pendentes ? [`Awaiting decision: ${n.pendentes}`] : [])], [`Records excluded: ${n.recusados.reduce((s, r) => s + r.quantos, 0)}`, ...itens(n.recusados)], null],
     ["Screening", [`Reports sought for retrieval: ${b.procurados}`], [`Reports not retrieved: ${b.sem_texto}`], [`Reports sought for retrieval: ${o.procurados}`, `Reports not retrieved: ${o.sem_texto}`]],
